@@ -118,7 +118,7 @@ export ELEVENLABS_API_KEY=你的key          # macOS / Linux
 $env:ELEVENLABS_API_KEY = "你的key"        # Windows PowerShell
 ```
 
-没有 Key 时会自动改用本地免费的 faster-whisper，不会卡住。中文想要更高准确率可设 `VV_WHISPER_MODEL=medium` 或 `large-v3`。
+没有 Key 时会自动改用本地免费的 faster-whisper，不会卡住。也可以用 Azure 快速转录（`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_REGION`）或阿里云 Fun-ASR（`DASHSCOPE_API_KEY`）。转录前 Agent 会用 `transcribe_cloud.py estimate` 列出各引擎的费用，你同意后才上传。注意：`skills/video-use/.env` 里写了 ElevenLabs Key 时，会优先走付费的 Scribe。中文想要更高准确率可设 `VV_WHISPER_MODEL=medium` 或 `large-v3`。
 
 ---
 
