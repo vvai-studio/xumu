@@ -20,7 +20,7 @@ import time
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL_ROOT / 'assets' / 'templates' / 'whiteboard-world'
-DEFAULT_OLD = '0.8.166'   # the verified, pinned version; update together with references/production.md
+DEFAULT_OLD = '0.8.181'   # the verified, pinned version; update together with references/production.md
 
 
 def tool(name):
