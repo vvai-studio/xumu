@@ -13,7 +13,18 @@
 
 ## 各后端
 
-- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（先 `--check`，经用户同意再安装）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。转录按引擎自动选择：设置了 `ELEVENLABS_API_KEY` 用 ElevenLabs Scribe（带说话人区分与音频事件），否则改用本地 faster-whisper（单说话人、词级时间戳、输出格式兼容；`VV_WHISPER_MODEL=medium` 或 `large-v3` 中文更准）。缺少密钥不阻塞制作；多人对话需要区分说话人时再建议 Scribe。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
+- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（先 `--check`，经用户同意再安装）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
+- **转录引擎与费用（先确认再跑）**：转录前运行 `transcribe_cloud.py estimate <素材…>`，把表格给用户看：总时长、各引擎是否可用、是否上传音频、预估费用。用户选定引擎并同意上传与费用后才运行；用户没表态时只用本地引擎。
+
+  | 引擎 | 怎么跑 | 特点 |
+  |---|---|---|
+  | 本地 faster-whisper | Video Use `transcribe.py`（没有 ElevenLabs 密钥时） | 免费、不上传；单说话人；`VV_WHISPER_MODEL=medium` 或 `large-v3` 中文更准。先用 `setup_env.py --check` 做冒烟测试 |
+  | ElevenLabs Scribe | Video Use `transcribe.py`（有 `ELEVENLABS_API_KEY` 时自动使用） | 说话人区分、音频事件 |
+  | Azure 快速转录 | `transcribe_cloud.py run --engine azure` | 同步返回、直接上传本地文件；`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
+  | 阿里云 Fun-ASR（国际版） | `transcribe_cloud.py run --engine funasr` | 中文便宜；`DASHSCOPE_API_KEY`，接口只收网址：用 `--audio-url`，或尝试官方临时存储（文档写明只在北京区可用） |
+
+  `transcribe_cloud.py` 写出的转录与 Scribe 格式相同，存在 `<edit>/transcripts/<名称>.json`，Video Use 会当作缓存直接用，后续打包与 `voice_edit.py` 不变。它不带 `--confirmed` 不会上传。Azure 与 Fun-ASR 两个适配器按官方文档写成、用模拟返回测过，**还没有用真实账户跑过**；第一次实际使用时核对结果并记进 `project.md`。
+- **Video Use 的 `.env`**：Video Use 先读它自己目录下的 `.env`，再读环境变量。那里有 `ELEVENLABS_API_KEY` 时，即使环境变量没设，也会直接走付费的 Scribe（`estimate` 和 `setup_env.py` 会提示）。想用本地引擎时，先告诉用户这一点，由用户决定是否临时移走该文件。
 - **本地转录的已知问题**：部分 Windows 电脑上 ctranslate2 4.7 / 4.8 一加载模型就崩溃（进程直接退出，Python 捕获不到）。`setup_env.py` 会在独立子进程里试加载模型，检测到崩溃时提示改装已验证可用的 ctranslate2 4.6.0。
 - **Video Shotcraft**：读取相邻 `video-shotcraft/SKILL.md`、`references/shots/`、`gallery/api/library.json` 及选定的准确 demo，按 [Shotcraft 选镜头](shotcraft-direction.md) 使用。分发包包含卡片和实现源码，不包含 Mixkit 第三方音频；需要声音时用接收方自己已获授权的素材。读卡不需要 `npm install`，依赖只装在使用它的镜头项目里。本地动态 MP4 样片可能缺席，按导演接入核对在线样片或自行短测，不能冒称已看过。上游 Skill 保持只读。
 - **定制 MG 灵感索引**：自带 `references/mg-inspiration-index.json`（32 条精选，只有链接与中文摘要），用 `scripts/mg_inspiration.py` 按用途筛选读取，不整份载入。样片与原提示词在线读取；不可访问时标"未验证动态参考"，不阻塞制作。它只提供写法与手法参考，不附带可复用代码或素材。
