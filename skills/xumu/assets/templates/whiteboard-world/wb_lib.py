@@ -171,6 +171,49 @@ def p_underline(x, y, w):
     return f'M {x} {y} C {x+w*0.4:.0f} {y-6}, {x+w*0.7:.0f} {y+4}, {x+w:.0f} {y-2}'
 
 
+# Each icon fitted into a square cell (x, y, size), for role_scene() beats.
+ICONS = {
+    'arrow': lambda x, y, s: p_arrow(x, y + s * 0.6, x + s, y + s * 0.4),
+    'magnifier': lambda x, y, s: p_magnifier(x + s * 0.4, y + s * 0.4, s * 0.3),
+    'doc': lambda x, y, s: p_doc(x + s * 0.15, y, s * 0.7, s * 0.9),
+    'browser': lambda x, y, s: p_browser(x, y + s * 0.15, s, s * 0.7),
+    'pin': lambda x, y, s: p_pin(x + s * 0.5, y + s * 0.95, s / 100),
+    'box': lambda x, y, s: p_box(x + s * 0.2, y + s * 0.2, s * 0.6),
+    'check': lambda x, y, s: p_box(x + s * 0.2, y + s * 0.2, s * 0.6) + ' ' + p_check(x + s * 0.2, y + s * 0.1, s * 0.7),
+    'bubble': lambda x, y, s: p_bubble(x, y + s * 0.1, s, s * 0.6),
+    'table': lambda x, y, s: p_table(x, y + s * 0.1, s, s * 0.8),
+    'bars': lambda x, y, s: p_bars(x, y + s * 0.1, s, s * 0.8),
+    'scale': lambda x, y, s: p_scale(x + s * 0.5, y, s * 0.9),
+    'clipboard': lambda x, y, s: p_clipboard(x + s * 0.15, y + s * 0.1, s * 0.7, s * 0.85),
+    'megaphone': lambda x, y, s: p_megaphone(x, y + s * 0.2, s / 150),
+    'phone': lambda x, y, s: p_phone(x + s * 0.25, y, s * 0.5, s * 0.95),
+    'folder': lambda x, y, s: p_folder(x, y + s * 0.15, s, s * 0.7),
+    'loop': lambda x, y, s: p_loop(x + s * 0.5, y + s * 0.5, s * 0.38),
+}
+
+# Starting points for role_scene(): (icon, label) per action word. Rewrite labels to what the narration says;
+# see references/whiteboard-world.md section 7. Use with recipe_beats().
+ROLE_RECIPES = {
+    'orchestrator': [('arrow', '分发任务'), ('check', '检查结果'), ('loop', '连成流水线'), ('bubble', '你的需求交给它')],
+    'research': [('magnifier', '调查'), ('bars', '市场'), ('pin', '对象'), ('doc', '参考样本'), ('browser', '上网搜索'),
+                 ('doc', '研究报告')],
+    'planner': [('pin', '地点'), ('arrow', '连成路线'), ('table', '时间 + 顺序')],
+    'reviewer': [('scale', '像法务'), ('magnifier', '复核'), ('check', '逐项检查')],
+    'pricing': [('folder', '资源'), ('table', '成本表'), ('doc', '为报价做准备')],
+    'marketing': [('doc', '方案'), ('megaphone', '对外介绍'), ('phone', '各渠道文案'), ('doc', '草稿 · 未发布')],
+    'support-data': [('phone', '一问一答'), ('clipboard', '整理需求'), ('bars', '数据分析'), ('loop', '迭代优化')],
+}
+
+
+def recipe_beats(recipe, times, labels=None, color='blue'):
+    """Pair a ROLE_RECIPES entry with cue-resolved times (and optional replacement labels) for role_scene()."""
+    steps = ROLE_RECIPES[recipe]
+    if len(times) > len(steps):
+        raise ValueError(f'{recipe} has {len(steps)} steps, got {len(times)} times')
+    labels = labels or [label for _, label in steps]
+    return [(t, steps[n][0], labels[n], color) for n, t in enumerate(times)]
+
+
 ROBOT = ('<svg width="{s}" height="{s}" viewBox="0 0 52 52"><path d="M 26 4 L 26 12" stroke="#2b2b2b" stroke-width="3" '
          'stroke-linecap="round"/><circle cx="26" cy="4" r="3.5" fill="#c93b3b"/><rect x="6" y="12" width="40" height="32" '
          'rx="8" fill="#dfe9f7" stroke="#2b2b2b" stroke-width="3"/><circle cx="19" cy="26" r="3.5" fill="#2b2b2b"/>'
@@ -282,6 +325,33 @@ class Comp:
                  self.doodle(p_underline(x + s + 20, ty + 76, tw), at + 1.05, 0.3, 'k blue')]
         if sub:
             parts.append(self.note(x + s + 22, ty + 96, sub, at + 1.3, fs=34, color='grey', dur=0.7))
+        return parts
+
+    def role_scene(self, x, y, name, at, beats, sub=None, s=150, cell=220, gap=120, cols=4):
+        """A whole role/agent animation: role_head() at `at`, then one hand-drawn icon per action word.
+        beats: [(time, icon, label=None, color='blue')]; icon is an ICONS key or a callable (x, y, size) -> path.
+        Icons fill a grid under the head, left to right; a label is handwritten under its icon. Write results that
+        did not happen as labels such as '这次还没跑' with color 'red', never as made-up output."""
+        parts = self.role_head(x, y, name, at, sub=sub, s=s)
+        top = y + s + 150
+        last = at
+        for n, beat in enumerate(beats):
+            t, icon, label, color = (tuple(beat) + (None, 'blue'))[:4]
+            if t < last:
+                raise ValueError(f'role_scene beats must be in time order: {t} after {last}')
+            last = t
+            cx, cy = x + (n % cols) * (cell + gap), top + (n // cols) * (cell + 110)
+            if callable(icon):
+                d = icon(cx, cy, cell)
+            elif icon in ICONS:
+                d = ICONS[icon](cx, cy, cell)
+            else:
+                raise ValueError(f'unknown icon: {icon!r} (known: {", ".join(sorted(ICONS))})')
+            parts.append(self.doodle(d, t, 0.6, f'k {color}' if color in ('blue', 'green', 'red', 'grey') else 'k'))
+            if label:
+                fs = 34
+                parts.append(self.note(cx + (cell - text_w(label, fs)) / 2, cy + cell + 16, label, t + 0.5, fs=fs,
+                                       color=color if color in ('red', 'grey') else 'ink'))
         return parts
 
     def sticky(self, x, y, txt, at, fs=36, color='ink', w=None):

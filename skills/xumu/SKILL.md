@@ -55,7 +55,7 @@ metadata:
 
 ### 4. 分镜头制作
 
-读 [制作路线与合成](references/production.md)。每个镜头独立编号、独立目录，按"静帧 → 短测 → 正式渲染 → 验收"推进，通过后用 `plan_tools.py stamp` 记录渲染指纹再进主片。所有定制 MG 遵守 [确定性渲染契约](references/mg-prompt-patterns.md#6-确定性渲染契约硬性)：画面只由帧号决定，并通过重复帧与乱序帧一致性检查。用到 Remotion、HyperFrames、图像或视频生成时，加载当前会话实际可用的对应 Skill 或工具并先读其规则。多个独立镜头可以并行制作，主时间线只由总控修改。
+读 [制作路线与合成](references/production.md)。较长的片子、或主风格第一次在本项目里用时，先过 [参考片门](references/qa.md#参考片门)：用完整风格做前 60–90 秒给用户确认，再铺全片。每个镜头独立编号、独立目录，按"静帧 → 短测 → 正式渲染 → 验收"推进，通过后用 `plan_tools.py stamp` 记录渲染指纹再进主片。所有定制 MG 遵守 [确定性渲染契约](references/mg-prompt-patterns.md#6-确定性渲染契约硬性)：画面只由帧号决定，并通过重复帧与乱序帧一致性检查。用到 Remotion、HyperFrames、图像或视频生成时，加载当前会话实际可用的对应 Skill 或工具并先读其规则。多个独立镜头可以并行制作，主时间线只由总控修改。
 
 ### 5. 合成 → 整片验收 → 交付
 
