@@ -15,7 +15,7 @@
 ![豆包](https://img.shields.io/badge/豆包-可用-1E6FFF?style=flat-square)
 ![More](https://img.shields.io/badge/更多%20AI%20Agent-可用-6B5B95?style=flat-square)
 
-> 📘 **使用规范：[docs/USAGE.md](./docs/USAGE.md)**
+> 📘 **使用规范：[docs/USAGE.md](./docs/USAGE.md)** · 📝 **更新日志：[CHANGELOG.md](./CHANGELOG.md)**
 
 一个适配 Claude、GPT、豆包等 AI Agent 的**口播视频成片技能包**。把**口播视频、一段录音或一份文案**交给 Agent，它会先判断「发到哪、讲什么、什么风格、多长」，再完成剪辑、选镜头、定制动态图形（MG）、字幕与合成，最后交付**成片 + 可继续修改的工程**。
 
@@ -217,6 +217,7 @@ xumu/
 │   ├── video-use/             # ✂️ 剪辑 helper（MIT，保留原许可证）
 │   └── video-shotcraft/       # 🎞 镜头卡库 + Remotion 源码（Apache-2.0，保留原许可证）
 ├── docs/USAGE.md              # 使用规范
+├── CHANGELOG.md               # 更新日志
 ├── CONTRIBUTING.md            # 贡献规范
 ├── THIRD_PARTY_NOTICES.md     # 第三方来源与授权
 └── LICENSE                    # MIT（仅覆盖 VV 原创部分）
