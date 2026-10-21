@@ -7,7 +7,7 @@
 
 ![GitHub stars](https://img.shields.io/github/stars/cecilPENG53/xumu?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.7.3-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -83,15 +83,17 @@ flowchart LR
 
 - 🎙 **三种输入**：口播视频（剪辑原片）/ 录音（全片配画面）/ 纯文案（原声后录、合成配音或无旁白）
 - 🧭 **制作定位**：按受众、平台、内容类型、风格强度、目标时长决定叙事结构，短篇与章节式长片分别规划
-- ✂️ **原声剪辑**：逐字转录，按"从哪句到哪句"写保留表，剪点按音量对到真实停顿，帧精确拼接（音画误差不超过 1 帧）；ElevenLabs 可选，默认本地免费 faster-whisper
+- ✂️ **原声剪辑**：逐字转录，按"从哪句到哪句"写保留表，剪点按音量对到真实停顿，帧精确拼接（音画误差不超过 1 帧）；默认本地免费 faster-whisper，可选 ElevenLabs、Azure、阿里云 Fun-ASR 云端转录（转录前先列出费用，同意才上传）
+- 🔊 **声音后端（自带接口）**：用你自己配置的服务商做克隆声音配音和配乐，接口地址、音色和密钥只留在你本机；每次付费调用先报价、选最便宜的渠道，超出你设的额度才停下来问，失败不会自动换渠道重复扣费。合成旁白按原文逐字对齐（同音字、绕口令也对得上）；音效用本地合成，不花钱也没有授权问题
 - ⏱ **时间写成"哪句话 + 偏移"**：画面事件跟着口播走，插入开场或改剪辑后自动顺延，不用逐处改秒数
 - 🎞 **内容选镜头**：157 张 Shotcraft 镜头配方卡（开场、运镜、转场、数据、排版、节奏…），先比较首选与备选再定案
 - 🎨 **61 种画面风格**：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古、科技、东方传统（水墨、剪纸、国潮）、三维、综艺花字、贴纸科普等，每种写明观感、标志动作、适合内容和现成实现；其中 15 种可直接看 [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 的参考成片
 - 🗣 **解说语法**：20 种句子作用 → 画面组织方式 + 去 PPT 感清单 + 手机可读字号
-- 🧩 **白板一镜到底模板**：世界坐标镜头、画笔手、手绘显示器衔接真实录屏、圆形人像；已在 7 分钟成片中验证（HyperFrames）
+- 🧩 **白板一镜到底模板**：世界坐标镜头、画笔手、手绘显示器衔接真实录屏、圆形人像，外加 7 套"讲到某个 Agent / 岗位就画出它在做什么"的动画配方；已在 7 分钟成片中验证（HyperFrames）
 - ✨ **定制 MG**：32 条精选灵感索引 + brief 模板 + **逐帧确定性渲染契约**（画面只由帧号决定）
 - 📚 **学习模式**：把喜欢的剪辑视频、风格案例或教程发给它，归纳成"手法卡"，以后按内容自动调用
 - 🔎 **动效参考检索**（可选）：一条命令下载 637 张动效卡与 HyperFrames 组件说明，用中文关键词检索
+- 🎬 **先出参考片**：长片或第一次用的风格，先用完整风格做前 60–90 秒给你确认，再铺全片
 - 🧱 **唯一主时间线**：`visual-plan.json` + `plan_tools.py` 结构检查与交接清单导出
 - ♻️ **改一处不重做整片**：每个镜头记录渲染指纹，修改后 `plan_tools.py diff` 列出哪些镜头要重渲、哪些只挪位置可复用；剪辑后镜头内部跟字的时刻自动顺延
 - 🔌 **HyperFrames**：可作主合成引擎（如白板一镜到底）；另在「背后字幕 / Shotcraft 缺的效果 / 配乐音效」三种情况下按需调用，始终由序幕总控
@@ -122,7 +124,7 @@ flowchart LR
 2. **两个确认点必须过**：剪辑/旁白策略确认、整片画面方案确认。笼统的「做个视频」不等于批准删改。
 3. **素材不会被覆盖**：所有产物写在素材目录下的 `edit/`，或 `outputs/<项目名>/edit/`。
 4. **授权不越界**：发布、克隆声音、上传素材、付费生成都需要你单独同意；API Key 只放环境变量，不写进计划和日志。
-5. **音频自备授权**：本仓库**不包含**任何第三方音乐/音效文件。
+5. **音频自备授权**：本仓库**不包含**任何第三方音乐/音效文件。配乐用你自己有授权的音乐，或经你自己配置的服务商生成；音效默认本地合成。
 6. **验收看真实渲染**：`plan_tools.py check` 通过只代表结构正确，不代表成片质量通过；转录对得上也不代表口播听起来顺，没试听过的声音标为「待试听确认」。
 7. **交付不降规格**：正式交付前跑 `media_tools.py deliver-check`，成片分辨率不得低于原素材（竖屏 1080×1920 起），不通过不交付；草稿/预览渲染文件名带「草稿/预览」字样，不当成片交付。
 
@@ -190,6 +192,9 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 | faster-whisper | 本地免费转录 | `setup_env.py` 自动安装 |
 | Node.js 18+ | Remotion 动画渲染 | 自行安装；`setup_env.py --remotion` 预取依赖 |
 | ElevenLabs API Key | 可选：云端转录 + 说话人区分 | 设置环境变量 `ELEVENLABS_API_KEY` |
+| Azure Speech Key | 可选：Azure 快速转录 | 环境变量 `AZURE_SPEECH_KEY`，加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
+| 阿里云 Model Studio Key | 可选：Fun-ASR 转录（国际版） | 环境变量 `DASHSCOPE_API_KEY` |
+| 配音 / 配乐服务商 | 可选：克隆声音配音、生成配乐 | 在本机 `backends.local.json` 的 `audio` 段登记（见示例配置），密钥放环境变量；`audio_cloud.py doctor` 检查 |
 | 动效参考库 | 可选：解说语法与风格的组件检索 | `python skills/xumu/scripts/motion_index.py fetch` 后 `build`（约 155MB，需要 git 与网络） |
 
 首次实际制作时 Agent 会自动运行环境检查；也可以手动：

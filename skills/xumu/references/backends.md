@@ -13,7 +13,18 @@
 
 ## 各后端
 
-- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（先 `--check`，经用户同意再安装）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。转录按引擎自动选择：设置了 `ELEVENLABS_API_KEY` 用 ElevenLabs Scribe（带说话人区分与音频事件），否则改用本地 faster-whisper（单说话人、词级时间戳、输出格式兼容；`VV_WHISPER_MODEL=medium` 或 `large-v3` 中文更准）。缺少密钥不阻塞制作；多人对话需要区分说话人时再建议 Scribe。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
+- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（先 `--check`，经用户同意再安装）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
+- **转录引擎与费用（先确认再跑）**：转录前运行 `transcribe_cloud.py estimate <素材…>`，把表格给用户看：总时长、各引擎是否可用、是否上传音频、预估费用。用户选定引擎并同意上传与费用后才运行；用户没表态时只用本地引擎。
+
+  | 引擎 | 怎么跑 | 特点 |
+  |---|---|---|
+  | 本地 faster-whisper | Video Use `transcribe.py`（没有 ElevenLabs 密钥时） | 免费、不上传；单说话人；`VV_WHISPER_MODEL=medium` 或 `large-v3` 中文更准。先用 `setup_env.py --check` 做冒烟测试 |
+  | ElevenLabs Scribe | Video Use `transcribe.py`（有 `ELEVENLABS_API_KEY` 时自动使用） | 说话人区分、音频事件 |
+  | Azure 快速转录 | `transcribe_cloud.py run --engine azure` | 同步返回、直接上传本地文件；`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
+  | 阿里云 Fun-ASR（国际版） | `transcribe_cloud.py run --engine funasr` | 中文便宜；`DASHSCOPE_API_KEY`，接口只收网址：用 `--audio-url`，或尝试官方临时存储（文档写明只在北京区可用） |
+
+  `transcribe_cloud.py` 写出的转录与 Scribe 格式相同，存在 `<edit>/transcripts/<名称>.json`，Video Use 会当作缓存直接用，后续打包与 `voice_edit.py` 不变。它不带 `--confirmed` 不会上传。Azure 与 Fun-ASR 两个适配器按官方文档写成、用模拟返回测过，**还没有用真实账户跑过**；第一次实际使用时核对结果并记进 `project.md`。
+- **Video Use 的 `.env`**：Video Use 先读它自己目录下的 `.env`，再读环境变量。那里有 `ELEVENLABS_API_KEY` 时，即使环境变量没设，也会直接走付费的 Scribe（`estimate` 和 `setup_env.py` 会提示）。想用本地引擎时，先告诉用户这一点，由用户决定是否临时移走该文件。
 - **本地转录的已知问题**：部分 Windows 电脑上 ctranslate2 4.7 / 4.8 一加载模型就崩溃（进程直接退出，Python 捕获不到）。`setup_env.py` 会在独立子进程里试加载模型，检测到崩溃时提示改装已验证可用的 ctranslate2 4.6.0。
 - **Video Shotcraft**：读取相邻 `video-shotcraft/SKILL.md`、`references/shots/`、`gallery/api/library.json` 及选定的准确 demo，按 [Shotcraft 选镜头](shotcraft-direction.md) 使用。分发包包含卡片和实现源码，不包含 Mixkit 第三方音频；需要声音时用接收方自己已获授权的素材。读卡不需要 `npm install`，依赖只装在使用它的镜头项目里。本地动态 MP4 样片可能缺席，按导演接入核对在线样片或自行短测，不能冒称已看过。上游 Skill 保持只读。
 - **定制 MG 灵感索引**：自带 `references/mg-inspiration-index.json`（32 条精选，只有链接与中文摘要），用 `scripts/mg_inspiration.py` 按用途筛选读取，不整份载入。样片与原提示词在线读取；不可访问时标"未验证动态参考"，不阻塞制作。它只提供写法与手法参考，不附带可复用代码或素材。
@@ -24,7 +35,41 @@
 - **Python 与 FFmpeg**：Windows 上 `python`、`python3` 可能是微软商店占位符（会静默返回错误结果），用实际可用的解释器路径运行本 Skill 的脚本，数值计算也在该解释器里做。FFmpeg 9 已移除 `-filter_complex_script`，滤镜图写进文件时用 `-/filter_complex <文件>`。
 - **HTML 逐帧**：需要 Node、项目内安装的 Playwright 与 FFmpeg。
 - **Three.js / p5.js / Manim**：按路线需要装在项目内，先渲一帧验证。
-- **外部图像、视频、配音**：通过当前会话的工具确定可调用的具体服务。Skill 或工具名称存在，不证明账户、余额、上传授权或生成能力。
+- **声音后端（合成旁白）**：用 `audio_cloud.py`，按用户本机配置调用其服务商，见下文 [声音后端](#声音后端)。
+- **外部图像、视频**：通过当前会话的工具确定可调用的具体服务。Skill 或工具名称存在，不证明账户、余额、上传授权或生成能力。
+
+## 声音后端
+
+合成旁白和配乐走 `scripts/audio_cloud.py`，音效用本地的 `scripts/sfx_synth.py`。服务商、音色、预算都在用户自己的 `backends.local.json` 的 `audio` 段里（格式见 `backends.local.example.json`），密钥只放在其中 `key_env` 指定的环境变量里。分发包不含任何人的音色、地址或密钥。
+
+**接入与检查**
+
+1. 复制示例配置的 `audio` 段，填 `providers`（`type` 按接口格式选：`gateway-media` 多模型网关，带估价与渠道；`lk-media-task` 创建任务后轮询的接口），设好环境变量。
+2. `audio_cloud.py doctor`：检查配置、密钥是否存在（只判断有没有，不输出值）、能否连通，并列出账号下的音色。免费。
+3. `audio_cloud.py voice list` 查到音色 ID，`voice register <名字> --provider <服务商> --yes`（用户确认后）写入本机配置，同时记下 `owner` 与 `consent`。只登记本人或已取得书面授权的声音。
+
+**付费调用规则**（所有付费生成通用）
+
+- 先报价：支持估价的服务商列出每个渠道的价格和 24 小时成功率，选最便宜的渠道并钉住；它的成功率低于 `budget.min_success_rate` 时在报价里说明。不支持估价的服务商按配置的单价估算；单价未知时不能自动执行。
+- 预计费用不超过 `budget.confirm_over`（用户自己设的免确认额度）时，报价后直接执行，这是用户本人的长期授权；超过时把报价给用户看，同意后用 `--max-cost <金额>` 再运行。`--confirmed` 始终必需。
+- 失败不自动换渠道：把失败原因、"失败的任务服务商会自动退款"和备选渠道的价格告诉用户，由用户决定。
+- 每次提交先写进 `<edit>/audio_log.json` 再查询结果；中断后重跑同一命令会继续查询原任务，不会重复付费。原文、音色与参数都没变的段落直接复用缓存。
+
+**配乐**（`audio_cloud.py music …`，配置在 `audio.music`：服务商、模型、默认参数、`license`、混音参数）
+
+1. 先看定位要不要音乐：专业、敏感或需要安静阅读的段落让音乐退后，甚至不用。用户有自己授权的音乐时优先用它，直接从第 3 步开始。
+2. 写需求：风格从已确认的画面风格推出（例如综艺花字 → 俏皮、拨弦、尤克里里），默认纯音乐并排除人声和说唱；不点名在世歌手或具体歌曲。`music generate --edit <edit> --prompt … --style … --confirmed` 按上面的付费规则报价、选渠道。一次通常返回两首，都下载为候选，并自动用本地转录检查有没有人声（`music check` 可以单独跑）；`license` 写进日志，没声明时交付前问用户能否商用。
+3. `music fit <曲> --len <片长> --out …`：从乐曲真正开始的地方截取片长，头尾淡入淡出；曲子比片子短时，在一个强起拍处循环并交叉淡化。
+4. `music mix --music <截好的曲> --video <带旁白的片> --out …`：音乐整体降低（默认 -11dB），旁白出现时侧链再压低，最后两遍响度归一（默认 -14 LUFS、峰值 -1.5 dBTP）。用户说"大一点 / 小一点"时用 `--duck-db` 本地重混，不重新生成。
+5. 两首候选各混一版给用户试听，选定后再进成片。
+
+**音效**（`scripts/sfx_synth.py`，本地合成，不花钱，也没有授权问题）
+
+- 预设：`pop`（花字、贴纸弹出）、`click`（界面点击、逐字出现）、`ding`（重点、标签）、`sparkle`（闪光）、`whoosh`（转场）、`thud`（落地）。`--pitch`、`--length`、`--seed` 让相邻的同类音效听起来不完全一样。
+- 时间点取画面事件的 cue 时间（例如花字比语音晚 2 帧出现，音效就落在同一帧），写成 `events.json`，`sfx_synth.py track events.json --len <片长> --out sfx.wav` 合成一条音效轨；音效峰值一般比人声低 10～15 dB。
+- 音效轨先和旁白合在一起，再用 `music mix` 加配乐；在 `visual-plan.json` 里按镜头登记 `sfx` 条目时，`file` 用单个音效（`sfx_synth.py make`）。
+
+**没有配置时**：明确告诉用户缺少配音或配乐接口，给出选项：配音可以自己录音（推荐，走原声剪辑链）、按上面的步骤配置接口、或做无旁白的片子；配乐可以用用户自己有授权的音乐，或不放配乐。不悄悄改用其他免费引擎。
 
 ## 不可用时
 
@@ -61,4 +106,4 @@ embedded-captions 要求单人、单镜头、原片不做改动，自己做抠�
 
 ## 配置
 
-分发包不含个人路径配置、凭据、cookie 或已安装的二进制。个人配置 `backends.local.json` 只存非秘密的路径线索，已列入 `.gitignore`；API key、cookie、令牌与服务端点不写进去。作者机上的版本核验值不作为接收方可用性证明。plan_tools 只校验与导出计划；后端调用由 Agent 按路线执行，并留下渲染与验收证据。
+分发包不含个人路径配置、凭据、cookie 或已安装的二进制。个人配置 `backends.local.json` 只存非秘密的路径线索，以及声音后端的服务商地址、音色 ID 与预算，已列入 `.gitignore`；API key、cookie、令牌不写进去。作者机上的版本核验值不作为接收方可用性证明。plan_tools 只校验与导出计划；后端调用由 Agent 按路线执行，并留下渲染与验收证据。

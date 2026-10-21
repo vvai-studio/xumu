@@ -238,16 +238,20 @@ def check_whisper_runtime(model_arg: str | None, check: bool) -> None:
 
 
 def report_optional() -> None:
-    key = os.environ.get("ELEVENLABS_API_KEY")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
+    from transcribe_cloud import env_ready, video_use_env_has_key
     local_broken = any(n.startswith("Local transcription") and not ok for n, ok, _ in results)
-    if key:
-        results.append(("Transcription engine", True, "ElevenLabs Scribe (key found)"))
-    elif local_broken:
-        results.append(("Transcription engine", False,
-                        "none usable yet: repair the local runtime (run without --check) or set ELEVENLABS_API_KEY"))
-    else:
-        results.append(("Transcription engine", True,
-                        "local faster-whisper (free; set ELEVENLABS_API_KEY for Scribe diarization)"))
+    scribe_file = video_use_env_has_key()
+    cloud = [label for engine, label in (("elevenlabs", "ElevenLabs Scribe"), ("azure", "Azure fast transcription"),
+                                         ("funasr", "Fun-ASR")) if env_ready(engine) or (engine == "elevenlabs" and scribe_file)]
+    if not local_broken:
+        cloud.insert(0, "local faster-whisper")
+    note = ("available: " + ", ".join(cloud) if cloud else
+            "none usable yet: repair the local runtime (run without --check) or set a cloud key")
+    note += " | paid engines need the user's OK first (transcribe_cloud.py estimate)"
+    if scribe_file:
+        note += " | video-use/.env holds ELEVENLABS_API_KEY: Video Use will pick paid Scribe over the local engine"
+    results.append(("Transcription engine", bool(cloud), note))
 
 
 def main() -> int:

@@ -47,7 +47,7 @@ Video Use 负责转录；剪辑点、拼接与时间表由 `voice_edit.py` 完�
 主剪辑在 Video Use 中完成。现成的录屏、截图、实拍可直接插入，需要运镜时交给主合成引擎。检查起止、构图、授权与保密信息。主旁白持续播放，B-roll 自带声音静音；要保留的拟音单独作为 SFX 轨。
 
 - **长录屏切片**：把片段表写进 JSON，用 `media_tools.py clips` 统一裁切、变速、缩放到交付画幅、短关键帧间隔（`-g 15`，合成器才能准确跳帧），同时输出首帧、末帧和抽帧表。首末帧用于衔接（如白板上的显示器画面），抽帧表用来逐段检查画面内容。
-- **网络素材**：下载前取得同意并记录来源到 assets.json。用 `media_tools.py cutpoint` 在关键句前后找音量谷值作剪点；用 `media_tools.py level` 把各段统一到相近音量（如平均 -19 dB、峰值 -1.5 dB）后再进合成。
+- **网络素材**：偏好询问、默认不显示平台 logo 与水印、选片和替换规则见 [素材来源](asset-sources.md#8-网络视频素材)。下载前取得同意并记录来源到 assets.json。用 `media_tools.py cutpoint` 在关键句前后找音量谷值作剪点；用 `media_tools.py level` 把各段统一到相近音量（如平均 -19 dB、峰值 -1.5 dB）后再进合成。
 
 ## B. Shotcraft 配方
 
@@ -96,7 +96,7 @@ Video Use 负责转录；剪辑点、拼接与时间表由 `voice_edit.py` 完�
 - 覆盖层输出全画布 Alpha 素材，元素位置由画布内部控制；H.264 MP4 不带透明通道。
 - Remotion 透明导出按当前官方 render 参考（如 VP9 WebM + yuva420p，或 ProRes 4444）。本机 FFmpeg 读取 VP9 Alpha 时，在该输入前加 `-c:v libvpx-vp9`；正式执行前先做小样。
 - 素材的实际尺寸、fps、时长与计划一致。小样检查半透明边缘与首尾帧；用 `setpts=PTS-STARTPTS+T/TB` 让局部第 0 帧落在指定起点，窗口按半开区间处理。
-- 主旁白只混一次；SFX 按局部帧偏移单独成轨；BGM 单独控制，旁白出现时压低；生成镜头自带的人声静音。
+- 主旁白只混一次；SFX 按局部帧偏移单独成轨（本地合成见 `sfx_synth.py`）；BGM 单独控制，旁白出现时压低（`audio_cloud.py music fit` / `music mix`，见 [声音后端](backends.md#声音后端)）；生成镜头自带的人声静音。
 - 字幕在所有覆盖画面之后烧录（例外：使用 HyperFrames 背后字幕的人物段已自带字幕，按 [后端发现](backends.md#背后字幕的衔接) 的衔接规则处理）。全部混音完成后，先用 `media_tools.py measure <成片> --ranges <开场段>,<正文段>` 分段测响度：来源不同的段（如开场网络素材）与口播差距明显时，先单独调整该段。再用 `media_tools.py normalize` 做两遍归一化（短视频平台常用约 -14 到 -16 LUFS、峰值低于 -1 dBTP，以发布平台规格为准），检查削波。
 - Windows 路径含空格、中文或盘符时，用参数数组与 JSON 文件传参；SRT/libass 与 concat 路径做实渲验证。
 
@@ -104,10 +104,10 @@ Video Use 负责转录；剪辑点、拼接与时间表由 `voice_edit.py` 完�
 
 白板一镜到底的完整模板与做法见 [白板一镜到底](whiteboard-world.md)。
 
-以下来自 HyperFrames 0.8.81 整片实测，并在 0.8.166 上回归验证一致（2026-10-17）。动手前仍先加载当前会话的 hyperframes Skill，以其规范为准。
+以下来自 HyperFrames 0.8.81 整片实测，并在 0.8.166（2026-10-17）、0.8.181（2026-10-20，模板演示逐帧 SSIM 平均 0.9997）上回归验证一致。动手前仍先加载当前会话的 hyperframes Skill，以其规范为准。
 
 **版本与升级**
-- 当前验证版本：**0.8.166**。新项目在 `package.json` 和命令里锁定这个版本（`npx --yes hyperframes@0.8.166 check` / `render`）；已有项目保持自己锁定的版本，不随升级改动，重渲结果才可复现。
+- 当前验证版本：**0.8.181**。新项目在 `package.json` 和命令里锁定这个版本（`npx --yes hyperframes@0.8.181 check` / `render`）；已有项目保持自己锁定的版本，不随升级改动，重渲结果才可复现。
 - 约每月一次受控升级：`hf_upgrade_check.py --work <空目录>` 用当前验证版本与 npm 最新版各渲染一遍白板模板演示，比较 `check`、时长、帧率、音轨和逐帧 SSIM，并把差异最大的帧左右并排存图。结论为 pass 时，把本节的验证版本、`hf_upgrade_check.py` 的 `DEFAULT_OLD` 与模板注释改成新版本，再刷新组件索引（`motion_index.py fetch` 后 `build --force`）；结论为 review 时先看报告与并排图，不升级。
 - HyperFrames 的 Skill（使用说明）随宿主应用的插件更新，可能比这里锁定的命令行版本新。两者不一致时以锁定版本的实际能力为准：用到说明里的新命令或新属性前，先用 `npx --yes hyperframes@<锁定版本> <命令> --help` 或一次 `check` 确认存在。
 

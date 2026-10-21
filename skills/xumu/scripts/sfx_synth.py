@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Sound effects synthesised from scratch: no download, no licence question, same output for the same arguments.
+
+  python sfx_synth.py list
+  python sfx_synth.py make pop --out pop.wav [--pitch 1.2] [--length 1.0] [--seed 3] [--gain -6]
+  python sfx_synth.py track events.json --len 29.6 --out sfx.wav
+
+Presets: pop (hanazi / sticker pop-in), click (UI tap), ding (highlight), sparkle (shine), whoosh (transition),
+thud (landing). --pitch scales frequency, --length scales duration, --seed varies the random parts.
+
+events.json: [{"t": 2.13, "preset": "pop", "gain": -8, "pitch": 1.1, "seed": 4}, ...] in programme seconds; `track`
+lays them on one silent track of --len seconds (48 kHz mono, 16-bit) that the composition mixes as its SFX layer.
+Keep effects about 10-15 dB under the voice; vary pitch or seed between neighbours so repeats do not sound stamped.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+import random
+import sys
+import wave
+
+SR = 48000
+
+
+def _np():
+    import numpy as np
+    return np
+
+
+def env_exp(n, tau, np):
+    return np.exp(-np.arange(n) / (tau * SR))
+
+
+def attack(sig, ms, np):
+    k = max(1, int(SR * ms / 1000))
+    sig[:k] *= np.linspace(0, 1, k)
+    return sig
+
+
+def lowpass(x, cutoff, np):
+    """One-pole low-pass; cutoff may be a per-sample array (moving filter for whooshes)."""
+    c = np.broadcast_to(np.asarray(cutoff, float), x.shape)
+    a = 1 - np.exp(-2 * math.pi * c / SR)
+    y = np.empty_like(x)
+    prev = 0.0
+    for i in range(len(x)):
+        prev += a[i] * (x[i] - prev)
+        y[i] = prev
+    return y
+
+
+def pop(pitch, length, rng, np):
+    n = int(SR * 0.09 * length)
+    f = 900 * pitch * np.exp(-np.arange(n) / (0.025 * SR)) + 260 * pitch   # quick downward chirp
+    ph = 2 * math.pi * np.cumsum(f) / SR
+    s = np.sin(ph) * env_exp(n, 0.03 * length, np)
+    return attack(s, 1.5, np)
+
+
+def click(pitch, length, rng, np):
+    n = int(SR * 0.03 * length)
+    noise = np.array([rng.uniform(-1, 1) for _ in range(n)])
+    hp = np.diff(noise, prepend=0.0)                                         # crude high-pass: bright tick
+    tone = np.sin(2 * math.pi * 2200 * pitch * np.arange(n) / SR) * 0.4
+    return (hp * 0.6 + tone) * env_exp(n, 0.006 * length, np)
+
+
+def ding(pitch, length, rng, np):
+    n = int(SR * 0.7 * length)
+    t = np.arange(n) / SR
+    f = 1320 * pitch
+    s = np.sin(2 * math.pi * f * t) + 0.35 * np.sin(2 * math.pi * 2 * f * t) + 0.12 * np.sin(2 * math.pi * 3.01 * f * t)
+    return attack(s * env_exp(n, 0.18 * length, np) / 1.5, 3, np)
+
+
+def sparkle(pitch, length, rng, np):
+    n = int(SR * 0.45 * length)
+    out = np.zeros(n)
+    for _ in range(5):
+        start = int(rng.uniform(0, 0.25 * length) * SR)
+        f = rng.uniform(2200, 4200) * pitch
+        m = min(n - start, int(SR * 0.16 * length))
+        t = np.arange(m) / SR
+        out[start:start + m] += np.sin(2 * math.pi * f * t) * env_exp(m, 0.04 * length, np) * rng.uniform(0.4, 0.9)
+    return attack(out / 2.5, 2, np)
+
+
+def whoosh(pitch, length, rng, np):
+    n = int(SR * 0.45 * length)
+    noise = np.array([rng.uniform(-1, 1) for _ in range(n)])
+    shape = np.sin(np.linspace(0, math.pi, n)) ** 2                          # swell and fade
+    cutoff = 300 * pitch + 3200 * pitch * shape                              # filter opens with the swell
+    return lowpass(noise, cutoff, np) * shape * 2.2
+
+
+def thud(pitch, length, rng, np):
+    n = int(SR * 0.22 * length)
+    f = 140 * pitch * np.exp(-np.arange(n) / (0.06 * SR)) + 55 * pitch
+    s = np.sin(2 * math.pi * np.cumsum(f) / SR) * env_exp(n, 0.07 * length, np)
+    return attack(s, 2, np)
+
+
+PRESETS = {'pop': pop, 'click': click, 'ding': ding, 'sparkle': sparkle, 'whoosh': whoosh, 'thud': thud}
+
+
+def make(preset, pitch=1.0, length=1.0, seed=0, gain=-6.0):
+    np = _np()
+    if preset not in PRESETS:
+        raise SystemExit(f'unknown preset {preset}; choose from {", ".join(PRESETS)}')
+    s = PRESETS[preset](pitch, length, random.Random(f'{preset}:{seed}'), np)
+    peak = float(np.abs(s).max()) or 1.0
+    return s / peak * 10 ** (gain / 20)
+
+
+def write_wav(path, samples):
+    np = _np()
+    pcm = (np.clip(samples, -1, 1) * 32767).astype('<i2')
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
+def track(events, length):
+    np = _np()
+    out = np.zeros(int(SR * length))
+    for e in events:
+        s = make(e['preset'], e.get('pitch', 1.0), e.get('length', 1.0), e.get('seed', 0), e.get('gain', -8.0))
+        at = int(round(e['t'] * SR))
+        if at >= len(out):
+            continue
+        m = min(len(s), len(out) - at)
+        out[at:at + m] += s[:m]
+    peak = float(np.abs(out).max())
+    if peak > 0.98:
+        out *= 0.98 / peak   # overlapping hits: scale down instead of clipping
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('list')
+    p = sub.add_parser('make')
+    p.add_argument('preset')
+    p.add_argument('--out', required=True)
+    p.add_argument('--pitch', type=float, default=1.0)
+    p.add_argument('--length', type=float, default=1.0)
+    p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--gain', type=float, default=-6.0, help='peak level in dBFS')
+    p = sub.add_parser('track')
+    p.add_argument('events')
+    p.add_argument('--len', type=float, required=True)
+    p.add_argument('--out', required=True)
+    a = ap.parse_args(argv)
+    if a.cmd == 'list':
+        print('\n'.join(PRESETS))
+    elif a.cmd == 'make':
+        write_wav(a.out, make(a.preset, a.pitch, a.length, a.seed, a.gain))
+        print(f'saved: {a.out}')
+    else:
+        events = json.loads(Path(a.events).read_text(encoding='utf-8'))
+        write_wav(a.out, track(events, a.len))
+        print(f'saved: {a.out} ({len(events)} events, {a.len:.2f} s)')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
