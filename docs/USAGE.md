@@ -107,7 +107,7 @@ edit/
 | 发布到任何平台 | 不会自动发布 |
 | 克隆声音 | 默认不克隆你或任何第三方的声音 |
 | 上传素材到外部服务 | 需先确认具体服务和范围 |
-| 付费生成（图像/视频/配音模型） | 需先确认服务和预算 |
+| 付费生成（图像/视频/配音/配乐模型） | 先报价；在你自己设的免确认额度以内直接执行，超过才问 |
 | 安装与任务无关的工具 | 不会安装 |
 
 **API Key**：只放在环境变量或本地 `.env`，**不要**发给别人，也不会被写进计划、提示词或日志。
@@ -119,6 +119,13 @@ $env:ELEVENLABS_API_KEY = "你的key"        # Windows PowerShell
 ```
 
 没有 Key 时会自动改用本地免费的 faster-whisper，不会卡住。也可以用 Azure 快速转录（`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_REGION`）或阿里云 Fun-ASR（`DASHSCOPE_API_KEY`）。转录前 Agent 会用 `transcribe_cloud.py estimate` 列出各引擎的费用，你同意后才上传。注意：`skills/video-use/.env` 里写了 ElevenLabs Key 时，会优先走付费的 Scribe。中文想要更高准确率可设 `VV_WHISPER_MODEL=medium` 或 `large-v3`。
+
+**配音与配乐（可选）**：序幕不内置任何服务商。想用克隆声音配音或生成配乐时：
+
+1. 把 `skills/xumu/backends.local.example.json` 里的 `audio` 段复制到你本机的 `backends.local.json`，填上服务商的接口类型和地址、密钥所在的环境变量名，以及免确认额度 `budget.confirm_over`。
+2. 设置环境变量（只放 key，不写进任何文件）。
+3. 运行 `python skills/xumu/scripts/audio_cloud.py doctor` 检查连通，再用 `voice list` 查到音色、`voice register <名字> --provider <服务商> --yes` 登记。
+4. 之后对 Agent 说"用 <名字> 的声音"即可。没有登记过的名字不会被猜测；没有配置时，Agent 会建议你自己录音或做无旁白的片子，不会改用其他免费引擎。
 
 ---
 

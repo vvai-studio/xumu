@@ -7,7 +7,7 @@
 
 ![GitHub stars](https://img.shields.io/github/stars/cecilPENG53/xumu?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.8.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -84,6 +84,7 @@ flowchart LR
 - 🎙 **三种输入**：口播视频（剪辑原片）/ 录音（全片配画面）/ 纯文案（原声后录、合成配音或无旁白）
 - 🧭 **制作定位**：按受众、平台、内容类型、风格强度、目标时长决定叙事结构，短篇与章节式长片分别规划
 - ✂️ **原声剪辑**：逐字转录，按"从哪句到哪句"写保留表，剪点按音量对到真实停顿，帧精确拼接（音画误差不超过 1 帧）；默认本地免费 faster-whisper，可选 ElevenLabs、Azure、阿里云 Fun-ASR 云端转录（转录前先列出费用，同意才上传）
+- 🔊 **声音后端（自带接口）**：用你自己配置的服务商做克隆声音配音和配乐，接口地址、音色和密钥只留在你本机；每次付费调用先报价、选最便宜的渠道，超出你设的额度才停下来问，失败不会自动换渠道重复扣费。合成旁白按原文逐字对齐（同音字、绕口令也对得上）；音效用本地合成，不花钱也没有授权问题
 - ⏱ **时间写成"哪句话 + 偏移"**：画面事件跟着口播走，插入开场或改剪辑后自动顺延，不用逐处改秒数
 - 🎞 **内容选镜头**：157 张 Shotcraft 镜头配方卡（开场、运镜、转场、数据、排版、节奏…），先比较首选与备选再定案
 - 🎨 **61 种画面风格**：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古、科技、东方传统（水墨、剪纸、国潮）、三维、综艺花字、贴纸科普等，每种写明观感、标志动作、适合内容和现成实现；其中 15 种可直接看 [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 的参考成片
@@ -123,7 +124,7 @@ flowchart LR
 2. **两个确认点必须过**：剪辑/旁白策略确认、整片画面方案确认。笼统的「做个视频」不等于批准删改。
 3. **素材不会被覆盖**：所有产物写在素材目录下的 `edit/`，或 `outputs/<项目名>/edit/`。
 4. **授权不越界**：发布、克隆声音、上传素材、付费生成都需要你单独同意；API Key 只放环境变量，不写进计划和日志。
-5. **音频自备授权**：本仓库**不包含**任何第三方音乐/音效文件。
+5. **音频自备授权**：本仓库**不包含**任何第三方音乐/音效文件。配乐用你自己有授权的音乐，或经你自己配置的服务商生成；音效默认本地合成。
 6. **验收看真实渲染**：`plan_tools.py check` 通过只代表结构正确，不代表成片质量通过；转录对得上也不代表口播听起来顺，没试听过的声音标为「待试听确认」。
 7. **交付不降规格**：正式交付前跑 `media_tools.py deliver-check`，成片分辨率不得低于原素材（竖屏 1080×1920 起），不通过不交付；草稿/预览渲染文件名带「草稿/预览」字样，不当成片交付。
 
@@ -193,6 +194,7 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 | ElevenLabs API Key | 可选：云端转录 + 说话人区分 | 设置环境变量 `ELEVENLABS_API_KEY` |
 | Azure Speech Key | 可选：Azure 快速转录 | 环境变量 `AZURE_SPEECH_KEY`，加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
 | 阿里云 Model Studio Key | 可选：Fun-ASR 转录（国际版） | 环境变量 `DASHSCOPE_API_KEY` |
+| 配音 / 配乐服务商 | 可选：克隆声音配音、生成配乐 | 在本机 `backends.local.json` 的 `audio` 段登记（见示例配置），密钥放环境变量；`audio_cloud.py doctor` 检查 |
 | 动效参考库 | 可选：解说语法与风格的组件检索 | `python skills/xumu/scripts/motion_index.py fetch` 后 `build`（约 155MB，需要 git 与网络） |
 
 首次实际制作时 Agent 会自动运行环境检查；也可以手动：
