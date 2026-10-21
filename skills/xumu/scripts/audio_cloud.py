@@ -8,6 +8,10 @@
   python audio_cloud.py voice speak SCRIPT --edit EDIT [--voice NAME] [--section S1,S3] --confirmed [--max-cost N]
   python audio_cloud.py voice align --edit EDIT
   python audio_cloud.py voice clone SAMPLE --name N --provider P --confirmed [--max-cost N]
+  python audio_cloud.py music generate --edit EDIT --prompt TEXT [--style TAGS] [--name bgm] --confirmed [--max-cost N]
+  python audio_cloud.py music check TRACK
+  python audio_cloud.py music fit TRACK --len SECONDS --out OUT.wav [--start SECONDS]
+  python audio_cloud.py music mix --music FITTED.wav (--video V.mp4 | --voice NARRATION.wav) --out OUT
 
 Configuration lives in backends.local.json under "audio" (never shipped; see backends.local.example.json). Keys live
 only in environment variables whose names the config gives (key_env); nothing here prints a key.
@@ -31,6 +35,11 @@ Provider types (by API shape, not by vendor):
   gateway-media  multi-model gateways: POST /v1/audio/speech/async -> GET /v1/tasks/{id}; voice library at
                  /v1/audio/voices; POST /v1/pricing-estimate + GET /v1/skills/models/{m}/pricing for channel prices;
                  lane_id pins a channel. Speech is mock-tested only (music on the same gateway was tested live).
+
+Music (gateway-media, e.g. Suno behind a gateway): one call usually returns two tracks and has no length parameter, so
+`fit` cuts the film length (looping at a strong onset when the track is short) with fades, and `mix` puts it under
+the narration with sidechain ducking and a two-pass loudness normalisation. `check` transcribes the track: no
+sentences heard means instrumental. The licence text the user declares in audio.music.license goes into the record.
 """
 import argparse
 import difflib
@@ -238,9 +247,18 @@ class GatewayMedia(Adapter):
         err = d.get('error')
         if isinstance(err, dict):
             err = err.get('message') or err.get('code')
+        urls = [a.get('url') for a in ((d.get('result') or {}).get('audios') or []) if a.get('url')] or \
+            [a.get('url') for a in (d.get('data') or []) if isinstance(a, dict) and a.get('url')]
         return {'final': bool(d.get('is_final')), 'ok': d.get('status') == 'completed',
-                'url': d.get('output_url') or d.get('result_url'), 'cost': billing.get('actual_cost_credits'),
-                'error': err, 'retry_offer': d.get('retry_offer')}
+                'url': d.get('output_url') or d.get('result_url'), 'urls': urls,
+                'cost': billing.get('actual_cost_credits'), 'error': err, 'retry_offer': d.get('retry_offer')}
+
+    def submit_music(self, model, prompt, params, lane=None):
+        params = dict(params)
+        if lane:
+            params['lane_id'] = lane
+        d = body(self.post('/v1/media/generate', json={'model': model, 'prompt': prompt, 'params': params}), 'submit')
+        return str((d.get('data') or d).get('task_id'))
 
     def clone(self, sample, name, audio_url=None):
         h = self.headers()
@@ -747,6 +765,203 @@ def align(edit, whisper_model=None, out=print):
     return chars, sections, report
 
 
+# ------------------------------------------------------------------ music
+MUSIC_DEFAULTS = {'mode': 'instrumental', 'operation': 'generate', 'negative_tags': 'vocals, singing, rap'}
+MIX_DEFAULTS = {'duck_db': -11.0, 'ratio': 6, 'attack_ms': 40, 'release_ms': 350, 'threshold': 0.03,
+                'fade_in': 0.3, 'fade_out': 2.0, 'target': -14.0, 'tp': -1.5}
+
+
+def music_conf(cfg):
+    m = cfg.get('music') or {}
+    if not m.get('provider'):
+        raise Refused('没有配置配乐服务商（audio.music.provider）：可以用用户自己有授权的音乐，或不放配乐。')
+    return m
+
+
+def generate_music(cfg, edit, prompt, style=None, negative=None, name='bgm', confirmed=False, max_cost=None,
+                   http=None, sleep=time.sleep, poll_every=5.0, timeout=900, check=True, out=print):
+    m = music_conf(cfg)
+    prov = provider_of(cfg, m['provider'], http)
+    if not hasattr(prov, 'submit_music'):
+        raise Refused(f'服务商 "{prov.name}"（{prov.kind}）不支持配乐')
+    b = budget(cfg)
+    limit = b['confirm_over'] if max_cost is None else float(max_cost)
+    model = m.get('model', 'music')
+    params = {**MUSIC_DEFAULTS, **(m.get('defaults') or {})}
+    if style:
+        params['style'] = style
+    if negative is not None:
+        params['negative_tags'] = negative
+    key = request_key(prov.name, model, name, params, prompt)
+    log = read_log(edit)
+    prev = next((e for e in log if e.get('key') == key), None)
+    mdir = Path(edit) / 'music'
+    if prev and prev.get('state') == 'success' and all((mdir / f).exists() for f in prev.get('files', [])):
+        out(f'同样的需求已经生成过：{", ".join(prev["files"])}（复用，不再付费）')
+        return prev
+    if prev and prev.get('state') == 'submitted':
+        task, lane = prev['task_id'], prev.get('lane')
+        out(f'上次已提交（{task}），继续查询，不重复付费')
+    else:
+        q = prov.quote(model, params)
+        best, ordered, notes = choose_channel(q['channels'], b['min_success_rate'])
+        qq = {'provider': prov.name, 'note': q['note'], 'count': 1, 'channels': ordered or q['channels'], 'chosen': best,
+              'total': None if best is None else best['price'], 'currency': prov.currency, 'notes': notes, 'limit': limit}
+        out(quote_text(qq))
+        if qq['total'] is None:
+            raise Refused('费用未知，不能自动执行：给用户看价格表，同意后用 --max-cost 指定上限')
+        if qq['total'] > limit:
+            raise Refused(f'预计 {qq["total"]} 超过上限 {limit}：先问用户，同意后加 --max-cost {qq["total"]} 再运行')
+        if not confirmed:
+            raise Refused('未运行：付费生成需要 --confirmed')
+        lane = best.get('lane')
+        task = prov.submit_music(model, prompt, params, lane)
+        prev = {'key': key, 'kind': 'music', 'name': name, 'provider': prov.name, 'model': model, 'lane': lane,
+                'task_id': task, 'state': 'submitted', 'prompt': prompt, 'params': params,
+                'at': time.strftime('%Y-%m-%d %H:%M:%S'), 'alternatives': [c for c in (ordered or []) if c is not best][:3]}
+        log.append(prev)
+        write_log(edit, log)
+        out(f'已提交 {task}')
+    waited = 0.0
+    while True:
+        st = prov.poll(task)
+        if st.get('final'):
+            break
+        if waited >= timeout:
+            raise RuntimeError(f'超时：{task} 仍未完成；稍后重跑同一命令会继续查询')
+        sleep(poll_every)
+        waited += poll_every
+    prev['cost'] = st.get('cost')
+    if not st.get('ok'):
+        prev['state'], prev['error'] = 'failed', st.get('error')
+        write_log(edit, log)
+        alts = prev.get('alternatives') or []
+        raise Refused('\n'.join([f'配乐生成失败：{st.get("error") or "未知错误"}', '失败的任务服务商会自动退款。没有自动换渠道；可选：']
+                                + [f'  {c.get("vendor")}（lane {c.get("lane")}）{c.get("price")} {prov.currency}' for c in alts]
+                                + ([] if alts else ['  稍后再试，或换另一个服务商'])))
+    mdir.mkdir(parents=True, exist_ok=True)
+    files = []
+    for k, url in enumerate(st.get('urls') or [st['url']]):
+        f = f'{name}_{"ABCDEFGH"[k]}.mp3'
+        (mdir / f).write_bytes(_http(prov.http).get(url, timeout=300).content)
+        files.append(f)
+    prev.update(state='success', files=files, license=m.get('license', '未声明：交付前向用户确认能否商用'))
+    write_log(edit, log)
+    out(f'完成：{", ".join(files)}，花费 {st.get("cost")}')
+    if check:
+        for f in files:
+            try:
+                v = vocal_check(mdir / f)
+                out(f'{f}：{"没有检出人声" if not v else "检出人声：" + "；".join(v[:3])}')
+            except Refused as e:
+                out(str(e))
+                break
+    return prev
+
+
+def vocal_check(track, model=None, seconds=90):
+    """Sentences whisper hears in the first `seconds` of a track; [] means instrumental."""
+    if model is None:
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError:
+            raise Refused('人声检查需要 faster-whisper（setup_env.py 会安装）；没有它请用户自己试听')
+        model = WhisperModel(os.environ.get('VV_WHISPER_MODEL', 'medium'), device='cpu', compute_type='int8')
+    a = load_samples(track)[:16000 * seconds]
+    segs, _ = model.transcribe(a, vad_filter=False, no_speech_threshold=0.5)
+    return [s.text.strip() for s in segs if s.no_speech_prob < 0.5 and len(s.text.strip()) > 3]
+
+
+def first_sound(samples, sr, floor_db=-45):
+    import numpy as np
+    h = int(sr * 0.01)
+    n = len(samples) // h
+    if n == 0:
+        return 0.0
+    db = 20 * np.log10(np.sqrt((samples[:n * h].reshape(n, h) ** 2).mean(axis=1)) + 1e-9)
+    loud = np.flatnonzero(db > max(db.max() - 40, floor_db))
+    return float(loud[0] * 0.01) if len(loud) else 0.0
+
+
+def loop_point(samples, sr, after):
+    """A strong onset after `after` seconds to restart the track from when it is shorter than the film."""
+    import numpy as np
+    h = int(sr * 0.05)
+    n = len(samples) // h
+    e = np.sqrt((samples[:n * h].reshape(n, h) ** 2).mean(axis=1))
+    rise = np.diff(e, prepend=e[0])
+    lo = int(after / 0.05)
+    hi = max(lo + 1, int(n * 0.6))
+    k = lo + int(np.argmax(rise[lo:hi])) if hi > lo else lo
+    return k * 0.05
+
+
+def fit_plan(dur, length, start, loop_at, xfade=1.0):
+    """Pieces [(from, to)] of the source that make `length` seconds: one cut when the track is long enough, else the
+    track followed by repeats from the loop point, each joined with an xfade-second crossfade."""
+    if dur - start >= length:
+        return [(start, start + length)]
+    pieces, have = [(start, dur)], dur - start
+    while have < length:
+        take = min(dur - loop_at, length - have + xfade)
+        pieces.append((loop_at, loop_at + take))
+        have += take - xfade
+    return pieces
+
+
+def fit_music(track, length, out_path, start=None, fade_in=None, fade_out=None, xfade=1.0, out=print):
+    mix = MIX_DEFAULTS
+    fade_in = mix['fade_in'] if fade_in is None else fade_in
+    fade_out = mix['fade_out'] if fade_out is None else fade_out
+    a = load_samples(track)
+    dur = len(a) / 16000
+    if start is None:
+        start = first_sound(a, 16000)
+    loop_at = loop_point(a, 16000, min(start + 4.0, dur / 3))
+    pieces = fit_plan(dur, length, start, loop_at, xfade)
+    graph, labels = [], []
+    for k, (t0, t1) in enumerate(pieces):
+        graph.append(f'[0:a]atrim={t0:.3f}:{t1:.3f},asetpts=PTS-STARTPTS[p{k}]')
+        labels.append(f'p{k}')
+    cur = labels[0]
+    for k, lab in enumerate(labels[1:], 1):
+        graph.append(f'[{cur}][{lab}]acrossfade=d={xfade}:c1=tri:c2=tri[x{k}]')
+        cur = f'x{k}'
+    graph.append(f'[{cur}]atrim=0:{length:.3f},afade=t=in:d={fade_in},'
+                 f'afade=t=out:st={max(0.0, length - fade_out):.3f}:d={fade_out},aresample={SR}[o]')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(track), '-filter_complex', ';'.join(graph), '-map', '[o]',
+                    '-ac', '2', '-c:a', 'pcm_s16le', str(out_path)], check=True)
+    out(f'{Path(out_path).name}：{length:.2f} 秒，从 {start:.2f} 秒开始' +
+        (f'，原曲只有 {dur:.1f} 秒，在 {loop_at:.2f} 秒处循环 {len(pieces) - 1} 次' if len(pieces) > 1 else ''))
+    return {'start': start, 'pieces': pieces, 'loop_at': loop_at if len(pieces) > 1 else None}
+
+
+def mix_graph(duck_db, ratio, attack_ms, release_ms, threshold, voice='[0:a]', music='[1:a]'):
+    return (f'{music}volume={duck_db}dB[m];{voice}asplit=2[v][sc];'
+            f'[m][sc]sidechaincompress=threshold={threshold}:ratio={ratio}:attack={attack_ms}:release={release_ms}[md];'
+            f'[v][md]amix=inputs=2:duration=first:normalize=0[mix]')
+
+
+def mix_music(music, out_path, video=None, voice=None, cfg=None, out=print, **override):
+    """Music under the narration (ducked while it speaks), then two-pass loudness normalisation."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
+    import media_tools
+    mix ={**MIX_DEFAULTS, **((cfg or {}).get('music') or {}).get('mix', {}), **override}
+    if not (video or voice):
+        raise Refused('mix 需要 --video（带旁白的成片）或 --voice（旁白音频）')
+    graph = mix_graph(mix['duck_db'], mix['ratio'], mix['attack_ms'], mix['release_ms'], mix['threshold'])
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = Path(tmp) / ('mix' + Path(out_path).suffix)
+        cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(video or voice), '-i', str(music), '-filter_complex', graph]
+        cmd += (['-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k'] if video
+                else ['-map', '[mix]', '-c:a', 'pcm_s16le'])
+        subprocess.run(cmd + [str(raw)], check=True)
+        res = media_tools.normalize(raw, out_path, mix['target'], mix['tp'], 11, True)
+    out(f'{Path(out_path).name}：{res["result"]}')
+    return res
+
+
 # ------------------------------------------------------------------ voice list / register / clone / doctor
 def save_config_voice(name, entry, path=CONFIG_PATH):
     data = json.loads(Path(path).read_text(encoding='utf-8')) if Path(path).exists() else {}
@@ -862,11 +1077,36 @@ def main(argv=None, cfg=None, http=None):
     p = v.add_parser('clone'); p.add_argument('sample'); p.add_argument('--name', required=True)
     p.add_argument('--provider', required=True); p.add_argument('--confirmed', action='store_true')
     p.add_argument('--max-cost', type=float); p.add_argument('--audio-url')
+    mu = sub.add_parser('music').add_subparsers(dest='mcmd', required=True)
+    p = mu.add_parser('generate'); p.add_argument('--edit', required=True); p.add_argument('--prompt', required=True)
+    p.add_argument('--style'); p.add_argument('--negative'); p.add_argument('--name', default='bgm')
+    p.add_argument('--confirmed', action='store_true'); p.add_argument('--max-cost', type=float)
+    p.add_argument('--no-check', action='store_true')
+    p = mu.add_parser('check'); p.add_argument('track')
+    p = mu.add_parser('fit'); p.add_argument('track'); p.add_argument('--len', type=float, required=True)
+    p.add_argument('--out', required=True); p.add_argument('--start', type=float)
+    p.add_argument('--fade-in', type=float); p.add_argument('--fade-out', type=float)
+    p = mu.add_parser('mix'); p.add_argument('--music', required=True); p.add_argument('--out', required=True)
+    p.add_argument('--video'); p.add_argument('--voice'); p.add_argument('--duck-db', type=float)
+    p.add_argument('--target', type=float)
     a = ap.parse_args(argv)
     cfg = load_config() if cfg is None else cfg
     try:
         if a.cmd == 'doctor':
             return 0 if doctor(cfg, http) else 1
+        if a.cmd == 'music':
+            if a.mcmd == 'generate':
+                generate_music(cfg, a.edit, a.prompt, a.style, a.negative, a.name, a.confirmed, a.max_cost, http,
+                               check=not a.no_check)
+            elif a.mcmd == 'check':
+                v = vocal_check(a.track)
+                print('没有检出人声' if not v else '检出人声：' + '；'.join(v))
+            elif a.mcmd == 'fit':
+                fit_music(a.track, a.len, a.out, a.start, a.fade_in, a.fade_out)
+            else:
+                over = {k: v for k, v in (('duck_db', a.duck_db), ('target', a.target)) if v is not None}
+                mix_music(a.music, a.out, a.video, a.voice, cfg, **over)
+            return 0
         if a.vcmd == 'list':
             names = [a.provider] if a.provider else list(cfg.get('providers') or {})
             for pn in names:

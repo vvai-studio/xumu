@@ -19,6 +19,12 @@
       },
       "defaults": {"quality": "hd", "speed": 1, "emotion": "auto"},
       "pronounce": {"<word>": "<how to say it>"}
+    },
+    "music": {
+      "provider": "my-gateway", "model": "music",
+      "defaults": {"mode": "instrumental", "negative_tags": "vocals, singing, rap"},
+      "license": "<can you use the output commercially? say so here>",
+      "mix": {"duck_db": -11, "target": -14}
     }
   }
 }

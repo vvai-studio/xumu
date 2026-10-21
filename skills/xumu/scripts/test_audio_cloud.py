@@ -24,6 +24,7 @@ CFG = {
         'me': {'provider': 'lk', 'model': 'speech-2.8', 'voice_id': 'LK_1'},
         'gwme': {'provider': 'gw', 'model': 'speech-2.8', 'voice_id': 'omfvc_1'}},
         'defaults': {'quality': 'hd', 'speed': 1}},
+    'music': {'provider': 'gw', 'model': 'music', 'license': '用户确认可商用'},
 }
 
 
@@ -353,6 +354,79 @@ class ChunkOnsetTests(unittest.TestCase):
     def test_characters_in_a_gap_join_the_next_chunk(self):
         members = ac.chunk_members([(0.1, 0.2), (1.2, 1.3), (2.1, 2.2)], [(0.0, 1.0), (2.0, 3.0)])
         self.assertEqual(members, [[0], [1, 2]])
+
+
+class MusicTests(Base):
+    def gw_http(self, status='completed'):
+        done = {'is_final': True, 'status': status, 'billing': {'actual_cost_credits': 0.62},
+                'error': None if status == 'completed' else {'message': 'upstream busy'},
+                'result': {'audios': [{'url': 'https://cdn.example/a.mp3'}, {'url': 'https://cdn.example/b.mp3'}]}}
+        return FakeHttp([
+            ('/v1/pricing-estimate', [Resp(200, {'channels': [
+                {'vendor': 'MXH', 'lane': 'music@MXH', 'effective_total_rmb': 0.93},
+                {'vendor': 'APM', 'lane': 'music@APM', 'effective_total_rmb': 0.65}]})]),
+            ('/pricing', [Resp(200, {'channel_groups': [{'vendor': 'APM', 'success_rate_24h': 99.4},
+                                                         {'vendor': 'MXH', 'success_rate_24h': 33.3}]})]),
+            ('/v1/media/generate', [Resp(200, {'code': 200, 'data': {'task_id': 'task-9'}})]),
+            ('/v1/tasks/', [Resp(200, {'is_final': False, 'status': 'processing'}), Resp(200, done)]),
+            ('cdn.example', [Resp(200, content=b'ID3')])])
+
+    def test_generate_pins_cheapest_downloads_both_and_records_license(self):
+        http = self.gw_http()
+        with quiet():
+            rec = ac.generate_music(CFG, self.edit, '轻快的综艺配乐', style='playful, ukulele', confirmed=True,
+                                    http=http, sleep=lambda s: None, check=False)
+        sub = next(c[2]['json'] for c in http.calls if c[1].endswith('/v1/media/generate'))
+        self.assertEqual(sub['params']['lane_id'], 'music@APM')
+        self.assertEqual(sub['params']['mode'], 'instrumental')
+        self.assertIn('vocals', sub['params']['negative_tags'])
+        self.assertEqual(rec['files'], ['bgm_A.mp3', 'bgm_B.mp3'])
+        self.assertTrue((self.edit / 'music' / 'bgm_B.mp3').exists())
+        self.assertEqual(rec['license'], '用户确认可商用')
+        # same request again: reused, nothing submitted
+        http2 = FakeHttp([])
+        with quiet():
+            ac.generate_music(CFG, self.edit, '轻快的综艺配乐', style='playful, ukulele', confirmed=True, http=http2,
+                              check=False)
+        self.assertEqual(http2.calls, [])
+
+    def test_failure_lists_alternatives_without_retry(self):
+        http = self.gw_http(status='failed')
+        with quiet(), self.assertRaises(ac.Refused) as e:
+            ac.generate_music(CFG, self.edit, 'x', confirmed=True, http=http, sleep=lambda s: None, check=False)
+        self.assertIn('MXH', str(e.exception))
+        self.assertIn('自动退款', str(e.exception))
+        self.assertEqual(sum(1 for c in http.calls if c[1].endswith('/v1/media/generate')), 1)
+
+    def test_no_music_provider_refuses(self):
+        with self.assertRaises(ac.Refused):
+            ac.generate_music({'providers': {}}, self.edit, 'x', confirmed=True)
+
+    def test_over_limit_refuses(self):
+        cfg = json.loads(json.dumps(CFG))
+        cfg['budget']['confirm_over'] = 0.5
+        http = self.gw_http()
+        with quiet(), self.assertRaises(ac.Refused):
+            ac.generate_music(cfg, self.edit, 'x', confirmed=True, http=http, check=False)
+        self.assertFalse(any(c[1].endswith('/v1/media/generate') for c in http.calls))
+
+
+class FitPlanTests(unittest.TestCase):
+    def test_long_track_is_one_cut(self):
+        self.assertEqual(ac.fit_plan(72.0, 29.6, 0.2, 10.0), [(0.2, 29.8)])
+
+    def test_short_track_loops_from_loop_point(self):
+        pieces = ac.fit_plan(20.0, 45.0, 0.0, 8.0, xfade=1.0)
+        self.assertEqual(pieces[0], (0.0, 20.0))
+        self.assertTrue(all(p[0] == 8.0 for p in pieces[1:]))
+        total = sum(b - a for a, b in pieces) - 1.0 * (len(pieces) - 1)
+        self.assertGreaterEqual(total, 45.0)
+
+    def test_mix_graph_ducks_music_under_voice(self):
+        g = ac.mix_graph(-11, 6, 40, 350, 0.03)
+        self.assertIn('volume=-11dB', g)
+        self.assertIn('sidechaincompress', g)
+        self.assertIn('[m][sc]', g)
 
 
 class ShippedExampleTests(unittest.TestCase):
