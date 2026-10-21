@@ -15,7 +15,7 @@
 ![Doubao](https://img.shields.io/badge/Doubao-Usable-1E6FFF?style=flat-square)
 ![More](https://img.shields.io/badge/More%20AI%20Agents-Usable-6B5B95?style=flat-square)
 
-> 📘 **Usage guide (Chinese): [docs/USAGE.md](./docs/USAGE.md)**
+> 📘 **Usage guide (Chinese): [docs/USAGE.md](./docs/USAGE.md)** · 📝 **Changelog (Chinese): [CHANGELOG.md](./CHANGELOG.md)**
 
 **Xumu** ("序幕", *prologue*) is a **talking-head video production skill pack** for AI agents such as Claude, GPT and Doubao. Hand it **a talking-head video, a voice recording or a script**, and the agent first works out *where it will be published, what it says, what style it needs and how long it should run* — then edits, picks shots, builds custom motion graphics (MG), adds captions, composites, and delivers **the finished video plus an editable project**.
 
@@ -216,6 +216,7 @@ xumu/
 │   ├── video-use/             # ✂️ editing helpers (MIT, original license kept)
 │   └── video-shotcraft/       # 🎞 shot cards + Remotion source (Apache-2.0, original license kept)
 ├── docs/USAGE.md              # usage guide (Chinese)
+├── CHANGELOG.md               # changelog (Chinese)
 ├── CONTRIBUTING.md            # contributing guide
 ├── THIRD_PARTY_NOTICES.md     # third-party sources and licenses
 └── LICENSE                    # MIT (covers VV original work only)
