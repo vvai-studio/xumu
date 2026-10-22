@@ -5,7 +5,6 @@
   <a href="./README.en.md"><img alt="English" src="https://img.shields.io/badge/English-Switch-555555?style=for-the-badge"></a>
 </p>
 
-![GitHub stars](https://img.shields.io/github/stars/cecilPENG53/xumu?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Version](https://img.shields.io/badge/version-0.9.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
@@ -46,7 +45,7 @@ flowchart LR
 不管你用 **Claude、GPT、豆包**还是其他 AI，只要它能读写文件、执行命令（Agent / 智能体 / 编程模式），把这段话直接发给它：
 
 ```text
-帮我安装「序幕」口播成片技能包。请把 https://github.com/cecilPENG53/xumu 克隆到临时目录，
+帮我安装「序幕」口播成片技能包。请把 https://github.com/vvai-studio/xumu 克隆到临时目录，
 再把其中 skills/ 下的 xumu、video-use、video-shotcraft 三个文件夹一起复制到你的 skills 目录
 （例如 ~/.claude/skills/ 或 ~/.codex/skills/，其他 Agent 请放到它读取技能的目录），
 安装完成后检查三个文件夹里都有 SKILL.md。
@@ -142,13 +141,15 @@ flowchart LR
 
 ## 安装
 
+> 🔒 **授权使用**：本仓库为私有，只有获得作者邀请的人能下载和更新。使用前请联系作者获取邀请；接受邀请后，在自己电脑上运行一次 `gh auth login` 登录 GitHub，下面的安装方式才能访问仓库。
+>
 > ⚠️ **只能在电脑端安装和使用。** 不要把 GitHub 下载的 zip 上传到网页版的「技能」页面，也不要让网页聊天里的 AI 代装，都会失败。
 
 ### 方式一：把下面这段话直接发给 AI（通用，推荐）
 
 > 帮我安装「序幕」技能包。请按下面步骤做：
 >
-> 1. 执行 `git clone https://github.com/cecilPENG53/xumu.git` 到一个临时目录
+> 1. 执行 `git clone https://github.com/vvai-studio/xumu.git` 到一个临时目录
 > 2. 找到你读取技能（skills）的目录，不存在就创建
 > 3. 把其中 `skills/xumu`、`skills/video-use`、`skills/video-shotcraft` **三个文件夹**都复制进去
 > 4. 验证三个文件夹里都有 `SKILL.md`
@@ -159,14 +160,14 @@ flowchart LR
 macOS / Linux：
 
 ```bash
-git clone https://github.com/cecilPENG53/xumu.git
+git clone https://github.com/vvai-studio/xumu.git
 cp -r xumu/skills/* ~/.claude/skills/
 ```
 
 Windows（PowerShell）：
 
 ```powershell
-git clone https://github.com/cecilPENG53/xumu.git
+git clone https://github.com/vvai-studio/xumu.git
 Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 ```
 
@@ -175,7 +176,7 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 ### 方式三：Claude 插件命令（仅 Claude Code）
 
 ```text
-/plugin marketplace add cecilPENG53/xumu
+/plugin marketplace add vvai-studio/xumu
 /plugin install xumu@vvai
 ```
 

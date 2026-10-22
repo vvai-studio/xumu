@@ -5,7 +5,6 @@
   <a href="./README.en.md"><img alt="English" src="https://img.shields.io/badge/English-Current-D97757?style=for-the-badge"></a>
 </p>
 
-![GitHub stars](https://img.shields.io/github/stars/cecilPENG53/xumu?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Version](https://img.shields.io/badge/version-0.9.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
@@ -46,7 +45,7 @@ flowchart LR
 Whether you use **Claude, GPT, Doubao** or another AI, as long as it can read/write files and run commands (agent / coding mode), just send it this:
 
 ```text
-Install the "Xumu" talking-head video skill pack for me. Clone https://github.com/cecilPENG53/xumu
+Install the "Xumu" talking-head video skill pack for me. Clone https://github.com/vvai-studio/xumu
 into a temp directory, then copy the three folders xumu, video-use and video-shotcraft under skills/
 into your skills directory (e.g. ~/.claude/skills/ or ~/.codex/skills/; other agents: wherever they
 load skills from). When done, check that each of the three folders contains SKILL.md.
@@ -142,13 +141,15 @@ Full version (Chinese): **[docs/USAGE.md](./docs/USAGE.md)**.
 
 ## Installation
 
+> 🔒 **Invitation only**: this repository is private; only people the author invites can download and update it. Ask the author for an invitation, accept it, then run `gh auth login` once on your computer so the installation steps below can reach the repository.
+>
 > ⚠️ **Desktop only.** Do not upload the zip from GitHub to a web app's Skills page, and do not ask a web chat AI to install it; both fail.
 
 ### Option 1: send this to your AI (universal, recommended)
 
 > Install the "Xumu" skill pack for me:
 >
-> 1. Run `git clone https://github.com/cecilPENG53/xumu.git` into a temp directory
+> 1. Run `git clone https://github.com/vvai-studio/xumu.git` into a temp directory
 > 2. Find the directory you load skills from; create it if it doesn't exist
 > 3. Copy **all three folders** `skills/xumu`, `skills/video-use` and `skills/video-shotcraft` into it
 > 4. Verify each folder contains `SKILL.md`
@@ -159,14 +160,14 @@ Full version (Chinese): **[docs/USAGE.md](./docs/USAGE.md)**.
 macOS / Linux:
 
 ```bash
-git clone https://github.com/cecilPENG53/xumu.git
+git clone https://github.com/vvai-studio/xumu.git
 cp -r xumu/skills/* ~/.claude/skills/
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/cecilPENG53/xumu.git
+git clone https://github.com/vvai-studio/xumu.git
 Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 ```
 
@@ -175,7 +176,7 @@ The example uses Claude's `~/.claude/skills/`; for GPT (Codex) use `~/.codex/ski
 ### Option 3: Claude plugin commands (Claude Code only)
 
 ```text
-/plugin marketplace add cecilPENG53/xumu
+/plugin marketplace add vvai-studio/xumu
 /plugin install xumu@vvai
 ```
 
