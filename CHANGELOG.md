@@ -6,9 +6,14 @@
 
 ---
 
+## 仓库变动 — 2026-10-22 · 改为授权使用
+
+- 仓库从个人账号迁到 **vvai-studio** 组织（`vvai-studio/xumu`），改为**私有**；只有获得作者邀请的人能下载和更新。旧地址会自动跳转。
+- README 安装说明补充：接受邀请后先运行 `gh auth login` 登录 GitHub。功能没有变化。
+
 ## v0.9.0 — 2026-10-21 · 声音后端：配音、配乐、音效
 
-PR [#10](https://github.com/cecilPENG53/xumu/pull/10)（与 v0.8.0 一起合并）
+PR [#10](https://github.com/vvai-studio/xumu/pull/10)（与 v0.8.0 一起合并）
 
 **新增**
 - **克隆声音配音**（`audio_cloud.py voice …`）：用你自己配置的服务商和克隆音色读文案。接口地址、音色 ID、预算只写在你本机的 `backends.local.json`，密钥只放环境变量，序幕本身不带任何人的音色或接口。
@@ -24,7 +29,7 @@ PR [#10](https://github.com/cecilPENG53/xumu/pull/10)（与 v0.8.0 一起合并�
 
 ## v0.8.0 — 2026-10-20 · 云端转录、角色动画配方、参考片门
 
-PR [#10](https://github.com/cecilPENG53/xumu/pull/10)
+PR [#10](https://github.com/vvai-studio/xumu/pull/10)
 
 **新增**
 - **云端转录**（`transcribe_cloud.py`）：在本地免费转录和 ElevenLabs 之外，新增 Azure 快速转录和阿里云 Fun-ASR。转录前先列出各引擎的费用和是否上传，你同意才上传。
@@ -37,33 +42,33 @@ PR [#10](https://github.com/cecilPENG53/xumu/pull/10)
 
 ## v0.7.3 — 2026-10-17 · 新风格：吉祥物界面剧场
 
-PR [#9](https://github.com/cecilPENG53/xumu/pull/9)
+PR [#9](https://github.com/vvai-studio/xumu/pull/9)
 - 风格目录新增 `mascot-ui-diorama`：软件窗口做成有厚度、受光、有投影的 3D 面板，小角色站在输入框上对打字和回复做反应。风格总数 60 → 61。
 
 ## v0.7.2 — 2026-10-17 · HyperFrames 受控升级
 
-PR [#8](https://github.com/cecilPENG53/xumu/pull/8)
+PR [#8](https://github.com/vvai-studio/xumu/pull/8)
 - 新增 `hf_upgrade_check.py`：用新旧两个版本渲染同一个演示，逐帧比对，确认没问题才升级。本次 0.8.81 → 0.8.166。
 - 约定每月检查一次；已有项目保持原来锁定的版本，重渲结果不会变。
 - 修复：白板模板没提供字体时会报错。
 
 ## v0.7.1 — 2026-10-16 · 交付规格门禁
 
-PR [#7](https://github.com/cecilPENG53/xumu/pull/7)
+PR [#7](https://github.com/vvai-studio/xumu/pull/7)
 - 起因：有一次成片被导成了 720p、低码率，验收没发现。
 - 新增 `media_tools.py deliver-check`：成片比原素材小、方向变了、文件名带"草稿/预览"、没有声音，都直接判不通过；HDR、帧率、码率、时长异常给出警告。
 - 正式交付前必须跑这一步；预览渲染保持原分辨率，只缩短时长。
 
 ## v0.7.0 — 2026-10-15 · 风格参考片，风格扩到 60 种
 
-PR [#6](https://github.com/cecilPENG53/xumu/pull/6)
+PR [#6](https://github.com/vvai-studio/xumu/pull/6)
 - 接入 mg-styles-15 的 15 支风格参考成片（含提示词和可运行源码），可以用中文关键词检索。
 - 风格目录 54 → 60 种：9 种老风格补上参考片，新增贴纸科普、一笔画线条、形变叙事、综艺花字、液态流动、3D 渲染质感。
 - 修复：两个字以上的中文词搜不到。
 
 ## v0.6.1 — 2026-10-15 · 画面作用范围、参考图拆解
 
-PR [#5](https://github.com/cecilPENG53/xumu/pull/5)
+PR [#5](https://github.com/vvai-studio/xumu/pull/5)
 - 换背景、调色前先列清楚作用到哪些画面，标为"原始"的窗口保持原样。
 - 风格名称先落成具体决定再出代表帧；参考图先拆解构图和观看顺序。
 - "B-roll 不够"时先找出缺画面的段落，不堆装饰镜头。
@@ -71,7 +76,7 @@ PR [#5](https://github.com/cecilPENG53/xumu/pull/5)
 
 ## v0.6.0 — 2026-10-15 · 口播卡壳诊断与试听包
 
-PR [#4](https://github.com/cecilPENG53/xumu/pull/4)
+PR [#4](https://github.com/vvai-studio/xumu/pull/4)
 - 停顿按实际音量找，不再漏掉被算进字长的停顿；核对文件用竖线标出每处停顿。
 - 自动列出疑点：重复起音、字音拖长、语气词、没转录到的声音。
 - 新增 `voice_edit.py listen`：只截剪点和疑点前后各 2 秒，合成一条试听合集。
@@ -80,14 +85,14 @@ PR [#4](https://github.com/cecilPENG53/xumu/pull/4)
 
 ## v0.5.1 — 2026-10-11 · 改一处不用整片重渲
 
-PR [#2](https://github.com/cecilPENG53/xumu/pull/2)
+PR [#2](https://github.com/vvai-studio/xumu/pull/2)
 - 镜头验收后记录"渲染指纹"；修改后自动列出哪些镜头要重渲、哪些只是挪位置可以复用、哪些只需重新合成。
 - 修复：单个字的时间引用永远匹配不到。
-- 说明：序幕只支持在电脑上运行（需要本地渲染），网页或手机聊天里无法安装使用（PR [#3](https://github.com/cecilPENG53/xumu/pull/3)，仅改 README）。
+- 说明：序幕只支持在电脑上运行（需要本地渲染），网页或手机聊天里无法安装使用（PR [#3](https://github.com/vvai-studio/xumu/pull/3)，仅改 README）。
 
 ## v0.5.0 — 2026-10-10 · 风格目录、解说语法、口播剪辑链、白板模板
 
-PR [#1](https://github.com/cecilPENG53/xumu/pull/1)
+PR [#1](https://github.com/vvai-studio/xumu/pull/1)
 - 风格目录（54 种）和"画面语言 → 绘制技术 → 渲染引擎"的选型方法。
 - 解说语法：20 种句子作用对应的画面组织方式。
 - 口播剪辑链 `voice_edit.py`、时间引用 `cue.py`：画面时间写成"哪句话 + 偏移"，改剪辑后自动顺延。
