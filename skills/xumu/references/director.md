@@ -66,7 +66,7 @@ python <skill>/scripts/director.py migrate --edit <edit> --skip                 
 | 有剧本和按剧本拍的素材 | 对剧本挑条、定顺序 | `script` |
 | 混合（最常见） | 先判断以哪个为脊梁，其余围绕它排 | 由编剧定 |
 
-脊梁决定时间引用的锚点类型：[时间线契约](timeline.md#时间引用) 的"哪句 / 哪段 + 偏移"扩成"锚点 + 偏移"，锚点可以是句、段、素材片段、音乐节拍或剧本场次。`cue.py` 现在只支持句与段；素材片段与节拍锚点随剪素材链一起做（见本文件第 6 节）。
+脊梁决定时间引用的锚点类型：[时间线契约](timeline.md#时间引用) 的"哪句 / 哪段 + 偏移"扩成"锚点 + 偏移"，锚点可以是句、段、素材片段（`clip`）或音乐节拍（`beat`）；后两种由 [剪素材链](footage-cut.md) 的 `edl_footage.json` 与 `beats.json` 提供。
 
 编剧页的分析对象随输入变：有旁白读转录，有素材看画面（时长、场景、人脸、运动、可用度），只有想法则写文案。`propose --inputs` 或 `inventory` 用 ffprobe 清点时长与音视频轨（`--speech` 再用 ffmpeg 的静音检测估每条前两分钟的非静音比例 `speech_ratio`：只是"有没有声音在响"，有配乐或环境声时会偏高，真要分辨讲话还得听或转录），按"讲话 / 无声画面 / 照片 / 文字"的构成给出脊梁建议写进第 2 格；`summary` 和 `spine.source` 要总控看过素材后自己填，填了 `source` 之后 `inventory` 不再覆盖脊梁。
 
@@ -177,7 +177,7 @@ python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note
 |---|---|
 | `project.md` 制作定位 | `merge` 写入的表：每项来自本片 / 栏目 / 品牌与状态；故事线与缺口 |
 | 剪话链 `voice_edit.py` | 脊梁为 `narration` 时，第 5 格的删留作为锚点保留表的输入 |
-| 剪素材链（待建） | 脊梁为 `storyline / music / order` 时，第 4 格每段的 `source_refs` 与第 5 格的选段作为粗剪输入，第 7 格 `rhythm` 作节奏约束；一开始就做场景检测与可用度打分 |
+| [剪素材链](footage-cut.md) `footage.py` | 脊梁为 `storyline / music / order` 时：第 4 格每段的 `est_duration` 是要填的秒数，`source_refs` 点名镜头 id 或文件名限定候选；第 7 格 `rhythm` 决定 `--max-shot` 与段内顺序；`scan` 的缩略图墙是第 1 格 `summary` 的依据 |
 | [内容到画面](directing.md)、流程 3 | 第 6 格 `style_choice` 作主风格，栏目 `avoid` 作避开清单；第 7 格 `evidence_segments` 是"必须真实素材"的段落，`strong_motion_slots` 限制强动效位置；第 4 格每段 `goal` 对接 [解说语法](explainer-grammar.md) 的句子作用 |
 | 声音后端 | 品牌层 `voice` 与第 8 格作为 `audio_cloud.py` 的默认音色与音乐需求 |
 | 自由度 | 第 9 格 `freedom`：L0 只用有模板的风格与现成组件；L1 可改色板、字体、动作档位、开场变体；L2 不超过两成镜头做定制 MG；L3 规范只做参考。锁住的始终是时序、可读性、确定性渲染与风格标志动作 |
