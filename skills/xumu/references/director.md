@@ -79,7 +79,7 @@ python <skill>/scripts/director.py migrate --edit <edit> --skip                 
 | 8 声音 | `narration` `music_direction` `sfx_level` `live_sound` | 旁白方式、音乐方向、音效强度、是否保留现场声 | 看一眼 |
 | 9 预算与自由度 | `paid_items[]`（item、quote）、`render_estimate_min` `freedom` `mode` | 付费项报价、预计渲染时长、自由度档位、托管模式 | 默认即可 |
 
-第 6 格的来源按优先级：用户给的参考（链接 / 文件）> 栏目已定风格 > 从 [风格目录](style-catalog.md) 按"内容 × 平台 × 语气"推荐。代表帧来自风格参考片库；库里没有的，用本片真实内容的一句或一段现场渲染一张当"效果草稿"（每个方向约 1～3 分钟），文件名带"草稿"，不进成片，格内注明"无样片"。
+第 6 格的来源按优先级：用户给的参考（`director.py reference`，或 `style_tools.py learn` 进库）> 栏目已定风格 > `style_tools.py recommend --edit <edit> --apply`（按内容、栏目描述、语气打分，不同大类各一个，见 [风格参考片库](style-library.md)）。代表帧来自画廊（真帧 / 生图示意 / 参考片关键帧）；没有的，用本片真实内容的一句或一段现场渲染一张当"效果草稿"（每个方向约 1～3 分钟），文件名带"草稿"，不进成片，格内注明"无样片"。
 
 `reasons[]` 记每个建议的一句理由，全托模式下代替逐段确认（对应 SKILL.md "用记录理由代替逐段确认"）。
 
@@ -180,7 +180,7 @@ python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note
 | [剪素材链](footage-cut.md) `footage.py` | 脊梁为 `storyline / music / order` 时：第 4 格每段的 `est_duration` 是要填的秒数，`source_refs` 点名镜头 id 或文件名限定候选；第 7 格 `rhythm` 决定 `--max-shot` 与段内顺序；`scan` 的缩略图墙是第 1 格 `summary` 的依据 |
 | [内容到画面](directing.md)、流程 3 | 第 6 格 `style_choice` 作主风格，栏目 `avoid` 作避开清单；第 7 格 `evidence_segments` 是"必须真实素材"的段落，`strong_motion_slots` 限制强动效位置；第 4 格每段 `goal` 对接 [解说语法](explainer-grammar.md) 的句子作用 |
 | 声音后端 | 品牌层 `voice` 与第 8 格作为 `audio_cloud.py` 的默认音色与音乐需求 |
-| 自由度 | 第 9 格 `freedom`：L0 只用有模板的风格与现成组件；L1 可改色板、字体、动作档位、开场变体；L2 不超过两成镜头做定制 MG；L3 规范只做参考。锁住的始终是时序、可读性、确定性渲染与风格标志动作 |
+| 自由度 → [风格规范与合规检查](style-spec.md) | 第 9 格 `freedom` 与第 6 格 `style_choice` 由 `style_tools.py check --edit` 读取：L0 只用有模板的风格与现成组件；L1 可改色板、字体、动作档位、开场变体；L2 不超过两成镜头做定制 MG；L3 规范只做参考。栏目 `avoid` 与品牌 `forbidden` 作为禁用项一起检查。锁住的始终是时序、可读性、确定性渲染与风格标志动作 |
 | [参考片门](qa.md#参考片门) | 全托模式下这是唯一一次整片确认 |
 
 ## 7. 边界

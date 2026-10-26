@@ -6,6 +6,26 @@
 
 ---
 
+## v0.14.0 — 2026-10-27 · 风格规范、自由度检查、风格画廊
+
+PR [#19](https://github.com/vvai-studio/xumu/pull/19)
+
+**新增**
+- **风格规范**：`library/styles/<key>/style.json`，61 种风格每种一份，由风格目录生成（`style_tools.py sync-catalog`，描述字段随目录更新，人填的 spec 不动）。规范记色板、字体、动作档位上限、阅读速度、最短停留、标志动作、禁用项；16 种已填色板（白板来自模板为 verified，其余按观感先填为 draft，首次成片后校准）。
+- **自由度与合规检查**：`style_tools.py check --edit <edit> [--frames 静帧目录]`。L0 只能用有模板的风格做 MG，L1 还允许有参考片源码的，L2 定制镜头不超过两成，L3 不限；风格不一致、出现栏目或品牌禁用项也不通过；阅读速度、动作档位、静帧与色板偏差给提醒。报告进 `verify/`，不通过不进合成。
+- **风格画廊**：`assets/gallery/<key>.jpg` 随包附带 61 张代表帧（造物社生图的示意板，640 宽），`style_tools.py gallery html` 出索引页；做过成片的风格用 `gallery set --kind render` 换成真帧。
+- **推荐**：`style_tools.py recommend --edit <edit> --apply`，按内容描述、栏目描述、一句话和语气打分（有模板 / 参考片 / 代表帧加分，频道里刚换掉的减分），从不同大类各出一个共三个，写进决策书第 6 格。
+- **学风格**：`style_tools.py learn --ref <视频> --key <风格>`，复用剪素材链的扫描：切点密度、运动量、亮度、主色、8 张关键帧、10 秒样片进本机媒体目录 `styles/<key>/refs/`；规范空着的色板和代表帧用学到的补上（标 draft / reference）。只学画面语言和节奏参数，不复制素材、字体、音乐。
+- `references/style-spec.md`、`references/style-library.md` 新增。
+
+**改进**
+- SKILL.md 流程 3 的风格方向改为 recommend 配代表帧；流程 5 合成前先跑合规检查；学习模式区分"学风格"和"学手法"。
+- README、USAGE 补了风格画廊与自由度的说明。
+
+**说明**：示意板只示意观感，不代表动态；生图走造物社，先报价再生成，失败不扣费。本次生成时 ZQI 渠道连续失败，按工具提示在个人配置的 `budget.avoid_vendors` 排除后走 XUE 成功，约 ¥0.045 一张。
+
+**还没做**（设计稿 P5 第三步）：本地网页看板（频道、决策书、素材墙、风格画廊、镜头进度；只做点风格、确认格、确认点通过三种写操作）。
+
 ## v0.13.0 — 2026-10-27 · 剪素材链：没有旁白也能剪
 
 PR [#18](https://github.com/vvai-studio/xumu/pull/18)
