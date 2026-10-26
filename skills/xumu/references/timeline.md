@@ -84,7 +84,11 @@ v1 规则：整数 fps、整数帧、半开窗口 `[from, from+duration)`，背�
 | `{"cue": "跟地图", "edge": "end", "occurrence": 2}` | 第 2 次出现时最后一个字结束的时刻 |
 | `{"section": "B02", "edge": "start" \| "end"}` | 段落起止（段尾落在紧随其后的插入段之前） |
 | `{"insert": "montage", "edge": "start" \| "end"}` | 插入段起止 |
+| `{"clip": "c0103", "edge": "start" \| "end"}` | 粗剪里某段素材的起止（[剪素材链](footage-cut.md) 的 `edl_footage.json`） |
+| `{"beat": 12}` / `{"beat_near": 12.3}` | 第 13 拍（从 0 数）/ 离 12.3 秒最近的一拍（`beats.json`） |
 | `{"at": 0.0}` | 节目绝对时间，只用于片头、片尾这类与口播无关的时刻 |
+
+没有旁白的片子不需要 `cue_chars.json` 与 `sections.json`，`cue.py` 只靠 `edl_footage.json` 与 `beats.json`；两者都有时可以混用。
 
 规则：
 - 能用 `cue` 就用 `cue`，跟着语义词走；`at` 只用于与口播无关的时刻。

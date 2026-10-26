@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.12.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.13.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -85,6 +85,7 @@ flowchart LR
 - 📝 **创作决策书**：每部片一页——编剧页定脊梁、一句话、故事线、删留，导演页定风格方向（没想法时给 3 个方向配效果草稿）、画面比例、声音、预算与自由度；新手默认全托，决策书顶部写明当前模式和会在哪几处停下来问
 - 🧭 **制作定位**：由三层档案合并得出，每项标注来自本片 / 栏目 / 品牌和确认状态；短篇与章节式长片分别规划
 - ✂️ **原声剪辑**：逐字转录，按"从哪句到哪句"写保留表，剪点按音量对到真实停顿，帧精确拼接（音画误差不超过 1 帧）；默认本地免费 faster-whisper，可选 ElevenLabs、Azure、阿里云 Fun-ASR 云端转录（转录前先列出费用，同意才上传）
+- 🎞 **剪素材**：没有旁白时，把零散片段切成镜头、每个打可用度分（过暗、偏糊、抖乱、太短一眼看出），出一面缩略图墙；按故事线自动选段、按音乐节拍取整，拼成粗剪预览试看；定下后画面事件可以锚在"某段素材的开头"或"第几拍"上
 - 🔌 **造物社一键接入**：说"配置 API"，序幕告诉你怎么在自己电脑上设好密钥（密钥不经过聊天），再自动写好配置、免费体检、试跑一句配音和一张图
 - 🖼 **生图**：默认 GT Image 2.5 Flare，每张 4K + 高质量；支持参考图、透明底；提示词出错不扣费、同渠道自动重试
 - 🔊 **配音与配乐**：海螺语音克隆 2.8 配音——优先用你自己的声音，没有就从平台自带音色里试听挑选；短段自动合并成一次调用，省掉每次的最低收费；Suno 生成纯音乐配乐。合成旁白按原文逐字对齐（同音字、绕口令也对得上）；音效用本地合成，不花钱也没有授权问题
