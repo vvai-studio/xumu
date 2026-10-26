@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # 序幕
@@ -23,7 +23,7 @@ metadata:
 ## 启动
 
 1. 判断用户要讨论方案、修改已有项目、实际制作，还是**学习案例**。讨论方案时只交付方案；用户发来剪辑视频、风格案例或教程让你学习时，进入 [学习模式](references/learning.md)。
-2. 看当前工作区有没有 `channel/`（频道档案）。没有就按 [创作板块](references/director.md#1-三层档案) 问三件事建档（用户说"只做这一期"也可以不建）；有就读品牌层与栏目层。旧项目没有 `director.json` 时提示一次要不要从制作定位建档，不自动迁移。
+2. 看当前工作区有没有 `channel/`（频道档案）。没有就按 [创作板块](references/director.md#1-三层档案) 问三件事建档（用户说"只做这一期"也可以不建）；有就读品牌层与栏目层。旧项目没有 `director.json` 时提示一次要不要从制作定位建档，不自动迁移：点是就 `director.py migrate`，说不用就 `migrate --skip` 记下来，下次不再问。
 3. 确定输入模式 `video / audio / text / footage`（多段素材或照片）与旁白方式（原声 / 合成 / 无旁白），读 [输入与旁白](references/inputs.md)。能推断的直接推断，只问会改变结果的缺项。
 4. 已有项目先读 `project.md`、`director.json` 和计划，从断点继续。按所选路线检查依赖，读 [后端发现](references/backends.md)。进入实际制作（剪辑、转录、渲染）前运行 `scripts/setup_env.py`：先用 `--check` 报告缺什么，告诉用户将安装的内容并取得同意后再正式运行；它安装 FFmpeg/ffprobe、Video Use 的 Python 依赖与本地转录引擎，并检查 Node.js；需要 Remotion 时加 `--remotion`。已通过的不重复安装；只讨论方案时不运行。依赖按 Skill 名称或同级 `skills/` 目录发现，不使用任何人电脑上的绝对路径。
 5. 产物写到素材目录的 `edit/`。多来源或纯文案且未指定位置时，用当前工作区 `outputs/<项目名>/edit/` 并告知用户。频道档案固定放当前工作区 `channel/`。原素材与上游 Skill 目录保持只读；本 Skill 目录只在学习模式下写入 `library/`。
@@ -37,7 +37,7 @@ metadata:
 
 ### 1. 剪辑与旁白策略 → 用户确认
 
-检查素材和已有转录，识别内容类型、必须保留的内容与真实证据。给出简短的删减、顺序、声音策略，用户确认后执行。用户已批准具体策略时直接做；"做个视频"这类笼统要求先确认删改策略。
+检查素材和已有转录，识别内容类型、必须保留的内容与真实证据。给出简短的删减、顺序、声音策略，用户确认后执行。用户已批准具体策略时直接做；"做个视频"这类笼统要求先确认删改策略。**按托管模式分支**（`director.py gates` 列出本片要过的确认点）：全托模式下决策书第 5 格的删留就是已批准的策略，直接执行并记理由；半托、专业照常确认，通过后 `director.py gate pass edit-strategy`。
 
 ### 2. 锁定旁白与主时间线
 
@@ -52,11 +52,11 @@ metadata:
 4. **镜头比较**：动态段落按 [Shotcraft 选镜头](references/shotcraft-direction.md) 比较首选与备选，再决定配方适配、配方加定制图解或纯定制 MG。定制缺口成立后读 [定制 MG 灵感与需求写法](references/mg-prompt-patterns.md)，从精选灵感索引按用途入围、看样片，再写本镜 brief；灵感库在比较 Shotcraft 之后才查。
 5. **整片节奏**：排出信息递进、动作强弱、人物回归与阅读停留，写成完整分镜。用代表帧确认风格，用短测确认动作。
 
-用户确认整片画面方案后，技术细节自主推进。叙事含义、主风格、指定镜头或费用范围要变时再确认。用户授权自主决策时，用记录理由代替逐段确认。
+用户确认整片画面方案后，技术细节自主推进（`gate pass visual-plan`）。叙事含义、主风格、指定镜头或费用范围要变时再确认。全托模式下画面方案不单独确认：按决策书第 6、7 格和记录的理由直接做，整片只在参考片门停一次。用户授权自主决策时，用记录理由代替逐段确认。
 
 ### 4. 分镜头制作
 
-读 [制作路线与合成](references/production.md)。较长的片子、或主风格第一次在本项目里用时，先过 [参考片门](references/qa.md#参考片门)：用完整风格做前 60–90 秒给用户确认，再铺全片。每个镜头独立编号、独立目录，按"静帧 → 短测 → 正式渲染 → 验收"推进，通过后用 `plan_tools.py stamp` 记录渲染指纹再进主片。所有定制 MG 遵守 [确定性渲染契约](references/mg-prompt-patterns.md#6-确定性渲染契约硬性)：画面只由帧号决定，并通过重复帧与乱序帧一致性检查。用到 Remotion、HyperFrames、图像或视频生成时，加载当前会话实际可用的对应 Skill 或工具并先读其规则。多个独立镜头可以并行制作，主时间线只由总控修改。
+读 [制作路线与合成](references/production.md)。较长的片子、或主风格第一次在本项目里用时，先过 [参考片门](references/qa.md#参考片门)：用完整风格做前 60–90 秒给用户确认，再铺全片。全托模式下这是决策书之后唯一一次整片确认，不能省；通过后 `director.py gate pass reference-clip`，沿用已确认风格的续作可以 `gate skip reference-clip --note` 说明理由。每个镜头独立编号、独立目录，按"静帧 → 短测 → 正式渲染 → 验收"推进，通过后用 `plan_tools.py stamp` 记录渲染指纹再进主片。所有定制 MG 遵守 [确定性渲染契约](references/mg-prompt-patterns.md#6-确定性渲染契约硬性)：画面只由帧号决定，并通过重复帧与乱序帧一致性检查。用到 Remotion、HyperFrames、图像或视频生成时，加载当前会话实际可用的对应 Skill 或工具并先读其规则。多个独立镜头可以并行制作，主时间线只由总控修改。
 
 ### 5. 合成 → 整片验收 → 交付
 
@@ -91,9 +91,15 @@ python <skill>/scripts/setup_env.py --check            # 只报告环境，不�
 python <skill>/scripts/director.py init --workspace <工作区> --name <频道名> --platform <平台>   # 建频道档案（品牌层）
 python <skill>/scripts/director.py series add --channel <工作区>/channel --key <栏目> --title <名> [--spine narration|storyline|script|music|order] [--style <风格key>] [--copy-from <栏目>]
 python <skill>/scripts/director.py propose --edit <edit> --channel <工作区>/channel [--series <栏目>] [--inputs <素材…>] [--first-time]   # 决策书草稿
+python <skill>/scripts/director.py inventory --edit <edit> --inputs <素材…> [--speech]   # 重新清点 + 脊梁建议
+python <skill>/scripts/director.py classify --edit <edit> [--describe "这期一句话"] [--apply]   # 栏目打分 → 第 0 格
+python <skill>/scripts/director.py reference --edit <edit> --ref <链接或文件> [--style-key <key>]   # "照着这个做"
+python <skill>/scripts/director.py change --edit <edit> --scope one-off|series|new-series|brand --set 字段=值 [--reason "原话"]   # 改动范围三选一
 python <skill>/scripts/director.py update --edit <edit> --from <内容.json>   # 总控填编剧页与导演页
 python <skill>/scripts/director.py confirm --edit <edit> (--all | --grids 0,4,6) [--mode full-auto|semi|pro]
 python <skill>/scripts/director.py check --edit <edit> --ready && python <skill>/scripts/director.py merge --edit <edit>   # 合并三层 → project.md 制作定位
+python <skill>/scripts/director.py gates --edit <edit> | gate pass|skip <确认点> --edit <edit> [--note …]   # 决策书之后的确认点，按模式列出与记录
+python <skill>/scripts/director.py migrate --edit <edit> --channel <工作区>/channel [--series <栏目>] | migrate --edit <edit> --skip   # 旧项目：建档 / 记下不建
 python <skill>/scripts/mg_inspiration.py --use <用途> --max-energy <强度>   # 定制 MG 时筛灵感
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready

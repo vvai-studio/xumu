@@ -101,6 +101,36 @@ MERGE_ITEMS = (
 BEGIN = '<!-- director:begin -->'
 END = '<!-- director:end -->'
 
+# 栏目字段 → 决策书的格字段（change 时两边同步；None 表示只在栏目层）
+SERIES_TO_GRID = {
+    'spine.kind': '2.spine.kind',
+    'spine.narration': '8.narration',
+    'style.main': '6.style_choice',
+    'duration.target_s': '5.target_duration',
+    'visual_ratio': '7.visual_ratio',
+    'sound.music': '8.music_direction',
+    'sound.sfx': '8.sfx_level',
+    'sound.live_sound': '8.live_sound',
+    'freedom': '9.freedom',
+}
+SCOPES = ('one-off', 'series', 'new-series', 'brand')
+
+# 决策书之后的确认点：名字 → (显示名, 所在流程)。哪些必须过由托管模式决定。
+GATES = {
+    'edit-strategy': ('剪辑与旁白策略', '流程 1'),
+    'listen': ('剪点试听合集', '流程 2'),
+    'visual-plan': ('画面方案', '流程 3'),
+    'reference-clip': ('参考片门（前 60～90 秒）', '流程 4'),
+    'delivery': ('整片验收', '流程 5'),
+}
+MODE_GATES = {
+    'full-auto': ('reference-clip',),
+    'semi': ('edit-strategy', 'visual-plan', 'reference-clip'),
+    'pro': tuple(GATES),
+}
+GATE_STATUS = ('pending', 'passed', 'skipped')
+SKIP_MARK = '<!-- director:skip -->'
+
 
 def today():
     return dt.date.today().isoformat()
@@ -149,6 +179,34 @@ def get_path(data, dotted):
             return None
         cur = cur[part]
     return cur
+
+
+def set_path(data, dotted, value):
+    cur = data
+    parts = dotted.split('.')
+    for part in parts[:-1]:
+        if not isinstance(cur.get(part), dict):
+            cur[part] = {}
+        cur = cur[part]
+    cur[parts[-1]] = value
+
+
+def parse_value(text):
+    """`--set k=v` 的 v：能当 JSON 读的就当 JSON（数字、true、列表），否则是字符串。"""
+    try:
+        return json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return text
+
+
+def parse_sets(items):
+    out = {}
+    for item in items or []:
+        key, sep, value = item.partition('=')
+        if not sep or not key.strip():
+            raise SystemExit(f'--set 要写成 字段=值：{item}')
+        out[key.strip()] = parse_value(value.strip())
+    return out
 
 
 def slug(text):
@@ -271,7 +329,28 @@ def ffprobe_facts(path):
     return facts
 
 
-def inventory(paths):
+def speech_ratio(path, limit_s=120):
+    """用 ffmpeg silencedetect 估算前 limit_s 秒里非静音的比例；没有 ffmpeg 返回 None。"""
+    if not shutil.which('ffmpeg'):
+        return None
+    try:
+        out = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-t', str(limit_s), '-i', str(path),
+                              '-af', 'silencedetect=n=-35dB:d=0.5', '-f', 'null', '-'],
+                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    silence = sum(float(m) for m in re.findall(r'silence_duration: ([0-9.]+)', out.stderr))
+    total = None
+    times = re.findall(r'time=(\d+):(\d+):([0-9.]+)', out.stderr)
+    if times:
+        h, mnt, s = times[-1]
+        total = int(h) * 3600 + int(mnt) * 60 + float(s)
+    if not total:
+        return None
+    return round(max(0.0, 1 - silence / total), 2)
+
+
+def inventory(paths, with_speech=False):
     items = []
     for raw in paths:
         path = Path(raw)
@@ -294,6 +373,10 @@ def inventory(paths):
                         item['kind'] = 'audio'
                     elif facts.get('has_video'):
                         item['kind'] = 'video-silent'
+                    if with_speech and facts.get('has_audio'):
+                        ratio = speech_ratio(file)
+                        if ratio is not None:
+                            item['speech_ratio'] = ratio
             else:
                 continue
             item['summary'] = ''  # 总控看完后填一句话内容
@@ -301,14 +384,356 @@ def inventory(paths):
     return items
 
 
+def input_profile(inputs):
+    """清点结果 → 有什么：讲话、无声画面、照片、文字。给脊梁判断用。"""
+    kinds = [i.get('kind') for i in inputs]
+    spoken = [i for i in inputs if i.get('kind') in ('video', 'audio') and (i.get('speech_ratio') is None or i['speech_ratio'] >= 0.3)]
+    return {
+        'spoken': len(spoken),
+        'silent': kinds.count('video-silent') + kinds.count('media'),
+        'images': kinds.count('image'),
+        'text': kinds.count('text'),
+    }
+
+
+def suggest_spine(profile):
+    if profile['spoken'] and not (profile['silent'] + profile['images']) > profile['spoken'] * 3:
+        return 'narration', '素材里有讲话，故事线大体已在旁白里'
+    if profile['silent'] or profile['images']:
+        return 'storyline', '素材以无声画面或照片为主，要先找故事线' + ('；也有讲话段可作旁白' if profile['spoken'] else '')
+    if profile['text']:
+        return 'script', '只有文字，按文案或剧本做脊梁'
+    return '', '没有可清点的素材，脊梁要问用户'
+
+
+def cmd_inventory(args):
+    json_file, _, _ = edit_paths(args.edit)
+    doc = load(json_file)
+    old = {i.get('path'): i for i in doc['grids']['1'].get('inputs') or []}
+    items = inventory(args.inputs, with_speech=args.speech)
+    for item in items:
+        prev = old.get(item.get('path'))
+        if prev and prev.get('summary'):
+            item['summary'] = prev['summary']
+    doc['grids']['1']['inputs'] = items
+    doc['grids']['1']['status'] = 'proposed'
+    profile = input_profile(items)
+    kind, reason = suggest_spine(profile)
+    spine = doc['grids']['2'].setdefault('spine', {})
+    if not filled(spine.get('source')):
+        spine['kind'] = kind or spine.get('kind', '')
+        spine['reason'] = reason
+    dump(json_file, doc)
+    brand, series_item = channel_for(doc)
+    write_md(doc, args.edit, brand, series_item)
+    print(f'清点 {len(items)} 项：讲话 {profile["spoken"]}，无声画面 {profile["silent"]}，照片 {profile["images"]}，文字 {profile["text"]}')
+    print(f'脊梁建议：{kind or "待定"}（{reason}）')
+
+
 # ---------------------------------------------------------------- 决策书
 
-def resolve_inherited(brand, series_item):
-    """栏目继承品牌：同名字段栏目覆盖，platforms 为空时用品牌的。"""
-    merged = {'brand': brand, 'series': series_item or {}}
+def resolve_inherited(brand, series_item, overrides=None):
+    """栏目继承品牌：同名字段栏目覆盖，platforms 为空时用品牌的；本片的一次性改动（overrides）盖在最上面。"""
+    merged = {'brand': json.loads(json.dumps(brand)), 'series': json.loads(json.dumps(series_item or {}))}
     if series_item and not filled(series_item.get('platforms')):
-        merged['series'] = dict(series_item, platforms=brand.get('platforms', []))
+        merged['series']['platforms'] = brand.get('platforms', [])
+    for layer in ('brand', 'series'):
+        for path, value in ((overrides or {}).get(layer) or {}).items():
+            set_path(merged[layer], path, value)
     return merged
+
+
+# ---------------------------------------------------------------- 栏目识别
+
+WORD = re.compile(r'[A-Za-z0-9]+|[一-鿿]+')
+
+
+def tokens(text):
+    """英文按词，中文按相邻两字（不分词也能对上"周末出门"和"周末出门拍的"）。"""
+    out = set()
+    for run_ in WORD.findall(text or ''):
+        if run_[0].isascii():
+            out.add(run_.lower())
+        else:
+            out.update(run_[i:i + 2] for i in range(len(run_) - 1))
+            if len(run_) == 1:
+                out.add(run_)
+    return out
+
+
+def classify(doc, all_series, describe=''):
+    """给每个栏目打分：脊梁是否合素材、描述词是否命中。分数和理由都返回，由总控或用户定夺。"""
+    profile = input_profile(doc['grids']['1'].get('inputs') or [])
+    spine_kind, _ = suggest_spine(profile)
+    words = tokens(describe)
+    ranked = []
+    for key, item in all_series.items():
+        score, why = 0, []
+        if spine_kind and get_path(item, 'spine.kind') == spine_kind:
+            score += 2
+            why.append(f'脊梁 {spine_kind} 一致')
+        hits = words & tokens(' '.join((item.get('title', ''), item.get('description', ''), item.get('content_hint', ''))))
+        if hits:
+            score += min(len(hits), 5)
+            why.append('描述命中 ' + '、'.join(sorted(hits)[:6]))
+        ranked.append({'series': key, 'title': item.get('title', key), 'score': score, 'why': why})
+    ranked.sort(key=lambda r: -r['score'])
+    if not ranked:
+        return 'none', ranked
+    top = ranked[0]['score']
+    gap = top - (ranked[1]['score'] if len(ranked) > 1 else 0)
+    confidence = 'high' if top >= 3 and gap >= 2 else 'medium' if top >= 1 else 'low'
+    return confidence, ranked
+
+
+def cmd_classify(args):
+    json_file, _, _ = edit_paths(args.edit)
+    doc = load(json_file)
+    brand, all_series = read_channel(doc['channel_path'])
+    confidence, ranked = classify(doc, all_series, args.describe or '')
+    for row in ranked:
+        print(f'{row["score"]:>2}  {row["series"]}（{row["title"]}）  ' + ('；'.join(row['why']) or '无依据'))
+    print(f'把握：{confidence}')
+    if not args.apply:
+        return
+    g0 = doc['grids']['0']
+    if confidence in ('high', 'medium') and ranked:
+        g0.update({'series': ranked[0]['series'], 'series_confidence': confidence, 'series_action': 'reuse'})
+        doc['series'] = ranked[0]['series']
+        doc.setdefault('reasons', []).append(f'归属：{ranked[0]["title"]}，' + ('；'.join(ranked[0]['why']) or '仅一个栏目'))
+    else:
+        g0.update({'series': None, 'series_confidence': confidence, 'series_action': 'new'})
+        doc['series'] = None
+        doc.setdefault('reasons', []).append('归属：没有把握匹配已有栏目，建议新建')
+    g0['status'] = 'proposed'
+    dump(json_file, doc)
+    write_md(doc, args.edit, brand, all_series.get(doc['series'] or ''))
+    print('已写入第 0 格' + ('（把握不大，请用户点一个或新建）' if confidence in ('low', 'medium') else ''))
+
+
+# ---------------------------------------------------------------- 改动范围
+
+def apply_to_grid(doc, path, value):
+    target = SERIES_TO_GRID.get(path)
+    if not target:
+        return False
+    gid, _, field = target.partition('.')
+    set_path(doc['grids'][gid], field, value)
+    doc['grids'][gid]['status'] = 'edited'
+    return True
+
+
+def cmd_change(args):
+    json_file, _, _ = edit_paths(args.edit)
+    doc = load(json_file)
+    sets = parse_sets(args.set)
+    if not sets:
+        raise SystemExit('给至少一个 --set 字段=值')
+    channel = Path(doc['channel_path'])
+    brand, all_series = read_channel(channel)
+    layer = 'brand' if args.scope == 'brand' or args.layer == 'brand' else 'series'
+    reason = f'（{args.reason}）' if args.reason else ''
+    film = Path(args.edit).resolve().parent.name
+    if args.scope == 'one-off':
+        overrides = doc.setdefault('overrides', {}).setdefault(layer, {})
+        for path, value in sets.items():
+            overrides[path] = value
+            if layer == 'series':
+                apply_to_grid(doc, path, value)
+        print(f'只这一期：{layer} 层 {", ".join(sets)} 改在本片，档案不动')
+    elif args.scope == 'brand':
+        for path, value in sets.items():
+            old = get_path(brand, path)
+            set_path(brand, path, value)
+            log_change(channel, f'品牌层 {path}：{one_line(old)} → {one_line(value)}{reason}，由 {film} 触发')
+            doc.setdefault('overrides', {}).get('brand', {}).pop(path, None)
+        brand['updated'] = today()
+        dump(channel / 'brand.json', brand)
+        print(f'品牌层已改：{", ".join(sets)}。影响以后所有栏目的片子。')
+    else:
+        if layer == 'brand':
+            raise SystemExit('品牌层只有 one-off / brand 两个范围')
+        key = doc.get('series')
+        if not key or key not in all_series:
+            raise SystemExit('本片还没归属栏目，先 classify --apply 或 confirm --series-action')
+        item = all_series[key]
+        if args.scope == 'new-series':
+            if not args.new_key:
+                raise SystemExit('new-series 要给 --new-key')
+            new_key = slug(args.new_key)
+            if (channel / 'series' / f'{new_key}.json').exists():
+                raise SystemExit(f'栏目已存在：{new_key}')
+            item = json.loads(json.dumps(item))
+            item['key'] = new_key
+            item['title'] = args.title or new_key
+            item['created'] = today()
+            log_change(channel, f'新建栏目 {new_key}（{item["title"]}），复制自 {key}{reason}，由 {film} 触发')
+            key = new_key
+            doc['series'] = key
+            doc['grids']['0'].update({'series': key, 'series_action': 'new', 'status': 'edited'})
+        for path, value in sets.items():
+            old = get_path(item, path)
+            set_path(item, path, value)
+            apply_to_grid(doc, path, value)
+            doc.setdefault('overrides', {}).get('series', {}).pop(path, None)
+            log_change(channel, f'栏目 {key} {path}：{one_line(old)} → {one_line(value)}{reason}，由 {film} 触发')
+        item['updated'] = today()
+        dump(channel / 'series' / f'{key}.json', item)
+        all_series[key] = item
+        print(f'栏目 {key} 已改：{", ".join(sets)}。以后这个栏目的片子都这样。')
+    doc['version'] = int(doc.get('version', 1)) + 1
+    dump(json_file, doc)
+    write_md(doc, args.edit, brand, all_series.get(doc.get('series') or ''))
+
+
+# ---------------------------------------------------------------- 确认点
+
+def gate_table(doc):
+    required = MODE_GATES.get(doc.get('mode'), MODE_GATES['semi'])
+    passed = doc.get('gates') or {}
+    rows = []
+    for name, (title, stage) in GATES.items():
+        state = passed.get(name, {})
+        rows.append({'gate': name, 'title': title, 'stage': stage,
+                     'required': name in required,
+                     'status': state.get('status', 'pending'), 'at': state.get('at', ''), 'note': state.get('note', '')})
+    return rows
+
+
+def gates_open(doc):
+    """还没过的必过确认点。"""
+    return [r['gate'] for r in gate_table(doc) if r['required'] and r['status'] == 'pending']
+
+
+def cmd_gates(args):
+    json_file, _, _ = edit_paths(args.edit)
+    doc = load(json_file)
+    mode = doc.get('mode')
+    print(f'模式 {mode}：{MODE_TEXT.get(mode, "")}')
+    for row in gate_table(doc):
+        flag = '必过' if row['required'] else '不必'
+        mark = {'pending': '○', 'passed': '✓', 'skipped': '–'}[row['status']]
+        extra = f'  {row["at"]} {row["note"]}'.rstrip() if row['status'] != 'pending' else ''
+        print(f'{mark} {row["gate"]:<15} {row["title"]}（{row["stage"]}）  {flag}{extra}')
+    left = gates_open(doc)
+    print('还要过：' + ('、'.join(left) if left else '无'))
+
+
+def cmd_gate(args):
+    json_file, _, _ = edit_paths(args.edit)
+    doc = load(json_file)
+    if args.gate not in GATES:
+        raise SystemExit(f'没有这个确认点：{args.gate}。可选：{", ".join(GATES)}')
+    if args.gate_cmd == 'skip' and not args.note:
+        raise SystemExit('跳过必须给 --note 说明理由（例如"沿用已确认风格的续作"）')
+    doc.setdefault('gates', {})[args.gate] = {
+        'status': 'passed' if args.gate_cmd == 'pass' else 'skipped',
+        'at': now(), 'note': args.note or '',
+    }
+    doc.setdefault('reasons', []).append(f'确认点 {args.gate}：{"通过" if args.gate_cmd == "pass" else "跳过"}' + (f'，{args.note}' if args.note else ''))
+    dump(json_file, doc)
+    brand, series_item = channel_for(doc)
+    write_md(doc, args.edit, brand, series_item)
+    left = gates_open(doc)
+    print(f'{args.gate} 已{"通过" if args.gate_cmd == "pass" else "跳过"}。还要过：' + ('、'.join(left) if left else '无'))
+
+
+# ---------------------------------------------------------------- 旧项目迁移
+
+def legacy_profile(project_text):
+    """从旧 project.md 取"制作定位"一节的原文和能拆出的 键：值 行。"""
+    lines = project_text.splitlines()
+    start = next((i for i, l in enumerate(lines) if l.startswith('#') and '制作定位' in l), None)
+    if start is None:
+        return '', {}
+    body = []
+    for line in lines[start + 1:]:
+        if line.startswith('## ') or line.startswith('# '):
+            break
+        body.append(line)
+    text = '\n'.join(body).strip()
+    hints = {}
+    for raw in body:
+        line = raw.strip().strip('-*|').strip()
+        if not line or line.startswith('|---'):
+            continue
+        cells = [c.strip() for c in line.split('|') if c.strip()]
+        if len(cells) >= 2 and '：' not in cells[0] and ':' not in cells[0]:
+            hints.setdefault(cells[0].strip('*'), cells[1])
+            continue
+        for sep in ('：', ':'):
+            if sep in line:
+                key, value = line.split(sep, 1)
+                key = key.strip().strip('*')
+                if key and value.strip():
+                    hints.setdefault(key, value.strip())
+                break
+    return text, hints
+
+
+def cmd_migrate(args):
+    json_file, _, project_file = edit_paths(args.edit)
+    if not project_file.exists():
+        raise SystemExit(f'没有旧项目记录：{project_file}')
+    text = project_file.read_text(encoding='utf-8')
+    if args.skip:
+        if SKIP_MARK not in text:
+            project_file.write_text(SKIP_MARK + '\n' + text, encoding='utf-8')
+        print('已记下：这个项目按本片层处理，下次不再问要不要建档')
+        return
+    if json_file.exists() and not args.force:
+        raise SystemExit(f'已有决策书：{json_file}，不需要迁移（重做加 --force）')
+    if SKIP_MARK in text and not args.force:
+        raise SystemExit('用户之前说过这个项目不建档；要改主意加 --force')
+    brand, all_series = read_channel(args.channel)
+    series_item = all_series.get(slug(args.series)) if args.series else None
+    if args.series and series_item is None:
+        raise SystemExit(f'栏目不存在：{args.series}')
+    legacy_text, hints = legacy_profile(text)
+    doc = {
+        'schema_version': SCHEMA_VERSION, 'name': '创作决策书', 'version': 1,
+        'created': now(), 'confirmed_at': None,
+        'channel_path': str(Path(args.channel).resolve()),
+        'series': series_item.get('key') if series_item else None,
+        'mode': 'semi',
+        'grids': blank_grids(brand, series_item, 'semi'),
+        'reasons': ['从旧 project.md 的制作定位迁移，各格待总控按原文填、用户再确认一次'],
+        'migrated': {'from': str(project_file), 'at': now(), 'profile_text': legacy_text, 'hints': hints},
+    }
+    if not series_item:
+        doc['grids']['0'].update({'series': None, 'series_confidence': 'none', 'series_action': 'new'})
+    dump(json_file, doc)
+    write_md(doc, args.edit, brand, series_item)
+    print(f'已从旧项目生成决策书草稿：{json_file}（标 migrated）')
+    print(f'制作定位原文 {len(legacy_text)} 字，拆出 {len(hints)} 条：' + '；'.join(f'{k}={v[:20]}' for k, v in list(hints.items())[:8]))
+    print('下一步：按原文填各格（update --from），给用户确认；栏目没定时先 classify 或 series add')
+
+
+# ---------------------------------------------------------------- 照着这个做
+
+def cmd_reference(args):
+    json_file, _, _ = edit_paths(args.edit)
+    doc = load(json_file)
+    ref = args.ref
+    is_url = '://' in ref
+    if not is_url and not Path(ref).exists():
+        raise SystemExit(f'参考不存在：{ref}')
+    key = args.style_key or 'reference'
+    option = {'key': key, 'ref': ref, 'frame': '', 'sample': ref if not is_url else '', 'diff': '用户给的参考，直接照做'}
+    g6 = doc['grids']['6']
+    g6.update({'style_options': [option], 'style_choice': key, 'status': 'proposed'})
+    if args.notes:
+        g6['style_notes'] = args.notes
+    doc.setdefault('reasons', []).append(f'风格方向：用户给了参考 {ref}，不走推荐')
+    doc['version'] = int(doc.get('version', 1)) + 1
+    dump(json_file, doc)
+    assets_file = Path(args.edit) / 'assets.json'
+    assets = load(assets_file) if assets_file.exists() else {'sources': []}
+    assets.setdefault('sources', []).append({'kind': 'style-reference', 'ref': ref, 'use': '只学画面语言、结构与节奏参数，不复制素材、字体与音乐', 'added': today()})
+    dump(assets_file, assets)
+    brand, series_item = channel_for(doc)
+    write_md(doc, args.edit, brand, series_item)
+    print(f'第 6 格已指向参考：{ref}（style_choice={key}）。拆解特征走学习模式；确认后用 change 决定是否存为栏目默认。')
 
 
 def blank_grids(brand, series_item, mode):
@@ -369,6 +794,9 @@ def cmd_propose(args):
     }
     if args.inputs:
         doc['grids']['1']['inputs'] = inventory(args.inputs)
+        if not series_item:
+            kind, reason = suggest_spine(input_profile(doc['grids']['1']['inputs']))
+            doc['grids']['2']['spine'].update({'kind': kind, 'reason': reason})
     if args.from_json:
         doc = apply_draft(doc, load(args.from_json))
     dump(json_file, doc)
@@ -464,6 +892,13 @@ def render(doc, brand=None, series_item=None):
             else:
                 lines.append(f'- **{field}**{mark}：{rendered.strip()}')
         lines.append('')
+    lines += ['## 决策书之后的确认点', '']
+    for row in gate_table(doc):
+        mark = {'pending': '○', 'passed': '✓', 'skipped': '–'}[row['status']]
+        lines.append(f'- {mark} {row["title"]}（{row["stage"]}）：' + ('必过' if row['required'] else '本模式不必') + (f'，{row["status"]} {row["at"]} {row["note"]}'.rstrip() if row['status'] != 'pending' else ''))
+    lines.append('')
+    if doc.get('migrated'):
+        lines += ['## 迁移自旧项目', '', f'来源：{doc["migrated"].get("from", "")}', '', '```text', doc['migrated'].get('profile_text', ''), '```', '']
     if doc.get('reasons'):
         lines += ['## 理由记录', ''] + [f'- {r}' for r in doc['reasons']] + ['']
     lines.append('> 唯一事实源是 director.json；本文件由 director.py render 生成，改内容请改 JSON 再渲染。')
@@ -559,17 +994,28 @@ def cmd_confirm(args):
 LAYER_TEXT = {'film': '本片', 'series': '栏目', 'brand': '品牌', 'none': '待定'}
 
 
+def overridden(overrides, option):
+    """option 形如 series.style.main；本片一次性改动里有这条（或它的上级 / 下级）就算改过。"""
+    layer, _, path = option.partition('.')
+    for key in ((overrides or {}).get(layer) or {}):
+        if key == path or key.startswith(path + '.') or path.startswith(key + '.'):
+            return True
+    return False
+
+
 def resolve_items(doc, brand, series_item):
-    layers = resolve_inherited(brand, series_item)
+    layers = resolve_inherited(brand, series_item, doc.get('overrides'))
     rows = []
     for label, inherited_path, film_path in MERGE_ITEMS:
-        inherited, inherited_layer = None, 'none'
+        inherited, inherited_layer, status = None, 'none', ''
         for option in (inherited_path or '').split('|'):
             candidate = get_path(layers, option) if option else None
             if filled(candidate):
                 inherited, inherited_layer = candidate, option.split('.')[0]
+                if overridden(doc.get('overrides'), option):
+                    inherited_layer, status = 'film', STATUS_TEXT['edited']
                 break
-        value, layer, status = inherited, inherited_layer, ''
+        value, layer = inherited, inherited_layer
         if film_path:
             gid, _, field = film_path.partition('.')
             grid = doc['grids'].get(gid, {})
@@ -608,6 +1054,8 @@ def merged_section(doc, brand, series_item):
     g1 = doc['grids'].get('1', {}).get('gaps') or []
     if g1:
         lines += ['', '缺口：'] + [f'- {one_line(g)}' for g in g1]
+    gates = [f'{ {"pending": "○", "passed": "✓", "skipped": "–"}[r["status"]] } {r["title"]}' for r in gate_table(doc) if r['required']]
+    lines += ['', '确认点：' + '；'.join(gates)]
     lines += ['', END]
     return '\n'.join(lines)
 
@@ -681,6 +1129,56 @@ def main(argv=None):
     p.add_argument('--from', dest='from_json', help='总控写好的内容，按 grids 合并')
     p.add_argument('--force', action='store_true')
     p.set_defaults(func=cmd_propose)
+
+    p = sub.add_parser('inventory', help='重新清点素材写进第 1 格，并给脊梁建议')
+    p.add_argument('--edit', required=True)
+    p.add_argument('--inputs', nargs='+', required=True)
+    p.add_argument('--speech', action='store_true', help='用 ffmpeg 静音检测估每条素材的非静音比例（有配乐时偏高，只是粗判）')
+    p.set_defaults(func=cmd_inventory)
+
+    p = sub.add_parser('classify', help='按素材与描述给栏目打分；--apply 写进第 0 格')
+    p.add_argument('--edit', required=True)
+    p.add_argument('--describe', help='用户对这期的一句话描述')
+    p.add_argument('--apply', action='store_true')
+    p.set_defaults(func=cmd_classify)
+
+    p = sub.add_parser('change', help='改栏目级或品牌级字段，先定范围')
+    p.add_argument('--edit', required=True)
+    p.add_argument('--scope', choices=SCOPES, required=True, help='one-off 只这一期 / series 以后都这样 / new-series 新开栏目 / brand 改品牌层')
+    p.add_argument('--layer', choices=('series', 'brand'), default='series')
+    p.add_argument('--set', action='append', help='字段=值，如 style.main=chalkboard 或 duration.target_s=[60,90]')
+    p.add_argument('--new-key', help='new-series 的栏目 key')
+    p.add_argument('--title', help='new-series 的显示名')
+    p.add_argument('--reason', help='用户原话或理由，写进日志')
+    p.set_defaults(func=cmd_change)
+
+    p = sub.add_parser('reference', help='"照着这个做"：参考直接成为第 6 格唯一方向')
+    p.add_argument('--edit', required=True)
+    p.add_argument('--ref', required=True, help='链接或本地文件')
+    p.add_argument('--style-key', help='最接近的风格目录 key')
+    p.add_argument('--notes', help='与目录风格的差异')
+    p.set_defaults(func=cmd_reference)
+
+    p = sub.add_parser('gates', help='按托管模式列出决策书之后要过的确认点')
+    p.add_argument('--edit', required=True)
+    p.set_defaults(func=cmd_gates)
+
+    p = sub.add_parser('gate', help='记录一个确认点通过或跳过')
+    g = p.add_subparsers(dest='gate_cmd', required=True)
+    for name, help_text in (('pass', '用户确认通过'), ('skip', '按规则跳过（必须 --note）')):
+        gp = g.add_parser(name, help=help_text)
+        gp.add_argument('gate', choices=tuple(GATES))
+        gp.add_argument('--edit', required=True)
+        gp.add_argument('--note')
+    p.set_defaults(func=cmd_gate)
+
+    p = sub.add_parser('migrate', help='旧项目：从 project.md 的制作定位生成决策书草稿')
+    p.add_argument('--edit', required=True)
+    p.add_argument('--channel', help='频道档案目录；--skip 时不需要')
+    p.add_argument('--series', help='归到哪个栏目')
+    p.add_argument('--skip', action='store_true', help='用户说不建档：记下来，下次不再问')
+    p.add_argument('--force', action='store_true')
+    p.set_defaults(func=cmd_migrate)
 
     p = sub.add_parser('update', help='把总控写的内容合进决策书并重渲')
     p.add_argument('--edit', required=True)
