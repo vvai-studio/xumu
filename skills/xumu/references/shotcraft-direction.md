@@ -22,6 +22,7 @@
 
 - 核对索引 `cards[].name`、`styles[].key`、`source`、`styles[].media.url`；索引与配方冲突时记录下来并核对源码。
 - 按卡片"参考实现"定位 TSX，完整读取选中代码与必要组件。保留关键时值比例、缓动、遮罩时机、路径与已知坑；适配素材、中文、品牌、坐标与构图。
+- demo 里的品牌是 video-shotcraft 自己的：`demos/_fixtures/Brand.tsx` 的 `ShotcraftMark` / `ShotcraftWordmark`（logo）和 `BRAND` / `PITCH`（品牌名与文案）一律换成本片的标志与文案；本片没有标志时去掉或换中性占位，不保留 Shotcraft 品牌入片。复制后搜一遍 `Shotcraft` 确认无残留。
 - 动态 MP4 可能不随 Git 下载：先查所选样式的在线 Gallery 地址；需要本地参考时，先读 `gallery/fetch-media.sh` 再决定回收方式，只取本次入围的公开样片。
 - 以正常速度观看入围动作，必要时抽入场、峰值、落定、退出帧，记录动作拆解。
 - 样片无法访问时标"未验证动态参考"，用准确 demo 做本地短测；用户要求忠实复现时说明差距。

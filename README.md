@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.9.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.1-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -22,7 +22,7 @@
 
 - **先想清楚再动手**：平台 × 内容 × 风格 × 时长的制作定位，决定叙事结构、剪辑策略和镜头强弱。
 - **不把所有内容都变成卡片**：保留人物、不加动画也是有效决策；需要动态呈现的段落才去选镜头。
-- **镜头有出处**：从 157 张电影感镜头配方卡里比较首选与备选，确有表达缺口才写定制 MG。
+- **镜头有出处**：从 124 张电影感镜头配方卡里比较首选与备选，确有表达缺口才写定制 MG。
 - **风格与讲法有章法**：61 种画面风格目录（15 种附参考成片与可检验的标志特征）+ 解说语法表，把"这句话在做什么"（定义、对比、步骤、数据……）对应到具体画面和现成组件。
 - **每一步可验证**：唯一主时间线、逐镜头小样验证、结构检查工具、真实渲染验收。
 
@@ -74,7 +74,7 @@ flowchart LR
 |---|---|
 | 🎛 **xumu** | **总控入口**：制作定位、剪辑策略、选镜头、主时间线、验收与交付 |
 | ✂️ **video-use** | 剪辑工具：转录、剪切、调色、字幕烧录（基于 browser-use/video-use） |
-| 🎞 **video-shotcraft** | 镜头库：157 张镜头配方卡、Remotion 组件与模板、动效工作台（基于 Vincentwei1021/video-shotcraft） |
+| 🎞 **video-shotcraft** | 镜头库：124 张镜头配方卡、Remotion 组件与模板、动效工作台（基于 Vincentwei1021/video-shotcraft） |
 
 > 💡 **怎么调用**：最简单的是直接对 AI 说「用序幕……」。也可以用命令：Claude 里是 `/xumu`（以插件方式安装时为 `/xumu:xumu`，冒号前是插件名、冒号后是 skill 名），GPT（Codex）里是 `$xumu`。
 
@@ -85,7 +85,7 @@ flowchart LR
 - ✂️ **原声剪辑**：逐字转录，按"从哪句到哪句"写保留表，剪点按音量对到真实停顿，帧精确拼接（音画误差不超过 1 帧）；默认本地免费 faster-whisper，可选 ElevenLabs、Azure、阿里云 Fun-ASR 云端转录（转录前先列出费用，同意才上传）
 - 🔊 **声音后端（自带接口）**：用你自己配置的服务商做克隆声音配音和配乐，接口地址、音色和密钥只留在你本机；每次付费调用先报价、选最便宜的渠道，超出你设的额度才停下来问，失败不会自动换渠道重复扣费。合成旁白按原文逐字对齐（同音字、绕口令也对得上）；音效用本地合成，不花钱也没有授权问题
 - ⏱ **时间写成"哪句话 + 偏移"**：画面事件跟着口播走，插入开场或改剪辑后自动顺延，不用逐处改秒数
-- 🎞 **内容选镜头**：157 张 Shotcraft 镜头配方卡（开场、运镜、转场、数据、排版、节奏…），先比较首选与备选再定案
+- 🎞 **内容选镜头**：124 张 Shotcraft 镜头配方卡（开场、运镜、转场、数据、排版、节奏…），先比较首选与备选再定案
 - 🎨 **61 种画面风格**：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古、科技、东方传统（水墨、剪纸、国潮）、三维、综艺花字、贴纸科普等，每种写明观感、标志动作、适合内容和现成实现；其中 15 种可直接看 [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 的参考成片
 - 🗣 **解说语法**：20 种句子作用 → 画面组织方式 + 去 PPT 感清单 + 手机可读字号
 - 🧩 **白板一镜到底模板**：世界坐标镜头、画笔手、手绘显示器衔接真实录屏、圆形人像，外加 7 套"讲到某个 Agent / 岗位就画出它在做什么"的动画配方；已在 7 分钟成片中验证（HyperFrames）

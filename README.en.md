@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.9.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.1-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -22,7 +22,7 @@ It is not a one-click black box but a director workflow with confirmation points
 
 - **Plan before cutting** — a production profile (platform × content × style × length) drives narrative structure, edit strategy and shot intensity.
 - **Not everything becomes a card** — keeping the speaker on screen or adding no animation are valid choices; only segments that need motion get shots.
-- **Shots with provenance** — compare first choices and alternatives from 157 cinematic shot-recipe cards; write custom MG only when there is a real expressive gap.
+- **Shots with provenance** — compare first choices and alternatives from 124 cinematic shot-recipe cards; write custom MG only when there is a real expressive gap.
 - **Style and explanation with method** — a 61-style catalog (15 with reference films and checkable signature features) and an explainer grammar map what a sentence does (define, compare, steps, data…) to concrete visuals and ready-made components.
 - **Verifiable at every step** — one master timeline, per-shot test renders, a plan checker, and review of real renders.
 
@@ -74,7 +74,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 |---|---|
 | 🎛 **xumu** | **Director entry point**: production profile, edit strategy, shot selection, master timeline, QA and delivery |
 | ✂️ **video-use** | Editing tools: transcription, cutting, grading, subtitle burn-in (based on browser-use/video-use) |
-| 🎞 **video-shotcraft** | Shot library: 157 shot-recipe cards, Remotion components & template, motion workbench (based on Vincentwei1021/video-shotcraft) |
+| 🎞 **video-shotcraft** | Shot library: 124 shot-recipe cards, Remotion components & template, motion workbench (based on Vincentwei1021/video-shotcraft) |
 
 > 💡 **How to invoke**: the simplest way is to tell your AI "Use Xumu to …". You can also use commands: `/xumu` in Claude (`/xumu:xumu` when installed as a plugin — plugin name before the colon, skill name after), and `$xumu` in GPT (Codex).
 
@@ -85,7 +85,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - ✂️ **Voice-first editing**: verbatim transcription, keep lists written as "from this sentence to that one", cut points snapped to real pauses by audio level, frame-exact splicing (audio/video within 1 frame); free local faster-whisper by default; ElevenLabs, Azure or Alibaba Cloud Fun-ASR optional (the cost is shown first and nothing is uploaded without your OK)
 - 🔊 **Sound backend (bring your own provider)**: cloned-voice narration and generated music through providers you configure; endpoints, voices and keys stay on your machine. Every paid call is quoted first on the cheapest channel and only pauses for you above the limit you set; a failure never silently retries on another channel. Synthetic narration is aligned to the script character by character (homophones and tongue twisters included); sound effects are synthesised locally, free and licence-clean
 - ⏱ **Times written as "this sentence + offset"**: visual events follow the narration and shift automatically when the opening or the edit changes
-- 🎞 **Content-driven shots**: 157 Shotcraft shot-recipe cards (openings, camera moves, transitions, data, typography, rhythm…), comparing first choice and alternatives before committing
+- 🎞 **Content-driven shots**: 124 Shotcraft shot-recipe cards (openings, camera moves, transitions, data, typography, rhythm…), comparing first choice and alternatives before committing
 - 🎨 **61 visual styles**: explainer, journalism, UI/product, graphic-design schools, illustration and craft, retro, tech, East Asian traditions (ink wash, paper cut, guochao), 3D, variety-show captions, sticker explainers and more, each with look, signature motion, best-fit content and ready implementations; 15 link to reference films from [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15)
 - 🗣 **Explainer grammar**: 20 sentence functions mapped to visual organization, an anti-slideshow checklist and phone-readable type sizes
 - 🧩 **Whiteboard one-take template**: world-coordinate camera, drawing hand, hand-drawn monitor hand-offs into real screen recordings, circular talking head, plus 7 recipes that draw what each agent or role does as it is introduced; verified in a 7-minute film (HyperFrames)
