@@ -126,12 +126,36 @@ class VoicePickTests(unittest.TestCase):
 
 
 class ChannelTests(unittest.TestCase):
-    def test_cheapest_wins_and_low_success_is_flagged(self):
-        chans = [{'vendor': 'B', 'price': 0.9, 'success_rate': 0.99}, {'vendor': 'A', 'price': 0.6, 'success_rate': 0.33}]
+    def test_cheapest_reliable_channel_wins_and_skips_are_named(self):
+        chans = [{'vendor': 'B', 'price': 0.9, 'success_rate': 0.99}, {'vendor': 'A', 'price': 0.6, 'success_rate': 0.33},
+                 {'vendor': 'C', 'price': 1.2, 'success_rate': None}]
         best, ordered, notes = ac.choose_channel(chans, 0.8)
-        self.assertEqual(best['vendor'], 'A')
-        self.assertEqual([c['vendor'] for c in ordered], ['A', 'B'])
-        self.assertTrue(notes and '33%' in notes[0])
+        self.assertEqual(best['vendor'], 'B')
+        self.assertEqual([c['vendor'] for c in ordered], ['A', 'B', 'C'])
+        self.assertTrue(notes and 'A' in notes[0] and '33%' in notes[0])
+
+    def test_avoided_vendor_is_skipped_and_none_qualifying_falls_back(self):
+        chans = [{'vendor': 'Z', 'price': 0.04, 'success_rate': 0.98}, {'vendor': 'X', 'price': 0.05, 'success_rate': 1.0}]
+        self.assertEqual(ac.choose_channel(chans, 0.9, avoid=['Z'])[0]['vendor'], 'X')
+        best, _, notes = ac.choose_channel(chans, 1.01)
+        self.assertEqual(best['vendor'], 'Z')
+        self.assertIn('没有渠道达到', notes[-1])
+
+    def test_budget_defaults_are_balanced(self):
+        b = ac.budget({})
+        self.assertEqual(b['min_success_rate'], 0.9)
+        self.assertEqual(b['avoid_vendors'], [])
+
+    def test_gateway_errors_get_a_plain_hint(self):
+        r = Resp(403, {'error': {'code': 'model_not_allowed', 'message': 'model not allowed'}})
+        with self.assertRaises(RuntimeError) as e:
+            ac.body(r, 'submit')
+        self.assertIn('管理密钥', str(e.exception))
+
+    def test_speech_tier_maps_quality(self):
+        self.assertEqual(ac.speech_tier({'quality': 'hd'}), {'tier': 'hd'})
+        self.assertEqual(ac.speech_tier({'tier': 'turbo', 'quality': 'hd'}), {'tier': 'turbo'})
+        self.assertEqual(ac.speech_tier({'speed': 1}), {})
 
     def test_gateway_quote_merges_success_rates(self):
         http = FakeHttp([
@@ -219,8 +243,8 @@ class SpeakTests(Base):
         polled = [c[2]['params']['task_id'] for c in http.calls if '/v1/media/status' in c[1]]
         self.assertEqual(polled, ['77'])
 
-    def test_gateway_pins_cheapest_lane(self):
-        http = FakeHttp([
+    def gw_http(self):
+        return FakeHttp([
             ('/v1/pricing-estimate', [Resp(200, {'channels': [
                 {'vendor': 'OLX', 'lane': 'L-OLX', 'effective_total_rmb': 0.09},
                 {'vendor': 'APM', 'lane': 'L-APM', 'effective_total_rmb': 0.05}]})]),
@@ -229,11 +253,160 @@ class SpeakTests(Base):
             ('/v1/tasks/', [Resp(200, {'is_final': True, 'status': 'completed', 'output_url': 'https://cdn.example/x.wav',
                                        'billing': {'actual_cost_credits': 0.05}})]),
             ('cdn.example', [Resp(200, content=b'RIFF')])])
+
+    def test_gateway_pins_cheapest_lane(self):
+        http = self.gw_http()
         with quiet():
-            ac.speak(CFG, self.script, self.edit, voice='gwme', confirmed=True, http=http, sleep=lambda s: None)
+            ac.speak(CFG, self.script, self.edit, voice='gwme', confirmed=True, http=http, sleep=lambda s: None,
+                     no_batch=True)
         subs = [c[2]['json'] for c in http.calls if c[1].endswith('/v1/audio/speech/async')]
+        self.assertEqual(len(subs), 2)
         self.assertEqual({s['lane_id'] for s in subs}, {'L-APM'})
         self.assertEqual(subs[0]['voice'], 'omfvc_1')
+        self.assertEqual(subs[0]['tier'], 'hd')
+
+    def test_gateway_joins_short_sections_into_one_call_and_cuts_back(self):
+        http = self.gw_http()
+
+        def fake_split(wav, members, sr=16000):
+            for m in members:
+                Path(m['cache']).write_bytes(b'RIFF' + m['section'].encode())
+        with quiet(), mock.patch.object(ac, 'split_chunk', fake_split):
+            ac.speak(CFG, self.script, self.edit, voice='gwme', confirmed=True, http=http, sleep=lambda s: None)
+        subs = [c[2]['json'] for c in http.calls if c[1].endswith('/v1/audio/speech/async')]
+        self.assertEqual(len(subs), 1)
+        self.assertIn(ac.BATCH_SEP, subs[0]['input'])
+        self.assertEqual((self.edit / 'tts' / 'S2.wav').read_bytes(), b'RIFFS2')
+        log = json.loads((self.edit / 'audio_log.json').read_text(encoding='utf-8'))
+        self.assertEqual(log[0]['members'], ['S1', 'S2'])
+        # rerun: every section cached, nothing submitted
+        http2 = FakeHttp([])
+        with quiet():
+            ac.speak(CFG, self.script, self.edit, voice='gwme', confirmed=True, http=http2, sleep=lambda s: None)
+        self.assertEqual(http2.calls, [])
+
+    def test_uncuttable_join_is_reported_as_paid_and_not_resubmitted(self):
+        http = self.gw_http()
+
+        def bad_split(wav, members, sr=16000):
+            raise ac.SplitError('没找到足够的长停顿')
+        with quiet(), mock.patch.object(ac, 'split_chunk', bad_split), self.assertRaises(ac.Refused) as e:
+            ac.speak(CFG, self.script, self.edit, voice='gwme', confirmed=True, http=http, sleep=lambda s: None)
+        self.assertIn('已付费', str(e.exception))
+        self.assertIn('--no-batch', str(e.exception))
+        http2 = FakeHttp([])
+        with quiet(), mock.patch.object(ac, 'split_chunk', bad_split), self.assertRaises(ac.Refused):
+            ac.speak(CFG, self.script, self.edit, voice='gwme', confirmed=True, http=http2, sleep=lambda s: None)
+        self.assertEqual(http2.calls, [])   # the paid audio is reused for another try, never bought twice
+
+
+class BatchTests(unittest.TestCase):
+    def jobs(self, sizes):
+        return [{'section': f'S{k}', 'sent': '字' * n} for k, n in enumerate(sizes, 1)]
+
+    def test_groups_reach_the_minimum_and_tail_joins_last(self):
+        groups = ac.batch_groups(self.jobs([80, 90, 60, 250, 30]), 200)
+        self.assertEqual([[j['section'] for j in g] for g in groups], [['S1', 'S2', 'S3'], ['S4', 'S5']])
+
+    def test_max_chars_starts_a_new_group(self):
+        groups = ac.batch_groups(self.jobs([150, 150, 150]), 200, max_chars=250)
+        self.assertEqual([len(g) for g in groups], [1, 1, 1])
+
+    def test_zero_minimum_keeps_one_call_per_section(self):
+        self.assertEqual(len(ac.batch_groups(self.jobs([10, 10]), 0)), 2)
+
+    def test_lk_providers_do_not_join_by_default(self):
+        self.assertEqual(ac.batch_min_chars(CFG, ac.provider_of(CFG, 'lk')), 0)
+        self.assertEqual(ac.batch_min_chars(CFG, ac.provider_of(CFG, 'gw')), 200)
+        self.assertEqual(ac.batch_min_chars(CFG, ac.provider_of(CFG, 'gw'), no_batch=True), 0)
+
+    def tone(self, sr, secs):
+        import numpy as np
+        return np.sin(np.arange(int(sr * secs)) * 0.3).astype(np.float32)
+
+    def test_pause_cuts_pick_the_long_joining_pauses(self):
+        import numpy as np
+        sr = 1000
+        z = lambda s: np.zeros(int(sr * s), np.float32)
+        a = np.concatenate([self.tone(sr, 1), z(0.6), self.tone(sr, 1), z(2.1), self.tone(sr, 2), z(2.0), self.tone(sr, 1)])
+        cuts = ac.pause_cuts(a, sr, 3)
+        self.assertEqual(len(cuts), 2)
+        self.assertAlmostEqual(cuts[0], 3.65, delta=0.05)    # the 0.6 s pause inside section 1 is not a cut
+        self.assertAlmostEqual(cuts[1], 7.7, delta=0.05)    # centre of the 6.7–8.7 s pause
+        self.assertIsNone(ac.pause_cuts(a, sr, 4))
+
+    def test_piece_lengths_must_match_their_text(self):
+        ac.check_pieces([(0, 2.0), (3, 7.1)], [10, 20])
+        with self.assertRaises(ac.SplitError):
+            ac.check_pieces([(0, 6.0), (7, 7.5)], [10, 20])
+
+
+class PresetTests(Base):
+    def test_shipped_presets_are_checked_entries(self):
+        rows = ac.load_presets()
+        self.assertGreaterEqual(len(rows), 10)
+        self.assertTrue(all({'id', 'name', 'gender', 'lang'} <= set(r) for r in rows))
+        self.assertIn('male-qn-qingse', {r['id'] for r in rows})
+        self.assertTrue(ac.presets(gender='女'))
+
+    def test_audition_quotes_each_voice_and_saves_samples(self):
+        http = FakeHttp([
+            ('/v1/pricing-estimate', [Resp(200, {'channels': [{'vendor': 'OLX', 'lane': 'L', 'effective_total_rmb': 0.1}]})]),
+            ('/pricing', [Resp(200, {'channel_groups': []})]),
+            ('/v1/audio/speech/async', [Resp(202, {'task_id': 'a1'}), Resp(202, {'task_id': 'a2'})]),
+            ('/v1/tasks/', [Resp(200, {'is_final': True, 'status': 'completed', 'output_url': 'https://cdn.example/s.wav'})]),
+            ('cdn.example', [Resp(200, content=b'RIFF')])])
+        out = self.tmp / 'aud'
+        with quiet():
+            got = ac.audition(CFG, 'gw', ['male-qn-qingse', 'female-tianmei'], out, confirmed=True, http=http,
+                              sleep=lambda s: None)
+        self.assertEqual(got, ['male-qn-qingse', 'female-tianmei'])
+        voices = [c[2]['json']['voice'] for c in http.calls if c[1].endswith('/v1/audio/speech/async')]
+        self.assertEqual(voices, ['male-qn-qingse', 'female-tianmei'])
+
+    def test_register_preset_needs_yes_and_skips_account_lookup(self):
+        path = self.tmp / 'backends.local.json'
+        http = FakeHttp([])
+        with quiet(), self.assertRaises(ac.Refused):
+            ac.register(CFG, '旁白', 'gw', preset='male-qn-qingse', http=http, path=path)
+        with quiet():
+            ac.register(CFG, '旁白', 'gw', preset='male-qn-qingse', yes=True, http=http, path=path)
+        entry = json.loads(path.read_text(encoding='utf-8'))['audio']['voice']['voices']['旁白']
+        self.assertEqual(entry['voice_id'], 'male-qn-qingse')
+        self.assertTrue(entry['preset'])
+        self.assertEqual(http.calls, [])
+
+    def test_no_voice_message_points_to_library_then_presets(self):
+        with self.assertRaises(ac.Refused) as e:
+            ac.pick_voice({'providers': {}})
+        self.assertIn('voice list', str(e.exception))
+        self.assertIn('voice presets', str(e.exception))
+
+
+class SetupTests(Base):
+    def test_setup_writes_defaults_keeps_existing_and_never_the_key(self):
+        path = self.tmp / 'backends.local.json'
+        path.write_text(json.dumps({'refs': {'dir': 'x'}, 'audio': {'budget': {'confirm_over': 10}}}), encoding='utf-8')
+        lines = []
+        with mock.patch.dict('os.environ', {'VVAI_API_KEY': 'sk-secret'}):
+            with self.assertRaises(ac.Refused):
+                ac.setup(path, out=lines.append)
+            ac.setup(path, yes=True, out=lines.append)
+        data = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(data['refs'], {'dir': 'x'})
+        self.assertEqual(data['audio']['budget'], {'confirm_over': 10})
+        self.assertEqual(data['audio']['providers']['vvai']['key_env'], 'VVAI_API_KEY')
+        self.assertEqual(data['image']['defaults'], {'resolution': '4K', 'quality': 'high'})
+        self.assertNotIn('sk-secret', path.read_text(encoding='utf-8'))
+        self.assertNotIn('sk-secret', '\n'.join(lines))
+
+    def test_setup_without_key_explains_how_to_set_it(self):
+        lines = []
+        with mock.patch.dict('os.environ', {}, clear=True):
+            ac.setup(self.tmp / 'b.json', yes=True, out=lines.append)
+        text = '\n'.join(lines)
+        self.assertIn('setx VVAI_API_KEY', text)
+        self.assertIn('不要发到聊天', text)
 
 
 class RateLimitTests(unittest.TestCase):
@@ -397,6 +570,17 @@ class MusicTests(Base):
         self.assertIn('MXH', str(e.exception))
         self.assertIn('自动退款', str(e.exception))
         self.assertEqual(sum(1 for c in http.calls if c[1].endswith('/v1/media/generate')), 1)
+
+    def test_success_after_a_failed_attempt_is_reused(self):
+        with quiet(), self.assertRaises(ac.Refused):
+            ac.generate_music(CFG, self.edit, 'x', confirmed=True, http=self.gw_http(status='failed'),
+                              sleep=lambda s: None, check=False)
+        with quiet():
+            ac.generate_music(CFG, self.edit, 'x', confirmed=True, http=self.gw_http(), sleep=lambda s: None, check=False)
+        http3 = FakeHttp([])
+        with quiet():
+            ac.generate_music(CFG, self.edit, 'x', confirmed=True, http=http3, check=False)
+        self.assertEqual(http3.calls, [])   # reads the newest attempt, not the old failure
 
     def test_no_music_provider_refuses(self):
         with self.assertRaises(ac.Refused):

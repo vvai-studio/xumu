@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.9.2-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.10.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -83,7 +83,10 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - 🎙 **Three inputs**: talking-head video (edit the footage) / recording (full-length visuals) / script only (record later, synthetic voiceover, or no narration)
 - 🧭 **Production profile**: narrative structure decided by audience, platform, content type, style intensity and target length; short pieces and chaptered long-form planned differently
 - ✂️ **Voice-first editing**: verbatim transcription, keep lists written as "from this sentence to that one", cut points snapped to real pauses by audio level, frame-exact splicing (audio/video within 1 frame); free local faster-whisper by default; ElevenLabs, Azure or Alibaba Cloud Fun-ASR optional (the cost is shown first and nothing is uploaded without your OK)
-- 🔊 **Sound backend (bring your own provider)**: cloned-voice narration and generated music through providers you configure; endpoints, voices and keys stay on your machine. Every paid call is quoted first on the cheapest channel and only pauses for you above the limit you set; a failure never silently retries on another channel. Synthetic narration is aligned to the script character by character (homophones and tongue twisters included); sound effects are synthesised locally, free and licence-clean
+- 🔌 **One-step 造物社 (vvai) setup**: say "配置 API" and xumu walks you through setting the key on your own machine (it never passes through the chat), then writes the config, runs a free check and a tiny paid test (one line of voice, one image)
+- 🖼 **Images**: GT Image 2.5 Flare by default, every image at 4K and quality high; reference images and transparent backgrounds supported; refunded upstream hiccups retry on the same channel
+- 🔊 **Voice and music**: MiniMax speech-2.8 narration — your own cloned voice first, otherwise audition and pick from the platform's built-in voices; short sections are joined into one call to avoid the per-call minimum; Suno instrumental music. Synthetic narration is aligned to the script character by character (homophones and tongue twisters included); sound effects are synthesised locally, free and licence-clean
+- 💰 **Paid calls follow rules**: always quoted first; the cheapest channel whose recent success rate passes the bar is used (not blindly the cheapest); it only pauses for you above the limit you set, and a failure never silently retries on another channel
 - ⏱ **Times written as "this sentence + offset"**: visual events follow the narration and shift automatically when the opening or the edit changes
 - 🎞 **Content-driven shots**: 124 Shotcraft shot-recipe cards (openings, camera moves, transitions, data, typography, rhythm…), comparing first choice and alternatives before committing
 - 🎨 **61 visual styles**: explainer, journalism, UI/product, graphic-design schools, illustration and craft, retro, tech, East Asian traditions (ink wash, paper cut, guochao), 3D, variety-show captions, sticker explainers and more, each with look, signature motion, best-fit content and ready implementations; 15 link to reference films from [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15)
@@ -195,7 +198,7 @@ Update: `/plugin marketplace update vvai`
 | ElevenLabs API key | Optional: cloud transcription + speaker diarization | Set the `ELEVENLABS_API_KEY` environment variable |
 | Azure Speech key | Optional: Azure fast transcription | `AZURE_SPEECH_KEY` plus `AZURE_SPEECH_ENDPOINT` or `AZURE_SPEECH_REGION` |
 | Alibaba Cloud Model Studio key | Optional: Fun-ASR transcription (international) | `DASHSCOPE_API_KEY` |
-| Voice / music provider | Optional: cloned-voice narration, generated music | Register it under `audio` in your local `backends.local.json` (see the example config), key in an environment variable; check with `audio_cloud.py doctor` |
+| 造物社 (vvai) API key | Optional: images, narration, music | Environment variable `VVAI_API_KEY`; tell the agent "配置 API" and follow the steps (`audio_cloud.py setup` writes the config, `doctor` checks it). Other providers: see the example config |
 
 The agent runs the environment check automatically the first time it actually produces something; you can also run it by hand:
 

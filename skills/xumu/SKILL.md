@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（口播成片助手）：把口播视频、录音或文案做成解说视频。先定平台、内容、风格与时长，再剪辑旁白，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.9.2"
+  version: "0.10.0"
 ---
 
 # 序幕
@@ -78,7 +78,7 @@ metadata:
 | Remotion · HyperFrames · HTML 逐帧 · Manim | 渲染引擎；HyperFrames 另可按需提供背后字幕、效果库条目、配乐音效 |
 | FFmpeg | 抠像、合成、混音、编码 |
 
-图像、视频等外部服务是可选后端，按需获得授权后使用；合成旁白与配乐走用户自己配置的 [声音后端](references/backends.md#声音后端)，音效本地合成。
+生图、合成旁白与配乐默认走造物社（用户说"配置 API"时按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用) 引导，密钥由用户自己设进环境变量）：生图默认 `gt-image-2.5-flare` 4K + high，配音海螺 speech-2.8（音色按声纹库 → 平台音色的顺序选），渠道均衡选、先报价。视频等其他外部服务按需获得授权后使用；音效本地合成。
 
 ## 项目记录与工具
 
@@ -106,13 +106,18 @@ python <skill>/scripts/cue.py --edit <edit> resolve '{"cue": "跟地图", "secti
 python <skill>/scripts/cue.py --edit <edit> sync <edit>/visual-plan.json --out <edit>/visual-plan.r2.json --revision r2
 python <skill>/scripts/transcribe_cloud.py estimate <素材…>    # 转录前：各引擎是否可用、是否上传、预估费用
 python <skill>/scripts/transcribe_cloud.py run --engine azure|funasr <素材> --edit <edit> --confirmed   # 用户同意后
-python <skill>/scripts/audio_cloud.py doctor                  # 声音后端：配置、密钥是否存在、连通、账号下的音色
-python <skill>/scripts/audio_cloud.py voice list | register <名字> --provider <服务商> [--yes]
+python <skill>/scripts/audio_cloud.py setup [--yes]           # 写入造物社默认设置（生图 / 配音 / 配乐），不写密钥
+python <skill>/scripts/audio_cloud.py setup --smoke --out <目录> --confirmed   # 试跑一句配音 + 一张图
+python <skill>/scripts/audio_cloud.py doctor                  # 配置、密钥是否存在、连通、余额、各项渠道价格
+python <skill>/scripts/audio_cloud.py voice list | presets [--gender 女] | audition --provider <服务商> --ids <ID,ID> --out <目录> --confirmed
+python <skill>/scripts/audio_cloud.py voice register <名字> --provider <服务商> (--voice-id <ID> | --preset <ID>) [--yes]
 python <skill>/scripts/audio_cloud.py voice estimate <文案.md> [--voice <名字>] [--edit <edit>]   # 报价，免费
 python <skill>/scripts/audio_cloud.py voice speak <文案.md> --edit <edit> [--section S1] --confirmed [--max-cost N]
 python <skill>/scripts/audio_cloud.py voice align --edit <edit>   # 逐字时间套回原文 → cue_chars.json、sections.json
 python <skill>/scripts/audio_cloud.py music generate --edit <edit> --prompt … [--style …] --confirmed   # 配乐，一次两首
 python <skill>/scripts/audio_cloud.py music fit <曲> --len <秒> --out <wav> | music mix --music <wav> --video <片> --out <片>
+python <skill>/scripts/image_cloud.py estimate --prompt … [--aspect 16:9]   # 生图报价，免费
+python <skill>/scripts/image_cloud.py generate --edit <edit> --name <镜头名> --prompt … [--aspect 9:16] [--ref <图>] [--transparent] --confirmed
 python <skill>/scripts/sfx_synth.py make pop --out pop.wav | track events.json --len <秒> --out sfx.wav   # 本地合成音效
 python <skill>/scripts/media_tools.py clips | cutpoint | level | measure | normalize | fontcheck ...
 python <skill>/scripts/hf_upgrade_check.py --work <空目录>     # 每月一次：HyperFrames 受控升级检查
