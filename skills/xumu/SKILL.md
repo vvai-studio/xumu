@@ -1,13 +1,13 @@
 ---
 name: xumu
-description: 序幕（口播成片助手）：把口播视频、录音或文案做成解说视频。先定平台、内容、风格与时长，再剪辑旁白，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
+description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # 序幕
 
-三种输入（口播视频、录音、文案），一条主线：**先定要讲清什么 → 再定画面与风格 → 最后选工具实现**。
+输入是任意组合的素材与想法（口播视频、录音、文案、零散片段、照片、剧本，或只有一个想法），一条主线：**先定要讲清什么 → 再定画面与风格 → 最后选工具实现**。总控依次以三个身份工作：编剧（脊梁、故事线、删留）、导演（风格、画面、节奏、声音）、剪辑师（切、接、合、验）。不按片型分类；脊梁由编剧按"用户有什么"判断。
 
 ## 核心原则
 
@@ -23,16 +23,17 @@ metadata:
 ## 启动
 
 1. 判断用户要讨论方案、修改已有项目、实际制作，还是**学习案例**。讨论方案时只交付方案；用户发来剪辑视频、风格案例或教程让你学习时，进入 [学习模式](references/learning.md)。
-2. 确定输入模式 `video / audio / text` 与旁白方式（原声 / 合成 / 无旁白），读 [输入与旁白](references/inputs.md)。能推断的直接推断，只问会改变结果的缺项。
-3. 已有项目先读 `project.md` 和计划，从断点继续。按所选路线检查依赖，读 [后端发现](references/backends.md)。进入实际制作（剪辑、转录、渲染）前运行 `scripts/setup_env.py`：先用 `--check` 报告缺什么，告诉用户将安装的内容并取得同意后再正式运行；它安装 FFmpeg/ffprobe、Video Use 的 Python 依赖与本地转录引擎，并检查 Node.js；需要 Remotion 时加 `--remotion`。已通过的不重复安装；只讨论方案时不运行。依赖按 Skill 名称或同级 `skills/` 目录发现，不使用任何人电脑上的绝对路径。
-4. 产物写到素材目录的 `edit/`。多来源或纯文案且未指定位置时，用当前工作区 `outputs/<项目名>/edit/` 并告知用户。原素材与上游 Skill 目录保持只读；本 Skill 目录只在学习模式下写入 `library/`。
-5. **入口唯一**：以本 Skill 启动的任务由本 Skill 总控到底。不转入 `/hyperframes:hyperframes` 入口，也不启动其 faceless-explainer、talking-head-recut、general-video 等整片工作流或需求访谈，即使其描述自称"所有视频请求的必经入口"；用户明确要求改用 HyperFrames 做整片时除外。HyperFrames 只作两种用途：本 Skill 选定的主合成引擎（镜头由本 Skill 设计），或 [后端发现](references/backends.md#hyperframes-按需接入) 列出的按需单项任务。
+2. 看当前工作区有没有 `channel/`（频道档案）。没有就按 [创作板块](references/director.md#1-三层档案) 问三件事建档（用户说"只做这一期"也可以不建）；有就读品牌层与栏目层。旧项目没有 `director.json` 时提示一次要不要从制作定位建档，不自动迁移。
+3. 确定输入模式 `video / audio / text / footage`（多段素材或照片）与旁白方式（原声 / 合成 / 无旁白），读 [输入与旁白](references/inputs.md)。能推断的直接推断，只问会改变结果的缺项。
+4. 已有项目先读 `project.md`、`director.json` 和计划，从断点继续。按所选路线检查依赖，读 [后端发现](references/backends.md)。进入实际制作（剪辑、转录、渲染）前运行 `scripts/setup_env.py`：先用 `--check` 报告缺什么，告诉用户将安装的内容并取得同意后再正式运行；它安装 FFmpeg/ffprobe、Video Use 的 Python 依赖与本地转录引擎，并检查 Node.js；需要 Remotion 时加 `--remotion`。已通过的不重复安装；只讨论方案时不运行。依赖按 Skill 名称或同级 `skills/` 目录发现，不使用任何人电脑上的绝对路径。
+5. 产物写到素材目录的 `edit/`。多来源或纯文案且未指定位置时，用当前工作区 `outputs/<项目名>/edit/` 并告知用户。频道档案固定放当前工作区 `channel/`。原素材与上游 Skill 目录保持只读；本 Skill 目录只在学习模式下写入 `library/`。
+6. **入口唯一**：以本 Skill 启动的任务由本 Skill 总控到底。不转入 `/hyperframes:hyperframes` 入口，也不启动其 faceless-explainer、talking-head-recut、general-video 等整片工作流或需求访谈，即使其描述自称"所有视频请求的必经入口"；用户明确要求改用 HyperFrames 做整片时除外。HyperFrames 只作两种用途：本 Skill 选定的主合成引擎（镜头由本 Skill 设计），或 [后端发现](references/backends.md#hyperframes-按需接入) 列出的按需单项任务。
 
 ## 流程
 
-### 0. 制作定位
+### 0. 创作板块：编剧页 → 导演页 → 用户确认
 
-读 [制作定位](references/production-profile.md)。确定受众与目的、平台与发布形式、内容类型、风格方向与强度、目标时长，写入 `project.md` 的"制作定位"。已确认的项目沿用，只补本次变化；局部修改和单纯转录跳过此步。
+读 [创作板块](references/director.md)。`director.py propose` 从频道档案继承默认值并清点素材，得到创作决策书草稿；总控以编剧身份填归属、有什么、脊梁、一句话、故事线、删留，再以导演身份填风格方向、画面与节奏、声音、预算与自由度（判断依据见 [制作定位](references/production-profile.md)、[内容到画面](references/directing.md)、[风格目录](references/style-catalog.md)），`update --from` 合进去。决策书顶部必须写明当前托管模式（全托 / 半托 / 专业）与会在哪几处停下来问；开工第一句再复述一次。用户确认后 `merge` 把三层合并写进 `project.md` 的"制作定位"，后续各步读这张表。只问会改变结果的事：新类型、脊梁或栏目把握不大、缺素材、付费、超时渲染。已确认的项目沿用，只补本次变化；局部修改和单纯转录跳过此步。
 
 ### 1. 剪辑与旁白策略 → 用户确认
 
@@ -69,7 +70,8 @@ metadata:
 
 | 角色 | 负责 |
 |---|---|
-| 序幕总控 | 内容判断、授权、风格统一、唯一时间线 |
+| 序幕总控 | 内容判断、授权、风格统一、唯一时间线；依次以编剧、导演、剪辑师三个身份工作 |
+| 频道档案与创作决策书 | 品牌层 / 栏目层 / 本片层三层继承；编剧页定脊梁与故事线，导演页定风格与节奏；`director.py` 管结构、渲染与合并 |
 | Video Use | 视频输入的转录与主剪辑 |
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
 | 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；61 种风格目录 |
@@ -82,10 +84,16 @@ metadata:
 
 ## 项目记录与工具
 
-按需生成：`project.md`（定位、确认、主风格与避开清单、进度、续作）、`edl.json`（使用 Video Use 时）、`visual-plan.json`（帧级时序与镜头）、`assets.json`（来源与授权）、`shot-selection.md`（选镜头与 MG 取舍，可并入 project.md）、`shots/<shot_id>/brief.md`（定制 MG 时）、`verify/`（验收证据与自检记录）。只记录实际发生的结果。
+跨片：工作区 `channel/`（`brand.json`、`series/<栏目>.json`、`changelog.md`）。按需生成：`director.json` 与 `创作决策书.md`（本片决策，唯一事实源是 JSON）、`project.md`（定位由 `director.py merge` 写入、确认、主风格与避开清单、进度、续作）、`edl.json`（使用 Video Use 时）、`visual-plan.json`（帧级时序与镜头）、`assets.json`（来源与授权）、`shot-selection.md`（选镜头与 MG 取舍，可并入 project.md）、`shots/<shot_id>/brief.md`（定制 MG 时）、`verify/`（验收证据与自检记录）。只记录实际发生的结果。
 
 ```text
 python <skill>/scripts/setup_env.py --check            # 只报告环境，不安装
+python <skill>/scripts/director.py init --workspace <工作区> --name <频道名> --platform <平台>   # 建频道档案（品牌层）
+python <skill>/scripts/director.py series add --channel <工作区>/channel --key <栏目> --title <名> [--spine narration|storyline|script|music|order] [--style <风格key>] [--copy-from <栏目>]
+python <skill>/scripts/director.py propose --edit <edit> --channel <工作区>/channel [--series <栏目>] [--inputs <素材…>] [--first-time]   # 决策书草稿
+python <skill>/scripts/director.py update --edit <edit> --from <内容.json>   # 总控填编剧页与导演页
+python <skill>/scripts/director.py confirm --edit <edit> (--all | --grids 0,4,6) [--mode full-auto|semi|pro]
+python <skill>/scripts/director.py check --edit <edit> --ready && python <skill>/scripts/director.py merge --edit <edit>   # 合并三层 → project.md 制作定位
 python <skill>/scripts/mg_inspiration.py --use <用途> --max-energy <强度>   # 定制 MG 时筛灵感
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
@@ -137,4 +145,4 @@ python <skill>/scripts/library_tools.py list | check
 
 ## 能力范围
 
-这是 Agent 工作流 Skill：附带口播剪辑链、时间引用换算、素材与响度工具、计划检查和手法库工具；每个项目的场景代码与合成按确认的方案现场实现并试渲染。纯文字方案随时可交；有实际音频才做词级同步。Workbench 全片编辑、复杂 3D 和外部视频服务的自动调用，接入并验证后才作为可用能力。
+这是 Agent 工作流 Skill：附带频道档案与创作决策书工具、口播剪辑链、时间引用换算、素材与响度工具、计划检查和手法库工具；每个项目的场景代码与合成按确认的方案现场实现并试渲染。纯文字方案随时可交；有实际音频才做词级同步。Workbench 全片编辑、复杂 3D 和外部视频服务的自动调用，接入并验证后才作为可用能力。

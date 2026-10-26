@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.10.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.11.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -16,11 +16,11 @@
 
 > 📘 **Usage guide (Chinese): [docs/USAGE.md](./docs/USAGE.md)** · 📝 **Changelog (Chinese): [CHANGELOG.md](./CHANGELOG.md)**
 
-**Xumu** ("序幕", *prologue*) is a **talking-head video production skill pack** for AI agents such as Claude, GPT and Doubao. Hand it **a talking-head video, a voice recording or a script**, and the agent first works out *where it will be published, what it says, what style it needs and how long it should run* — then edits, picks shots, builds custom motion graphics (MG), adds captions, composites, and delivers **the finished video plus an editable project**.
+**Xumu** ("序幕", *prologue*) is a **video editing and production skill pack** for AI agents such as Claude, GPT and Doubao: it stands in for the screenwriter, the director and the editor. Hand it **a talking-head video, a recording, a script, loose footage, or just an idea**, and the agent first builds a channel profile and a one-page creative brief (*what it says, what holds it together, what style, how long*) — then edits, picks shots, builds custom motion graphics (MG), adds captions, composites, and delivers **the finished video plus an editable project**.
 
-It is not a one-click black box but a director workflow with confirmation points:
+It is not a one-click black box but a creative workflow with confirmation points:
 
-- **Plan before cutting** — a production profile (platform × content × style × length) drives narrative structure, edit strategy and shot intensity.
+- **Plan before cutting** — the writer page fixes the spine, the one-line promise, the storyline and what to keep or cut; the director page fixes style, visual ratio, sound and budget. The channel profile remembers who you are and which series you run, so the second video asks nothing twice.
 - **Not everything becomes a card** — keeping the speaker on screen or adding no animation are valid choices; only segments that need motion get shots.
 - **Shots with provenance** — compare first choices and alternatives from 124 cinematic shot-recipe cards; write custom MG only when there is a real expressive gap.
 - **Style and explanation with method** — a 61-style catalog (15 with reference films and checkable signature features) and an explainer grammar map what a sentence does (define, compare, steps, data…) to concrete visuals and ready-made components.
@@ -32,7 +32,7 @@ It is not a one-click black box but a director workflow with confirmation points
 
 ```mermaid
 flowchart LR
-    A["🎬 Input<br/>video / audio / script"] --> B["🧭 0. Production profile<br/>platform × content × style × length"]
+    A["🎬 Input<br/>footage + ideas, any mix"] --> B["🧭 0. Creative brief<br/>writer page → director page ✅ confirm"]
     B --> C["✂️ 1. Edit / narration strategy<br/>✅ user confirms"]
     C --> D["🔒 2. Lock narration & master timeline"]
     D --> E["🎞 3. Shot selection + pacing<br/>✅ visual plan confirmed"]
@@ -45,7 +45,7 @@ flowchart LR
 Whether you use **Claude, GPT, Doubao** or another AI, as long as it can read/write files and run commands (agent / coding mode), just send it this:
 
 ```text
-Install the "Xumu" talking-head video skill pack for me. Clone https://github.com/vvai-studio/xumu
+Install the "Xumu" video editing skill pack for me. Clone https://github.com/vvai-studio/xumu
 into a temp directory, then copy the three folders xumu, video-use and video-shotcraft under skills/
 into your skills directory (e.g. ~/.claude/skills/ or ~/.codex/skills/; other agents: wherever they
 load skills from). When done, check that each of the three folders contains SKILL.md.
@@ -72,7 +72,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 
 | Skill | Role |
 |---|---|
-| 🎛 **xumu** | **Director entry point**: production profile, edit strategy, shot selection, master timeline, QA and delivery |
+| 🎛 **xumu** | **Entry point**: channel profile and creative brief, edit strategy, shot selection, master timeline, QA and delivery |
 | ✂️ **video-use** | Editing tools: transcription, cutting, grading, subtitle burn-in (based on browser-use/video-use) |
 | 🎞 **video-shotcraft** | Shot library: 124 shot-recipe cards, Remotion components & template, motion workbench (based on Vincentwei1021/video-shotcraft) |
 
@@ -80,8 +80,10 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 
 ## Features
 
-- 🎙 **Three inputs**: talking-head video (edit the footage) / recording (full-length visuals) / script only (record later, synthetic voiceover, or no narration)
-- 🧭 **Production profile**: narrative structure decided by audience, platform, content type, style intensity and target length; short pieces and chaptered long-form planned differently
+- 🎙 **Any input**: talking-head video (edit the footage) / recording (full-length visuals) / script only (record later, synthetic voiceover, or no narration) / loose footage and photos / just an idea; the writer stage decides what holds the piece together (narration, storyline, script, music), so you never have to name a genre first
+- 🗂 **Channel profile**: a brand layer (on-camera style, palette, fonts, voice, no-go list) plus one series layer per kind of content, so your tutorials and your weekend diaries each keep their own look and the second video asks nothing twice; it lives in your workspace and survives updates
+- 📝 **Creative brief**: one page per video — the writer page fixes the spine, the one-line promise, the storyline and what to keep or cut; the director page fixes the style direction (3 options with draft frames when you have no idea), visual ratio, sound, budget and freedom level; beginners default to full-auto and the brief's first line always says which mode you are in and where it will stop to ask
+- 🧭 **Production profile**: merged from the three layers, each item labelled as coming from this video, the series or the brand with its confirmation state; short pieces and chaptered long-form planned differently
 - ✂️ **Voice-first editing**: verbatim transcription, keep lists written as "from this sentence to that one", cut points snapped to real pauses by audio level, frame-exact splicing (audio/video within 1 frame); free local faster-whisper by default; ElevenLabs, Azure or Alibaba Cloud Fun-ASR optional (the cost is shown first and nothing is uploaded without your OK)
 - 🔌 **One-step 造物社 (vvai) setup**: say "配置 API" and xumu walks you through setting the key on your own machine (it never passes through the chat), then writes the config, runs a free check and a tiny paid test (one line of voice, one image)
 - 🖼 **Images**: GT Image 2.5 Flare by default, every image at 4K and quality high; reference images and transparent backgrounds supported; refunded upstream hiccups retry on the same channel
