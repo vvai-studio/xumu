@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.13.0"
+  version: "0.14.0"
 ---
 
 # 序幕
@@ -49,7 +49,7 @@ metadata:
 
 1. **内容 → 路线**：读 [内容到画面](references/directing.md)，逐段判断保留人物、真实素材、Shotcraft 镜头、定制 MG、插画、外部生成或 3D。
    需要动态呈现的段落，按 [解说语法](references/explainer-grammar.md) 标出句子作用（定义、对比、步骤、数据……），得到画面组织方式和现成组件候选（`motion_index.py search`）。
-2. **风格 → 技术**：读 [风格与技术栈](references/style-stack.md) 和 [风格目录](references/style-catalog.md)（61 种画面风格，其中 15 种附参考成片与标志特征），把定位里的风格落成全片主风格、本片避开清单，以及每个动态段落的绘制技术与渲染引擎。插画、图标、字体、图片按 [素材来源](references/asset-sources.md) 选用并记录许可。有模板的风格（如 [白板一镜到底](references/whiteboard-world.md)）直接从 `assets/templates/` 起步。用户没指定风格时，给 2–3 个画面语言拉开差别的风格方向，各配一张代表帧供挑选。决策分工：画面风格由用户确认；绘制技术与渲染引擎由总控决定，在方案里写一句理由即可，用户点名时按用户的来（细则见 style-stack 第 3 节）。
+2. **风格 → 技术**：读 [风格与技术栈](references/style-stack.md) 和 [风格目录](references/style-catalog.md)（61 种画面风格，其中 15 种附参考成片与标志特征；每种在 `library/styles/<key>/style.json` 有规范，`style_tools.py show` 查色板、字体、动作档位上限与标志动作，决策书第 9 格的自由度决定能用哪些，见 [风格规范](references/style-spec.md)），把定位里的风格落成全片主风格、本片避开清单，以及每个动态段落的绘制技术与渲染引擎。插画、图标、字体、图片按 [素材来源](references/asset-sources.md) 选用并记录许可。有模板的风格（如 [白板一镜到底](references/whiteboard-world.md)）直接从 `assets/templates/` 起步。用户没指定风格时，用 `style_tools.py recommend --edit <edit> --apply` 从不同大类给 3 个方向，各配画廊里的代表帧（真帧 / 生图示意 / 参考片，见 [风格参考片库](references/style-library.md)），没有图的现场渲染效果草稿；用户发来参考片时 `style_tools.py learn` 进库后直接照它做。决策分工：画面风格由用户确认；绘制技术与渲染引擎由总控决定，在方案里写一句理由即可，用户点名时按用户的来（细则见 style-stack 第 3 节）。
 3. **手法卡检索**：按段落内容特征和主风格检索已入库的手法卡（见 [学习模式](references/learning.md#制作时调用)），合适的写进选择表。
 4. **镜头比较**：动态段落按 [Shotcraft 选镜头](references/shotcraft-direction.md) 比较首选与备选，再决定配方适配、配方加定制图解或纯定制 MG。定制缺口成立后读 [定制 MG 灵感与需求写法](references/mg-prompt-patterns.md)，从精选灵感索引按用途入围、看样片，再写本镜 brief；灵感库在比较 Shotcraft 之后才查。
 5. **整片节奏**：排出信息递进、动作强弱、人物回归与阅读停留，写成完整分镜。用代表帧确认风格，用短测确认动作。
@@ -62,11 +62,11 @@ metadata:
 
 ### 5. 合成 → 整片验收 → 交付
 
-读 [时间线契约](references/timeline.md) 与 [验收与交付](references/qa.md)。先运行计划检查，再对实际渲染做逐镜头与整片验收（含风格一致性和手机尺寸可读性），通过后交付成片和可继续修改的工程。正式交付前必须跑 `media_tools.py deliver-check`（成片对照原素材或交付规格，报告写进 `verify/`），不通过不交付；草稿、预览渲染的文件名带"草稿/预览"字样，不得当成片交付（见 [交付规格门禁](references/qa.md#交付规格门禁硬性)）。
+读 [时间线契约](references/timeline.md) 与 [验收与交付](references/qa.md)。先跑 [风格合规检查](references/style-spec.md)（`style_tools.py check --edit <edit> --frames <静帧目录>`：自由度、风格一致、禁用项不通过就不合成；可读性、动作档位、色板偏差逐条看过），再运行计划检查，再对实际渲染做逐镜头与整片验收（含风格一致性和手机尺寸可读性），通过后交付成片和可继续修改的工程。正式交付前必须跑 `media_tools.py deliver-check`（成片对照原素材或交付规格，报告写进 `verify/`），不通过不交付；草稿、预览渲染的文件名带"草稿/预览"字样，不得当成片交付（见 [交付规格门禁](references/qa.md#交付规格门禁硬性)）。
 
 ## 学习模式
 
-用户发来剪辑视频、风格案例、教学或教程，要你学习时：获取 → 拆解 → 归纳成手法卡 → 与已有卡查重 → 给用户逐张确认 → 入库。手法卡存放在 `library/`，素材存放在本机媒体目录。制作时按内容匹配调用。完整规则见 [学习模式](references/learning.md)。
+用户发来剪辑视频、风格案例、教学或教程，要你学习时：获取 → 拆解 → 归纳成手法卡 → 与已有卡查重 → 给用户逐张确认 → 入库。手法卡存放在 `library/`，素材存放在本机媒体目录。制作时按内容匹配调用。完整规则见 [学习模式](references/learning.md)。用户说的是"学这个风格"时，另走 `style_tools.py learn`：参考片的切点密度、运动量、色板、关键帧与样片进风格参考片库（仅本机），规范补色板与代表帧（见 [风格参考片库](references/style-library.md)）。
 
 ## 分工
 
@@ -75,6 +75,7 @@ metadata:
 | 序幕总控 | 内容判断、授权、风格统一、唯一时间线；依次以编剧、导演、剪辑师三个身份工作 |
 | 频道档案与创作决策书 | 品牌层 / 栏目层 / 本片层三层继承；编剧页定脊梁与故事线，导演页定风格与节奏；`director.py` 管结构、渲染与合并 |
 | 剪素材链 | 没有旁白做脊梁时：`footage.py` 切镜头、可用度打分、节拍、按故事线选段、粗剪预览；clip / beat 锚点进 `cue.py` |
+| 风格规范与合规检查 | `library/styles/<key>/style.json`（61 条，由风格目录生成，色板 / 字体 / 动作档位 / 可读性 / 禁用项）；`style_tools.py check` 按自由度 L0～L3 与主风格检查计划和静帧，不通过不进合成 |
 | Video Use | 视频输入的转录与主剪辑 |
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
 | 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；61 种风格目录 |
@@ -104,6 +105,12 @@ python <skill>/scripts/director.py check --edit <edit> --ready && python <skill>
 python <skill>/scripts/director.py gates --edit <edit> | gate pass|skip <确认点> --edit <edit> [--note …]   # 决策书之后的确认点，按模式列出与记录
 python <skill>/scripts/director.py migrate --edit <edit> --channel <工作区>/channel [--series <栏目>] | migrate --edit <edit> --skip   # 旧项目：建档 / 记下不建
 python <skill>/scripts/mg_inspiration.py --use <用途> --max-energy <强度>   # 定制 MG 时筛灵感
+python <skill>/scripts/style_tools.py list | show <风格key>                 # 风格规范：色板、字体、动作档位、标志动作
+python <skill>/scripts/style_tools.py check --edit <edit> [--frames <静帧目录>] [--strict]   # 自由度与风格合规，报告进 verify/
+python <skill>/scripts/style_tools.py set <风格key> --set 'spec.palette=[…]' --set spec.palette_status=verified   # 首次成片后回写规范
+python <skill>/scripts/style_tools.py recommend --edit <edit> [--content 教程] [--tone 克制] [--apply]   # 3 个不同大类的方向配代表帧 → 第 6 格
+python <skill>/scripts/style_tools.py learn --ref <参考视频> --key <风格key> [--title <新风格>] [--source <链接>]   # 参考片进库（仅本机）
+python <skill>/scripts/style_tools.py gallery estimate | concept --confirmed | set <key> --frame … --kind render | html   # 代表帧与画廊
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
