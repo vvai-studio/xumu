@@ -27,7 +27,14 @@ python <skill>/scripts/director.py series list --channel <工作区>/channel
 
 用户说"只做这一期、不建档"也可以：品牌层与栏目层留空，全部写进本片层，下次再问要不要存档。
 
-**旧项目**（只有 `project.md`，没有 `director.json`）：不自动迁移。用户回到旧项目时提示一句"这个项目还没有频道档案，要从它的制作定位建一份吗"，点是才从 `project.md` 反推决策书与栏目草稿，标 `migrated` 并给用户确认；说"不用"则按本片层处理，下次不再问。
+**旧项目**（只有 `project.md`，没有 `director.json`）：不自动迁移。用户回到旧项目时提示一句"这个项目还没有频道档案，要从它的制作定位建一份吗"：
+
+```text
+python <skill>/scripts/director.py migrate --edit <edit> --channel <工作区>/channel [--series <栏目>]   # 点是
+python <skill>/scripts/director.py migrate --edit <edit> --skip                                       # 说不用
+```
+
+`migrate` 把 `project.md` 里"制作定位"一节的原文和能拆出的"键：值"行存进 `director.json` 的 `migrated`，各格按栏目默认起草、全部标 `proposed`，模式 `semi`；总控按原文填各格（`update --from`），再给用户确认一次。没有频道档案就先 `init`；栏目没定就先 `classify` 或 `series add`。`--skip` 在 `project.md` 顶部写一个标记，之后不再问；用户改主意时 `migrate --force`。
 
 ## 2. 创作决策书
 
@@ -61,7 +68,7 @@ python <skill>/scripts/director.py series list --channel <工作区>/channel
 
 脊梁决定时间引用的锚点类型：[时间线契约](timeline.md#时间引用) 的"哪句 / 哪段 + 偏移"扩成"锚点 + 偏移"，锚点可以是句、段、素材片段、音乐节拍或剧本场次。`cue.py` 现在只支持句与段；素材片段与节拍锚点随剪素材链一起做（见本文件第 6 节）。
 
-编剧页的分析对象随输入变：有旁白读转录，有素材看画面（时长、场景、人脸、运动、可用度），只有想法则写文案。`propose --inputs` 用 ffprobe 清点时长与音视频轨，`summary` 要总控看过素材后自己填。
+编剧页的分析对象随输入变：有旁白读转录，有素材看画面（时长、场景、人脸、运动、可用度），只有想法则写文案。`propose --inputs` 或 `inventory` 用 ffprobe 清点时长与音视频轨（`--speech` 再用 ffmpeg 的静音检测估每条前两分钟的非静音比例 `speech_ratio`：只是"有没有声音在响"，有配乐或环境声时会偏高，真要分辨讲话还得听或转录），按"讲话 / 无声画面 / 照片 / 文字"的构成给出脊梁建议写进第 2 格；`summary` 和 `spine.source` 要总控看过素材后自己填，填了 `source` 之后 `inventory` 不再覆盖脊梁。
 
 ### 导演页
 
@@ -80,6 +87,10 @@ python <skill>/scripts/director.py series list --channel <工作区>/channel
 
 ```text
 python <skill>/scripts/director.py propose --edit <edit> --channel <工作区>/channel [--series <key>] [--inputs <素材…>] [--first-time] [--mode full-auto|semi|pro]
+python <skill>/scripts/director.py inventory --edit <edit> --inputs <素材…> [--speech]   # 重新清点第 1 格 + 脊梁建议
+python <skill>/scripts/director.py classify --edit <edit> [--describe "用户这期的一句话"] [--apply]   # 栏目打分；--apply 写第 0 格
+python <skill>/scripts/director.py reference --edit <edit> --ref <链接或文件> [--style-key <key>] [--notes …]   # "照着这个做"
+python <skill>/scripts/director.py change --edit <edit> --scope one-off|series|new-series|brand --set 字段=值 … [--new-key k --title t] [--reason "用户原话"]
 python <skill>/scripts/director.py update  --edit <edit> --from <总控写的内容.json>     # 按 grids 深合并，版本 +1，重渲 md
 python <skill>/scripts/director.py render  --edit <edit>
 python <skill>/scripts/director.py check   --edit <edit> [--ready]                    # --ready：全部确认且必填齐
@@ -110,6 +121,8 @@ python <skill>/scripts/director.py merge   --edit <edit> [--draft]              
                       剪辑师从流程 2 开始（剪话链或剪素材链）
 ```
 
+**栏目识别**：`classify` 按两条打分：素材构成推出的脊梁与栏目 `spine.kind` 是否一致（+2），用户这期的一句话描述与栏目标题、描述、提示值的字词命中（每个 +1，最多 5）。把握 `high`（最高分 ≥3 且领先 ≥2）直接沿用；`medium` 沿用但在第 0 格注明让用户看一眼；`low` 建议新建。分数和理由都打印出来，总控可以不采纳，用 `confirm --series-action` 改。
+
 **什么时候才问用户**：第一次出现新类型、脊梁判断把握不大（既有讲话又有大量空镜）、栏目识别把握不大、用户主动说"这期换个做法"、第 1 格有缺项要用户补、第 9 格有付费项或预计渲染超过约 30 分钟。其余情况整份默认通过，用户一句"开工"即可。
 
 ## 4. 托管模式
@@ -124,19 +137,39 @@ python <skill>/scripts/director.py merge   --edit <edit> [--draft]              
 
 **模式必须可见**：决策书顶部固定一行写当前模式、会在哪几处停下来问、怎么切换（`render` 自动写）；开工时的第一句回复也复述一次。用户不理解自己处在哪种模式，比多问一次更糟。
 
+**决策书之后的确认点**由模式决定哪些必过，`gates` 列出，每过一个记一笔：
+
+| 确认点 | 所在流程 | 全托 | 半托 | 专业 |
+|---|---|---|---|---|
+| `edit-strategy` 剪辑与旁白策略 | 1 | 不停，按第 5 格做并记理由 | 必过 | 必过 |
+| `listen` 剪点试听合集 | 2 | 不停 | 不停（总控自己能听时） | 必过 |
+| `visual-plan` 画面方案 | 3 | 不停，按第 6、7 格做 | 必过 | 必过 |
+| `reference-clip` 参考片门 | 4 | **必过，唯一一次整片确认** | 必过 | 必过 |
+| `delivery` 整片验收 | 5 | 不停（交付门禁照跑） | 不停 | 必过 |
+
+```text
+python <skill>/scripts/director.py gates --edit <edit>                       # 本片要过哪些、过了哪些
+python <skill>/scripts/director.py gate pass reference-clip --edit <edit> [--note "用户确认了镜头力度偏克制"]
+python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note "沿用上期已确认风格的续作"   # 跳过必须给理由
+```
+
+"不停"只是不等用户点头，付费、超时渲染、缺素材、叙事含义或主风格要变时仍然要问（原则 6）。`merge` 写进 `project.md` 的确认点一行反映当前状态，交付前应没有必过项还是 ○。
+
 ## 5. 改动范围
 
 用户在任何阶段要求改风格、剪辑尺度、人像方式、脊梁等栏目级字段时，先问清范围，默认第一项：
 
-| 范围 | 写到哪 | 日志 |
-|---|---|---|
-| 只这一期 | 本片 `director.json`（`--edited`） | 不记 |
-| 以后这个栏目都这样 | 栏目层，并更新本片 | `changelog.md` 记一行 |
-| 新开一个栏目 | `series add --copy-from <旧栏目>` 再改字段，本片指向新栏目 | 记一行 |
+| 范围 | `change --scope` | 写到哪 | 日志 |
+|---|---|---|---|
+| 只这一期 | `one-off` | 本片 `director.json` 的 `overrides`，对应的格标 `edited`；合并表里标"本片 · 已改" | 不记 |
+| 以后这个栏目都这样 | `series` | 栏目层，并同步本片的格 | `changelog.md` 记一行：字段、旧值 → 新值、`--reason` 原话、哪部片触发 |
+| 新开一个栏目 | `new-series --new-key k --title t` | 复制当前栏目为新 key 再改字段，本片指向新栏目，第 0 格 `series_action=new` | 记一行 |
 
-品牌层字段（人像、品牌色、字体、声音、禁区）只有两个范围：只这一期、以后都这样。改"以后都这样"要先复述影响范围（"以后所有栏目的片子都会用这组色"）。栏目层与品牌层冲突时栏目优先，第 7 格注明。推荐风格前读 `changelog.md` 最近的改动，不把刚改掉的风格再推回来。
+字段用 `--set 字段=值`，值能当 JSON 读的就当 JSON（`duration.target_s=[60,90]`、`sound.live_sound=true`），否则是字符串。栏目字段与决策书格的对应（`style.main` ↔ 第 6 格、`spine.kind` ↔ 第 2 格、`duration.target_s` ↔ 第 5 格、`visual_ratio` ↔ 第 7 格、`sound.*` ↔ 第 8 格、`freedom` ↔ 第 9 格）由脚本维护；没有对应格的字段（如 `edit_policy.cut`）只改档案或 `overrides`。
 
-**"照着这个做"**：用户贴链接或发文件时不走推荐，第 6 格直接写该参考为唯一方向；进学习模式拆出风格与节奏特征，与风格目录比对，最接近的 key 作 `style_choice`，差异写进 `style_notes`；参考片的结构同时给编剧页做故事线参考。确认后问是否存为本栏目默认（范围三选一）。只学画面语言、结构与节奏参数，不复制对方素材、字体与音乐，来源记进 `assets.json`。
+品牌层字段（人像、品牌色、字体、声音、禁区）只有两个范围：`one-off`（`--layer brand`）和 `brand`。改 `brand` 前先复述影响范围（"以后所有栏目的片子都会用这组色"）再执行。栏目层与品牌层冲突时栏目优先，第 7 格注明。推荐风格前读 `changelog.md` 最近的改动，不把刚改掉的风格再推回来。
+
+**"照着这个做"**：用户贴链接或发文件时不走推荐，`reference --ref` 把该参考写成第 6 格唯一方向并记进 `assets.json` 的来源；进学习模式拆出风格与节奏特征，与风格目录比对，最接近的 key 用 `--style-key` 给出，差异写 `--notes`（存为 `style_notes`）；参考片的结构同时给编剧页做故事线参考。确认后问是否存为本栏目默认（`change --scope series --set style.main=…`）。只学画面语言、结构与节奏参数，不复制对方素材、字体与音乐。
 
 ## 6. 与下游的对接
 

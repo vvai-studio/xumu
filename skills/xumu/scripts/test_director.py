@@ -139,6 +139,135 @@ class DirectorTests(unittest.TestCase):
         self.assertIn('## 制作定位', project)
         self.assertIn('未全部确认', project)
 
+    def test_inventory_and_spine_suggestion(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--no-default-series')
+        (self.ws / 'a.jpg').write_bytes(b'x')
+        (self.ws / 'b.png').write_bytes(b'x')
+        out = run('inventory', '--edit', str(self.edit), '--inputs', str(self.ws / 'a.jpg'), str(self.ws / 'b.png'))
+        self.assertIn('照片 2', out)
+        self.assertEqual(self.doc()['grids']['2']['spine']['kind'], 'storyline')
+        out = run('inventory', '--edit', str(self.edit), '--inputs', str(self.ws / 'script.md'))
+        self.assertIn('脊梁建议：script', out)
+        # 没有 ffprobe 时视频算 media，按无声画面处理；有 ffprobe 的机器上会识别出讲话
+        profile = director.input_profile([{'kind': 'video'}, {'kind': 'image'}])
+        self.assertEqual(director.suggest_spine(profile)[0], 'narration')
+        profile = director.input_profile([{'kind': 'video', 'speech_ratio': 0.1}, {'kind': 'image'}])
+        self.assertEqual(director.suggest_spine(profile)[0], 'storyline')
+
+    def test_classify(self):
+        run('series', 'add', '--channel', str(self.channel), '--key', 'weekend', '--title', '周末记录',
+            '--spine', 'storyline', '--from', str(self.write_json({'description': '周末出门拍的生活片段'})))
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--no-default-series')
+        out = run('classify', '--edit', str(self.edit), '--describe', '这期是 AI 工具的教程')
+        self.assertIn('ai-tutorial', out.splitlines()[0])
+        run('classify', '--edit', str(self.edit), '--describe', '周末出门拍的片段', '--apply')
+        doc = self.doc()
+        self.assertEqual(doc['series'], 'weekend')
+        self.assertEqual(doc['grids']['0']['series_action'], 'reuse')
+        # 没有任何依据时建议新建
+        run('classify', '--edit', str(self.edit), '--apply')
+        self.assertEqual(self.doc()['grids']['0']['series_action'], 'new')
+
+    def write_json(self, data):
+        path = self.ws / f'tmp-{len(data)}.json'
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        return path
+
+    def test_change_scopes(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel))
+        # 只这一期
+        run('change', '--edit', str(self.edit), '--scope', 'one-off', '--set', 'style.main=chalkboard', '--set', 'edit_policy.cut=tight')
+        doc = self.doc()
+        self.assertEqual(doc['grids']['6']['style_choice'], 'chalkboard')
+        self.assertEqual(doc['grids']['6']['status'], 'edited')
+        self.assertEqual(doc['overrides']['series']['edit_policy.cut'], 'tight')
+        series = json.loads((self.channel / 'series' / 'ai-tutorial.json').read_text(encoding='utf-8'))
+        self.assertEqual(series['style']['main'], 'whiteboard-world')
+        run('merge', '--edit', str(self.edit), '--draft')
+        project = (self.edit / 'project.md').read_text(encoding='utf-8')
+        self.assertIn('| 剪辑尺度 | tight | 本片 | 已改 |', project)  # 一次性改动算本片
+        self.assertIn('| 主风格 | chalkboard | 本片 | 已改 |', project)
+        self.assertIn('| 风格强度 | 中 | 栏目 | 继承 |', project)  # 没改的仍是栏目
+        # 以后都这样
+        run('change', '--edit', str(self.edit), '--scope', 'series', '--set', 'style.main=chalkboard', '--reason', '用户说以后都用黑板')
+        series = json.loads((self.channel / 'series' / 'ai-tutorial.json').read_text(encoding='utf-8'))
+        self.assertEqual(series['style']['main'], 'chalkboard')
+        log = (self.channel / 'changelog.md').read_text(encoding='utf-8')
+        self.assertIn('栏目 ai-tutorial style.main：whiteboard-world → chalkboard（用户说以后都用黑板）', log)
+        # 新开栏目
+        run('change', '--edit', str(self.edit), '--scope', 'new-series', '--new-key', 'ai-news', '--title', 'AI 快讯',
+            '--set', 'duration.target_s=[40,60]')
+        doc = self.doc()
+        self.assertEqual(doc['series'], 'ai-news')
+        self.assertEqual(doc['grids']['0']['series_action'], 'new')
+        new = json.loads((self.channel / 'series' / 'ai-news.json').read_text(encoding='utf-8'))
+        self.assertEqual(new['duration']['target_s'], [40, 60])
+        self.assertEqual(new['style']['main'], 'chalkboard')  # 复制自改过的旧栏目
+        # 品牌层
+        run('change', '--edit', str(self.edit), '--scope', 'brand', '--set', 'palette.primary=#112233')
+        brand = json.loads((self.channel / 'brand.json').read_text(encoding='utf-8'))
+        self.assertEqual(brand['palette']['primary'], '#112233')
+        self.assertIn('品牌层 palette.primary', (self.channel / 'changelog.md').read_text(encoding='utf-8'))
+        with self.assertRaises(SystemExit):
+            run('change', '--edit', str(self.edit), '--scope', 'series', '--layer', 'brand', '--set', 'name=x')
+
+    def test_reference_entry(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel))
+        run('reference', '--edit', str(self.edit), '--ref', 'https://example.com/v/1', '--style-key', 'chalkboard', '--notes', '比目录更粗的粉笔')
+        doc = self.doc()
+        self.assertEqual(doc['grids']['6']['style_choice'], 'chalkboard')
+        self.assertEqual(len(doc['grids']['6']['style_options']), 1)
+        self.assertEqual(doc['grids']['6']['style_notes'], '比目录更粗的粉笔')
+        assets = json.loads((self.edit / 'assets.json').read_text(encoding='utf-8'))
+        self.assertEqual(assets['sources'][0]['kind'], 'style-reference')
+        with self.assertRaises(SystemExit):
+            run('reference', '--edit', str(self.edit), '--ref', str(self.ws / 'missing.mp4'))
+
+    def test_gates_follow_mode(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--first-time')
+        out = run('gates', '--edit', str(self.edit))
+        self.assertIn('还要过：reference-clip', out)
+        self.assertNotIn('还要过：edit-strategy', out)
+        run('confirm', '--edit', str(self.edit), '--all', '--mode', 'pro')
+        out = run('gates', '--edit', str(self.edit))
+        self.assertIn('还要过：edit-strategy、listen、visual-plan、reference-clip、delivery', out)
+        run('gate', 'pass', 'edit-strategy', '--edit', str(self.edit))
+        with self.assertRaises(SystemExit):
+            run('gate', 'skip', 'listen', '--edit', str(self.edit))  # 跳过要理由
+        run('gate', 'skip', 'listen', '--edit', str(self.edit), '--note', '总控自己能听')
+        doc = self.doc()
+        self.assertEqual(doc['gates']['edit-strategy']['status'], 'passed')
+        self.assertEqual(doc['gates']['listen']['note'], '总控自己能听')
+        self.assertIn('还要过：visual-plan、reference-clip、delivery', run('gates', '--edit', str(self.edit)))
+        md = (self.edit / '创作决策书.md').read_text(encoding='utf-8')
+        self.assertIn('✓ 剪辑与旁白策略', md)
+        run('merge', '--edit', str(self.edit), '--draft')
+        self.assertIn('确认点：✓ 剪辑与旁白策略；– 剪点试听合集；○ 画面方案', (self.edit / 'project.md').read_text(encoding='utf-8'))
+
+    def test_migrate_old_project(self):
+        (self.edit / 'project.md').write_text(
+            '# 旧片\n\n## 制作定位\n\n- 平台：B站 横屏\n- 风格：whiteboard-world，克制\n\n| 项 | 值 |\n|---|---|\n| 时长 | 3 分钟 |\n\n## 进度\n\n- 做完了\n',
+            encoding='utf-8')
+        out = run('migrate', '--edit', str(self.edit), '--channel', str(self.channel), '--series', 'ai-tutorial')
+        self.assertIn('标 migrated', out)
+        doc = self.doc()
+        self.assertEqual(doc['migrated']['hints']['平台'], 'B站 横屏')
+        self.assertEqual(doc['migrated']['hints']['时长'], '3 分钟')
+        self.assertEqual(doc['series'], 'ai-tutorial')
+        self.assertEqual(doc['mode'], 'semi')
+        self.assertIn('## 迁移自旧项目', (self.edit / '创作决策书.md').read_text(encoding='utf-8'))
+        with self.assertRaises(SystemExit):
+            run('migrate', '--edit', str(self.edit), '--channel', str(self.channel))  # 已有决策书
+        # 用户说不建档
+        other = self.ws / 'outputs' / 'old2' / 'edit'
+        other.mkdir(parents=True)
+        (other / 'project.md').write_text('# 旧片2\n\n## 制作定位\n\n随便写的\n', encoding='utf-8')
+        run('migrate', '--edit', str(other), '--skip')
+        self.assertTrue((other / 'project.md').read_text(encoding='utf-8').startswith(director.SKIP_MARK))
+        with self.assertRaises(SystemExit):
+            run('migrate', '--edit', str(other), '--channel', str(self.channel))
+        self.assertFalse((other / 'director.json').exists())
+
     def test_validate_rejects_bad_values(self):
         run('propose', '--edit', str(self.edit), '--channel', str(self.channel))
         doc = self.doc()
