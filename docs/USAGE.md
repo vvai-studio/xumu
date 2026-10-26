@@ -120,12 +120,20 @@ $env:ELEVENLABS_API_KEY = "你的key"        # Windows PowerShell
 
 没有 Key 时会自动改用本地免费的 faster-whisper，不会卡住。也可以用 Azure 快速转录（`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_REGION`）或阿里云 Fun-ASR（`DASHSCOPE_API_KEY`）。转录前 Agent 会用 `transcribe_cloud.py estimate` 列出各引擎的费用，你同意后才上传。注意：`skills/video-use/.env` 里写了 ElevenLabs Key 时，会优先走付费的 Scribe。中文想要更高准确率可设 `VV_WHISPER_MODEL=medium` 或 `large-v3`。
 
-**配音与配乐（可选）**：序幕不内置任何服务商。想用克隆声音配音或生成配乐时：
+**生图、配音、配乐（可选，默认走造物社）**：对 Agent 说"配置 API"，它会按下面的步骤带你做：
 
-1. 把 `skills/xumu/backends.local.example.json` 里的 `audio` 段复制到你本机的 `backends.local.json`，填上服务商的接口类型和地址、密钥所在的环境变量名，以及免确认额度 `budget.confirm_over`。
-2. 设置环境变量（只放 key，不写进任何文件）。
-3. 运行 `python skills/xumu/scripts/audio_cloud.py doctor` 检查连通，再用 `voice list` 查到音色、`voice register <名字> --provider <服务商> --yes` 登记。
-4. 之后对 Agent 说"用 <名字> 的声音"即可。没有登记过的名字不会被猜测；没有配置时，Agent 会建议你自己录音或做无旁白的片子，不会改用其他免费引擎。
+1. 登录造物社，在「管理密钥」页新建一把密钥（只显示一次，先复制）。
+2. 在你自己的终端里设成环境变量（密钥不要发到聊天里，也不要写进任何文件）：
+   ```bash
+   setx VVAI_API_KEY "sk-你的密钥"                              # Windows
+   echo 'export VVAI_API_KEY="sk-你的密钥"' >> ~/.zshrc          # macOS
+   ```
+   设好后关掉并重新打开终端 / Claude。
+3. Agent 运行 `audio_cloud.py setup` 列出要写入的默认设置（生图 GT Image 2.5 Flare 4K + 高质量、海螺配音、Suno 纯音乐），你确认后写入本机 `backends.local.json`；再用 `doctor` 免费检查余额和各项价格，`setup --smoke` 试跑一句配音和一张图（约 ¥0.14）。
+4. 配音音色：有自己在造物社克隆的声音就用它；没有的话，Agent 会告诉你，并列出平台自带的音色（青涩青年、成熟女性、男性有声书、童声……），各合成一句给你试听再选。
+5. 免确认额度默认 1.0：每次先报价，预计不超过这个数直接执行，超过才问你；改 `budget.confirm_over` 即可。
+
+用别的服务商时，把 `skills/xumu/backends.local.example.json` 的 `audio` 段复制到 `backends.local.json` 自己填。没有配置时，Agent 会建议你自己录音或做无旁白的片子，不会悄悄改用其他免费引擎。
 
 ---
 

@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Sound backend: cloned-voice narration through providers the user configured, behind one paid-call layer.
 
+  python audio_cloud.py setup [--yes]                      # 造物社 (vvai) provider, image and music defaults
+  python audio_cloud.py setup --smoke --out DIR --confirmed [--max-cost N]   # one paid line + one image, end to end
   python audio_cloud.py doctor
   python audio_cloud.py voice list [--provider P]
-  python audio_cloud.py voice register NAME --provider P [--voice-id ID] [--owner WHO] [--consent TEXT] [--yes]
-  python audio_cloud.py voice estimate SCRIPT [--voice NAME] [--edit EDIT] [--json]
-  python audio_cloud.py voice speak SCRIPT --edit EDIT [--voice NAME] [--section S1,S3] --confirmed [--max-cost N]
+  python audio_cloud.py voice presets [--gender 男|女|童] [--lang 中文|英文]
+  python audio_cloud.py voice audition --provider P --ids ID1,ID2 --out DIR [--text T] --confirmed [--max-cost N]
+  python audio_cloud.py voice register NAME --provider P [--voice-id ID | --preset ID] [--owner WHO] [--consent TEXT] [--yes]
+  python audio_cloud.py voice estimate SCRIPT [--voice NAME] [--edit EDIT] [--no-batch] [--json]
+  python audio_cloud.py voice speak SCRIPT --edit EDIT [--voice NAME] [--section S1,S3] [--no-batch] --confirmed [--max-cost N]
   python audio_cloud.py voice align --edit EDIT
   python audio_cloud.py voice clone SAMPLE --name N --provider P --confirmed [--max-cost N]
   python audio_cloud.py music generate --edit EDIT --prompt TEXT [--style TAGS] [--name bgm] --confirmed [--max-cost N]
@@ -16,9 +20,10 @@
 Configuration lives in backends.local.json under "audio" (never shipped; see backends.local.example.json). Keys live
 only in environment variables whose names the config gives (key_env); nothing here prints a key.
 
-Paid-call rules (every paid command):
-  1. quote first: providers with a price API return every channel's price; the cheapest channel is pinned, and one whose
-     24 h success rate is under budget.min_success_rate is flagged;
+Paid-call rules (every paid command, images included: image_cloud.py shares this layer):
+  1. quote first: providers with a price API return every channel's price; the cheapest channel whose 24 h success
+     rate reaches budget.min_success_rate (and whose vendor is not in budget.avoid_vendors) is pinned; cheaper
+     channels skipped for that reason are named in the quote;
   2. the run refuses when the quote exceeds --max-cost (default budget.confirm_over): show the quote, ask the user, rerun
      with a higher --max-cost; --confirmed is always required;
   3. a failed task is not retried on another channel: the result lists the next channels and their prices for the user;
@@ -32,9 +37,16 @@ Script files: Markdown with "## <section id>" headings, or JSON {"sections": [{"
 Provider types (by API shape, not by vendor):
   lk-media-task  POST /v1/media/generate {model, prompt, params} -> GET /v1/media/status?task_id=; voices at
                  GET /v1/skills/voices. Tested live (2026-10-21, speech-2.8).
-  gateway-media  multi-model gateways: POST /v1/audio/speech/async -> GET /v1/tasks/{id}; voice library at
-                 /v1/audio/voices; POST /v1/pricing-estimate + GET /v1/skills/models/{m}/pricing for channel prices;
-                 lane_id pins a channel. Speech is mock-tested only (music on the same gateway was tested live).
+  gateway-media  multi-model gateways such as vvai造物社: POST /v1/audio/speech/async -> GET /v1/tasks/{id}; the
+                 account's cloned voices at /v1/audio/voices; POST /v1/pricing-estimate + GET
+                 /v1/skills/models/{m}/pricing for channel prices; lane_id pins a channel. Speech, music and images
+                 tested live on 造物社 (2026-10-26).
+
+Voices: a registered voice, else the account's cloned voices (voice list), else the platform's built-in voices
+(voice presets, from references/voice-presets.json; audition, then register with --preset). Gateways charge a minimum
+per call (造物社 speech-2.8: the first ~200 characters cost the same), so speak joins short sections into calls of at
+least voice.batch_min_chars characters, separated by a long pause mark, and cuts the result back at those pauses;
+--no-batch sends one call per section.
 
 Music (gateway-media, e.g. Suno behind a gateway): one call usually returns two tracks and has no length parameter, so
 `fit` cuts the film length (looping at a strong onset when the track is short) with fades, and `mix` puts it under
@@ -55,6 +67,11 @@ import time
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = SKILL_ROOT / 'backends.local.json'
+PRESETS_PATH = SKILL_ROOT / 'references' / 'voice-presets.json'
+# vvai造物社: what `setup` writes. The key itself stays in the environment variable the user sets.
+VVAI = {'type': 'gateway-media', 'base_url': 'https://vvai.token6688.com', 'key_env': 'VVAI_API_KEY', 'currency': '¥'}
+IMAGE_DEFAULTS = {'model': 'gt-image-2.5-flare', 'defaults': {'resolution': '4K', 'quality': 'high'}}
+BATCH_SEP = '<#2.0#>'   # between sections joined into one call; longer than ordinary pauses, so the cuts are findable
 PAUSE = re.compile(r'<#\s*\d+(?:\.\d+)?\s*#>')
 PUNCT = set('，。？！、：；,.?!:;-—…（）()“”‘’"\'「」《》·~～ \t\n')
 SR = 48000
@@ -65,18 +82,20 @@ class Refused(Exception):
 
 
 # ------------------------------------------------------------------ config
-def load_config(path=CONFIG_PATH):
+def load_config(path=CONFIG_PATH, section='audio'):
+    """One section of backends.local.json: "audio" (providers, budget, voice, music) or "image" (which provider and
+    model images use; providers and budget are shared from "audio")."""
     try:
         data = json.loads(Path(path).read_text(encoding='utf-8'))
     except FileNotFoundError:
         return {}
-    return data.get('audio') or {}
+    return data.get(section) or {}
 
 
 def budget(cfg):
     b = cfg.get('budget') or {}
-    return {'confirm_over': float(b.get('confirm_over', 1.0)), 'min_success_rate': float(b.get('min_success_rate', 0.8)),
-            'concurrency': int(b.get('concurrency', 3))}
+    return {'confirm_over': float(b.get('confirm_over', 1.0)), 'min_success_rate': float(b.get('min_success_rate', 0.9)),
+            'concurrency': int(b.get('concurrency', 3)), 'avoid_vendors': list(b.get('avoid_vendors') or [])}
 
 
 def pick_voice(cfg, name=None):
@@ -84,7 +103,11 @@ def pick_voice(cfg, name=None):
     v = cfg.get('voice') or {}
     voices = v.get('voices') or {}
     if not voices:
-        raise Refused('没有登记任何音色：先在服务商那里建好音色，再运行 voice register；或者改用原声录音 / 不要旁白。')
+        raise Refused('还没有登记音色。按顺序选：\n'
+                      '  1. voice list：账号声纹库里自己克隆的音色，选一个 voice register；\n'
+                      '  2. 声纹库是空的：voice presets 列出平台自带音色，挑几个 voice audition 试听，'
+                      '再 voice register 名字 --preset 音色ID；\n'
+                      '  3. 或者改用原声录音 / 不要旁白。')
     if name is None:
         name = v.get('default') or (next(iter(voices)) if len(voices) == 1 else None)
         if name is None:
@@ -124,16 +147,51 @@ def call(http, method, url, *, headers, sleep=time.sleep, tries=5, **kw):
     return r
 
 
+# Gateway error codes (造物社 API doc, 错误码) in words the user can act on.
+HINTS = {
+    'missing_api_key': '请求没带上密钥：确认环境变量已设置，并在设置后重开了终端 / Claude',
+    'invalid_api_key': '密钥不对或已删除：到造物社「管理密钥」页重新复制，再设置环境变量',
+    'insufficient_funds': '余额不够这一单的预冻结额：充值后重跑（失败的任务不扣费）',
+    'api_key_quota_exceeded': '这把密钥的总额度用完了：在「管理密钥」页提高额度或换一把密钥',
+    'api_key_inactive': '这把密钥已停用或删除：在「管理密钥」页恢复，或新建一把',
+    'model_not_allowed': '这把密钥没开通这个模型：在「管理密钥」页编辑可用模型',
+    'insufficient_permissions': '这把密钥没有这个接口的权限：在「管理密钥」页勾选对应权限（图片 / 音频 / 文件）',
+    'content_policy_violation': '内容被安全策略拦截：改写提示词或换参考图',
+    'model_not_found': '模型 ID 不存在或已下线：用 GET /v1/skills/models 查当前 ID',
+    'pinned_channel_unavailable': '钉住的渠道暂时不可用：稍后重试，或重新报价换渠道',
+    'voice_not_found': '音色不存在、没就绪或不属于这个账号：voice list 查账号音色，或改用 voice presets 里的平台音色',
+}
+
+
+def fetch(http, url, sleep=time.sleep, tries=4):
+    """Download a finished file; the CDN sometimes drops a connection, so a few retries before giving up (the task
+    stays logged, so a later rerun still resumes instead of paying again)."""
+    for k in range(tries):
+        try:
+            r = _http(http).get(url, timeout=300)
+            if r.status_code < 400:
+                return r.content
+            err = f'HTTP {r.status_code}'
+        except Exception as e:   # connection reset, timeout
+            err = str(e)
+        if k < tries - 1:
+            sleep(2 * (k + 1))
+    raise RuntimeError(f'下载失败（{err}）：{url}；稍后重跑同一命令会接着下载，不重复付费')
+
+
 def body(r, what):
     try:
         data = r.json()
     except ValueError:
         data = None
     if r.status_code >= 400 or data is None:
-        msg = (data or {}).get('error') if isinstance(data, dict) else None
-        if isinstance(msg, dict):
-            msg = msg.get('message') or msg.get('code')
-        raise RuntimeError(f'{what}: HTTP {r.status_code} {msg or getattr(r, "text", "")[:300]}')
+        err = (data or {}).get('error') if isinstance(data, dict) else None
+        msg, hint = err, None
+        if isinstance(err, dict):
+            msg = err.get('message') or err.get('code')
+            hint = HINTS.get(err.get('code')) or HINTS.get(err.get('type'))
+        text = f'{what}: HTTP {r.status_code} {msg or getattr(r, "text", "")[:300]}'
+        raise RuntimeError(text + (f'（{hint}）' if hint else ''))
     return data
 
 
@@ -141,6 +199,7 @@ def body(r, what):
 class Adapter:
     kind = ''
     has_price_api = False
+    batch_min = 0   # characters per call worth joining sections for (0 = one call per section)
 
     def __init__(self, name, conf, http=None):
         self.name, self.conf, self.http = name, conf, http
@@ -205,6 +264,32 @@ class LkMediaTask(Adapter):
 class GatewayMedia(Adapter):
     kind = 'gateway-media'
     has_price_api = True
+    batch_min = 200   # 造物社 speech-2.8 bills the first ~200 characters of a call at one minimum price
+
+    def balance(self):
+        d = body(self.get('/v1/skills/balance'), 'balance')
+        c = d.get('credits') or {}
+        return {'available': c.get('available'), 'unit': '⚡' if c else d.get('currency'),
+                'usd': d.get('available_balance')}
+
+    def upload_file(self, path):
+        """Local file -> public URL on the gateway's storage (free; inline base64 would add a transfer fee)."""
+        h = self.headers()
+        h.pop('Content-Type')
+        with open(path, 'rb') as f:
+            d = body(self.post('/v1/files', headers=h, files={'file': (Path(path).name, f)}), 'upload')
+        if not d.get('url'):
+            raise RuntimeError(f'上传 {Path(path).name} 没有拿到地址（平台存储失败），重试一次')
+        return d['url']
+
+    def submit_image(self, model, params, lane=None, request_id=None):
+        req = {'model_id': model, 'modality': 'image', 'params': params}
+        if lane:
+            req['lane_id'] = lane
+        if request_id:
+            req['client_request_id'] = request_id
+        d = body(self.post('/api/v1/model-runtime/invoke', json=req), 'submit')
+        return str(d.get('task_id') or (d.get('result') or {}).get('task_id'))
 
     def list_voices(self, model='speech-2.8'):
         data = body(self.get('/v1/audio/voices', params={'model': model, 'limit': 100}), 'voice list')
@@ -229,7 +314,7 @@ class GatewayMedia(Adapter):
         return {'channels': out, 'units': None, 'note': f'服务商估价（{data.get("billing_mode", "")}）'}
 
     def submit_speech(self, model, voice_id, text, opts, lane=None):
-        req = {'model': model, 'input': text, 'voice': voice_id, 'response_format': 'wav'}
+        req = {'model': model, 'input': text, 'voice': voice_id, 'response_format': 'wav', **speech_tier(opts)}
         for k in ('speed', 'emotion', 'pitch'):
             if k in opts:
                 req[k] = opts[k]
@@ -247,11 +332,15 @@ class GatewayMedia(Adapter):
         err = d.get('error')
         if isinstance(err, dict):
             err = err.get('message') or err.get('code')
-        urls = [a.get('url') for a in ((d.get('result') or {}).get('audios') or []) if a.get('url')] or \
-            [a.get('url') for a in (d.get('data') or []) if isinstance(a, dict) and a.get('url')]
+        res = d.get('result') or {}
+        items = (res.get('audios') or []) + (res.get('images') or []) or \
+            [a for a in (d.get('data') or []) if isinstance(a, dict)]
+        # original_url is the lossless file when the platform kept one; url may be a compressed copy
+        urls = [a.get('original_url') or a.get('url') for a in items if a.get('original_url') or a.get('url')]
         return {'final': bool(d.get('is_final')), 'ok': d.get('status') == 'completed',
                 'url': d.get('output_url') or d.get('result_url'), 'urls': urls,
-                'cost': billing.get('actual_cost_credits'), 'error': err, 'retry_offer': d.get('retry_offer')}
+                'cost': billing.get('actual_cost_credits'), 'error': err, 'retry_offer': d.get('retry_offer'),
+                'error_class': d.get('error_class'), 'refunded': bool(d.get('refunded'))}
 
     def submit_music(self, model, prompt, params, lane=None):
         params = dict(params)
@@ -275,16 +364,36 @@ ADAPTERS = {'lk-media-task': LkMediaTask, 'gateway-media': GatewayMedia}
 
 
 # ------------------------------------------------------------------ quoting
-def choose_channel(channels, min_success_rate):
-    """Cheapest priced channel; flags it when its known 24 h success rate is below the bar."""
+def choose_channel(channels, min_success_rate, avoid=()):
+    """Balanced choice: the cheapest priced channel whose known 24 h success rate reaches the bar and whose vendor
+    the user has not ruled out (unknown rates count as fine). Cheaper channels passed over are named; when no channel
+    qualifies, the cheapest is used and flagged."""
     priced = sorted((c for c in channels if c.get('price') is not None), key=lambda c: c['price'])
     if not priced:
         return None, channels, []
-    best = priced[0]
-    notes = []
-    if best.get('success_rate') is not None and best['success_rate'] < min_success_rate:
-        notes.append(f'最便宜的渠道 {best["vendor"]} 近 24 小时成功率只有 {best["success_rate"]:.0%}，可以选更稳定的备选渠道')
+
+    def fails(c):
+        if c.get('vendor') in avoid:
+            return '已在 avoid_vendors 里排除'
+        rate = c.get('success_rate')
+        return f'近 24 小时成功率只有 {rate:.0%}' if rate is not None and rate < min_success_rate else None
+
+    good = [c for c in priced if not fails(c)]
+    best = good[0] if good else priced[0]
+    notes = [f'跳过更便宜的 {c["vendor"]}（{c["price"]}）：{fails(c)}' for c in priced[:priced.index(best)]]
+    if not good:
+        notes.append(f'没有渠道达到成功率 {min_success_rate:.0%}：先用最便宜的 {best["vendor"]}，失败后再按备选渠道问用户')
     return best, priced, notes
+
+
+def gate(q, limit, confirmed):
+    """Stop before spending: unknown price, over the no-confirm limit, or not confirmed."""
+    if q['total'] is None:
+        raise Refused('费用未知，不能自动执行：给用户看服务商的价格表，用户同意后用 --max-cost 指定上限再运行')
+    if q['total'] > limit:
+        raise Refused(f'预计 {q["total"]} 超过上限 {limit}：先问用户，同意后加 --max-cost {q["total"]} 再运行')
+    if not confirmed:
+        raise Refused('未运行：付费生成需要 --confirmed')
 
 
 def quote_text(q):
@@ -293,9 +402,9 @@ def quote_text(q):
     for c in q['channels']:
         mark = ' ← 选用' if q['chosen'] is not None and c is q['chosen'] else ''
         rate = '—' if c.get('success_rate') is None else f'{c["success_rate"]:.0%}'
-        price = '未知' if c.get('price') is None else f'{c["price"]} {q["currency"]}'
+        price = '未知' if c.get('price') is None else f'{round(c["price"], 4)} {q["currency"]}'
         lines.append(f'| {c.get("vendor") or "-"}{mark} | {price} | {rate} |')
-    total = '未知' if q['total'] is None else f'{q["total"]} {q["currency"]}'
+    total = '未知' if q['total'] is None else f'{round(q["total"], 4)} {q["currency"]}'
     lines += ['', f'预计合计：{total}；免确认额度 {q["limit"]}'] + [f'注意：{n}' for n in q['notes']]
     return '\n'.join(lines) + '\n'
 
@@ -303,6 +412,12 @@ def quote_text(q):
 # ------------------------------------------------------------------ text
 def strip_pauses(text):
     return PAUSE.sub('', text)
+
+
+def speech_tier(opts):
+    """Gateway speech-2.8 calls the HD / Turbo switch `tier`; the voice defaults may say `quality` (lk-media-task's name)."""
+    tier = opts.get('tier') or opts.get('quality')
+    return {'tier': tier} if tier in ('hd', 'turbo') else {}
 
 
 def billing_units(text):
@@ -358,13 +473,13 @@ def request_key(provider, model, voice_id, opts, text):
 
 
 # ------------------------------------------------------------------ log (idempotency + bookkeeping)
-def read_log(edit):
-    p = Path(edit) / 'audio_log.json'
+def read_log(edit, name='audio_log.json'):
+    p = Path(edit) / name
     return json.loads(p.read_text(encoding='utf-8')) if p.exists() else []
 
 
-def write_log(edit, entries):
-    p = Path(edit) / 'audio_log.json'
+def write_log(edit, entries, name='audio_log.json'):
+    p = Path(edit) / name
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix('.tmp')
     tmp.write_text(json.dumps(entries, ensure_ascii=False, indent=1), encoding='utf-8')
@@ -404,8 +519,128 @@ def build_narration(edit, sections, lead, gap):
 
 
 # ------------------------------------------------------------------ voice speak
+class SplitError(Exception):
+    """A joined call came back but could not be cut back into its sections with confidence."""
+
+
+def batch_min_chars(cfg, prov, no_batch=False):
+    if no_batch:
+        return 0
+    v = (cfg.get('voice') or {}).get('batch_min_chars')
+    return prov.batch_min if v is None else int(v)
+
+
+def batch_groups(jobs, min_chars, max_chars=1500):
+    """Consecutive jobs grouped until each group has min_chars spoken characters (a short tail joins the last group
+    when it fits under max_chars). min_chars 0 keeps one job per group."""
+    if min_chars <= 0 or len(jobs) < 2:
+        return [[j] for j in jobs]
+    size = lambda js: sum(len(strip_pauses(j['sent'])) for j in js)
+    groups, cur = [], []
+    for j in jobs:
+        if cur and size(cur + [j]) > max_chars:
+            groups.append(cur)
+            cur = []
+        cur.append(j)
+        if size(cur) >= min_chars:
+            groups.append(cur)
+            cur = []
+    if cur:
+        if groups and size(groups[-1] + cur) <= max_chars:
+            groups[-1] += cur
+        else:
+            groups.append(cur)
+    return groups
+
+
+def chunk_job(group, tts, key_of):
+    if len(group) == 1:
+        return group[0]
+    sent = BATCH_SEP.join(j['sent'] for j in group)
+    key = key_of(sent)
+    return {'section': '+'.join(j['section'] for j in group), 'sent': sent, 'key': key,
+            'cache': Path(tts) / f'batch.{key}.wav', 'members': group}
+
+
+def quiet_runs(samples, sr, floor_db=-38):
+    """[(start, end)] of quiet stretches, from 10 ms frames below the speech level."""
+    import numpy as np
+    hop = int(sr * 0.01)
+    n = len(samples) // hop
+    if n == 0:
+        return []
+    db = 20 * np.log10(np.sqrt((samples[:n * hop].reshape(n, hop) ** 2).mean(axis=1)) + 1e-9)
+    loud = db > max(db.max() - 45, floor_db)
+    runs, i = [], 0
+    while i < n:
+        if not loud[i]:
+            j = i
+            while j < n and not loud[j]:
+                j += 1
+            runs.append((i * 0.01, j * 0.01))
+            i = j
+        i += 1
+    return runs
+
+
+def pause_cuts(samples, sr, parts, min_gap=1.2):
+    """Cut times between `parts` joined sections: the centres of the parts-1 longest inner pauses of at least
+    min_gap seconds (the joining mark is 2 s; ordinary pauses are shorter). None when there are too few."""
+    end = len(samples) / sr
+    inner = [(a, b) for a, b in quiet_runs(samples, sr) if b - a >= min_gap and a > 0.05 and b < end - 0.05]
+    if len(inner) < parts - 1:
+        return None
+    chosen = sorted(sorted(inner, key=lambda r: r[1] - r[0], reverse=True)[:parts - 1])
+    return [round((a + b) / 2, 3) for a, b in chosen]
+
+
+def sound_span(samples, sr, pad=0.08):
+    runs = quiet_runs(samples, sr)
+    dur = len(samples) / sr
+    start = runs[0][1] if runs and runs[0][0] == 0 else 0.0
+    end = runs[-1][0] if runs and runs[-1][1] >= dur - 0.011 else dur
+    if end <= start:
+        return 0.0, dur
+    return max(0.0, start - pad), min(dur, end + pad)
+
+
+def check_pieces(pieces, counts, spread=2.5):
+    """Each piece's seconds per character within `spread` times of the median: a wrong cut shows up as one piece
+    far too long and its neighbour far too short."""
+    rates = [(b - a) / n for (a, b), n in zip(pieces, counts) if n]
+    if not rates:
+        return
+    med = sorted(rates)[len(rates) // 2]
+    for k, ((a, b), n) in enumerate(zip(pieces, counts)):
+        if n and not med / spread <= (b - a) / n <= med * spread:
+            raise SplitError(f'切出的第 {k + 1} 段 {b - a:.1f} 秒，和它的 {n} 个字对不上')
+
+
+def split_chunk(wav, members, sr=16000):
+    """Cut a joined call back into its sections at the joining pauses; writes each member's cache wav."""
+    a = load_samples(wav, sr)
+    cuts = pause_cuts(a, sr, len(members))
+    if cuts is None:
+        raise SplitError(f'没找到足够的长停顿（需要 {len(members) - 1} 处）')
+    bounds = [0.0] + cuts + [len(a) / sr]
+    pieces = []
+    for t0, t1 in zip(bounds, bounds[1:]):
+        s0, s1 = sound_span(a[int(t0 * sr):int(t1 * sr)], sr)
+        pieces.append((t0 + s0, t0 + s1))
+    check_pieces(pieces, [len(script_chars(m['sent'])) for m in members])
+    for (t0, t1), m in zip(pieces, members):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-ss', f'{t0:.3f}', '-to', f'{t1:.3f}',
+                        '-ac', '1', '-ar', str(SR), '-c:a', 'pcm_s16le', str(m['cache'])], check=True)
+
+
+def place_members(j, tts):
+    split_chunk(j['cache'], j['members'])
+    for m in j['members']:
+        shutil.copyfile(m['cache'], Path(tts) / f'{m["section"]}.wav')
+
+
 def speak(cfg, script, edit, voice=None, only=None, confirmed=False, max_cost=None, http=None, sleep=time.sleep,
-          poll_every=4.0, timeout=600, lead=0.45, gap=0.45, out=print):
+          poll_every=4.0, timeout=600, lead=0.45, gap=0.45, no_batch=False, out=print):
     name, ventry, prov = pick_voice(cfg, voice)
     prov.http = http
     b = budget(cfg)
@@ -428,26 +663,36 @@ def speak(cfg, script, edit, voice=None, only=None, confirmed=False, max_cost=No
             out(f'{s["id"]}: 原文和参数未变，复用缓存')
             continue
         jobs.append({'section': s['id'], 'sent': sent, 'key': key, 'cache': cached})
+    key_of = lambda text: request_key(prov.name, model, ventry['voice_id'], opts, text)
+    jobs = [chunk_job(g, tts, key_of) for g in batch_groups(jobs, batch_min_chars(cfg, prov, no_batch))]
+    for j in [j for j in jobs if j.get('members') and j['cache'].exists()]:   # paid earlier, only the cut is missing
+        try:
+            place_members(j, tts)
+        except SplitError as e:
+            raise Refused(f'{j["section"]} 已生成过但切不开：{e}。整段音频在 {j["cache"]}；'
+                          f'用 --no-batch --section {",".join(m["section"] for m in j["members"])} 逐段重新生成（会再付费）')
+        jobs.remove(j)
+        out(f'{j["section"]}: 用已生成的合并音频切段，不再付费')
     if jobs:
         q = quote_jobs(prov, model, ventry, opts, jobs, b)
         q['limit'] = limit
         out(quote_text(q))
-        if q['total'] is None:
-            raise Refused('费用未知，不能自动执行：给用户看服务商的价格表，用户同意后用 --max-cost 指定上限再运行')
-        if q['total'] > limit:
-            raise Refused(f'预计 {q["total"]} 超过上限 {limit}：先问用户，同意后加 --max-cost {q["total"]} 再运行')
-        if not confirmed:
-            raise Refused('未运行：付费生成需要 --confirmed')
+        gate(q, limit, confirmed)
         lane = q['chosen'].get('lane') if q['chosen'] else None
         failed = run_jobs(prov, model, ventry, opts, jobs, lane, edit, log, sleep, poll_every, timeout, out)
-        if failed:
+        lines = [f'{j["section"]} 已生成（已付费）但切不开：{j["error"]}。整段音频在 {j["cache"]}；用 --no-batch --section '
+                 f'{",".join(m["section"] for m in j["members"])} 逐段重新生成（会再付费），或人工切分'
+                 for j in failed if j.get('paid')]
+        refunded = [j for j in failed if not j.get('paid')]
+        if refunded:
             alts = [c for c in q['channels'] if c is not q['chosen']]
-            lines = [f'{j["section"]} 失败：{j["error"]}' for j in failed]
+            lines += [f'{j["section"]} 失败：{j["error"]}' for j in refunded]
             lines.append('失败的任务服务商会自动退款。没有自动换渠道；可选：')
             lines += [f'  {c.get("vendor")}（lane {c.get("lane")}）{c.get("price")} {q["currency"]}，成功率 '
                       f'{"—" if c.get("success_rate") is None else format(c["success_rate"], ".0%")}' for c in alts[:3]]
             if not alts:
                 lines.append('  这个服务商没有其他渠道：稍后再试，或换另一个服务商')
+        if lines:
             raise Refused('\n'.join(lines))
     missing = [s['id'] for s in sections if not (tts / f'{s["id"]}.wav').exists()]
     if missing:
@@ -461,7 +706,8 @@ def speak(cfg, script, edit, voice=None, only=None, confirmed=False, max_cost=No
 
 def quote_jobs(prov, model, ventry, opts, jobs, b):
     if prov.has_price_api:
-        per_job = [prov.quote(model, {'input': j['sent'], 'voice': ventry['voice_id']}) for j in jobs]
+        per_job = [prov.quote(model, {'input': j['sent'], 'voice': j.get('voice_id') or ventry['voice_id'],
+                                      **speech_tier(opts)}) for j in jobs]
         base = per_job[0]
         totals = {}
         for pj in per_job:
@@ -473,7 +719,7 @@ def quote_jobs(prov, model, ventry, opts, jobs, b):
     else:
         pj = prov.quote(model, opts, ''.join(j['sent'] for j in jobs))
         channels, note = pj['channels'], pj['note']
-    best, ordered, notes = choose_channel(channels, b['min_success_rate'])
+    best, ordered, notes = choose_channel(channels, b['min_success_rate'], b['avoid_vendors'])
     activation = (ventry.get('activation_pending') and '这个音色还没激活：首次合成会另收激活费') or None
     return {'provider': prov.name, 'note': note, 'count': len(jobs), 'channels': ordered or channels, 'chosen': best,
             'total': None if best is None else best['price'], 'currency': prov.currency,
@@ -483,20 +729,28 @@ def quote_jobs(prov, model, ventry, opts, jobs, b):
 def run_jobs(prov, model, ventry, opts, jobs, lane, edit, log, sleep, poll_every, timeout, out):
     """Submit (or resume) each job, poll to the end, download, convert. Returns the failed jobs."""
     by_key = {e['key']: e for e in log}
-    for j in jobs:
+    failed = []
+    for j in list(jobs):
         e = by_key.get(j['key'])
         if e and e.get('state') == 'submitted':
             j['task'] = e['task_id']
             out(f'{j["section"]}: 上次已提交（{e["task_id"]}），继续查询，不重复付费')
             continue
-        j['task'] = prov.submit_speech(model, ventry['voice_id'], j['sent'], opts, lane)
+        try:
+            j['task'] = prov.submit_speech(model, j.get('voice_id') or ventry['voice_id'], j['sent'], opts, lane)
+        except RuntimeError as err:   # refused at submission (unknown voice, no balance...): nothing was charged
+            j['error'] = str(err)
+            failed.append(j)
+            jobs = [x for x in jobs if x is not j]
+            out(f'{j["section"]}: 提交被拒（未扣费）：{err}')
+            continue
         entry = {'key': j['key'], 'kind': 'voice', 'section': j['section'], 'provider': prov.name, 'model': model,
                  'lane': lane, 'task_id': j['task'], 'state': 'submitted', 'at': time.strftime('%Y-%m-%d %H:%M:%S')}
         log.append(entry)
         by_key[j['key']] = entry
         write_log(edit, log)
         out(f'{j["section"]}: 已提交 {j["task"]}')
-    failed, pending, waited = [], list(jobs), 0.0
+    pending, waited = list(jobs), 0.0
     while pending:
         for j in list(pending):
             st = prov.poll(j['task'])
@@ -510,13 +764,22 @@ def run_jobs(prov, model, ventry, opts, jobs, lane, edit, log, sleep, poll_every
                 j['error'] = st.get('error') or '未知错误'
                 failed.append(j)
             else:
-                raw = Path(edit) / 'tts' / f'{j["section"]}.{j["key"]}.download'
-                raw.write_bytes(_http(prov.http).get(st['url'], timeout=300).content)
+                tts = Path(edit) / 'tts'
+                raw = tts / f'{j["key"]}.download'
+                raw.write_bytes(fetch(prov.http, st.get('url') or st['urls'][0], sleep))
                 to_wav(raw, j['cache'])
                 raw.unlink()
-                shutil.copyfile(j['cache'], Path(edit) / 'tts' / f'{j["section"]}.wav')
                 e['state'], e['file'] = 'success', j['cache'].name
                 out(f'{j["section"]}: 完成，花费 {st.get("cost")}')
+                if j.get('members'):
+                    e['members'] = [m['section'] for m in j['members']]
+                    try:
+                        place_members(j, tts)
+                    except SplitError as err:
+                        j['error'], j['paid'] = str(err), True
+                        failed.append(j)
+                else:
+                    shutil.copyfile(j['cache'], tts / f'{j["section"]}.wav')
             write_log(edit, log)
         if pending:
             if waited >= timeout:
@@ -794,7 +1057,7 @@ def generate_music(cfg, edit, prompt, style=None, negative=None, name='bgm', con
         params['negative_tags'] = negative
     key = request_key(prov.name, model, name, params, prompt)
     log = read_log(edit)
-    prev = next((e for e in log if e.get('key') == key), None)
+    prev = next((e for e in reversed(log) if e.get('key') == key), None)   # newest attempt (a retry follows a failure)
     mdir = Path(edit) / 'music'
     if prev and prev.get('state') == 'success' and all((mdir / f).exists() for f in prev.get('files', [])):
         out(f'同样的需求已经生成过：{", ".join(prev["files"])}（复用，不再付费）')
@@ -804,7 +1067,7 @@ def generate_music(cfg, edit, prompt, style=None, negative=None, name='bgm', con
         out(f'上次已提交（{task}），继续查询，不重复付费')
     else:
         q = prov.quote(model, params)
-        best, ordered, notes = choose_channel(q['channels'], b['min_success_rate'])
+        best, ordered, notes = choose_channel(q['channels'], b['min_success_rate'], b['avoid_vendors'])
         qq = {'provider': prov.name, 'note': q['note'], 'count': 1, 'channels': ordered or q['channels'], 'chosen': best,
               'total': None if best is None else best['price'], 'currency': prov.currency, 'notes': notes, 'limit': limit}
         out(quote_text(qq))
@@ -843,7 +1106,7 @@ def generate_music(cfg, edit, prompt, style=None, negative=None, name='bgm', con
     files = []
     for k, url in enumerate(st.get('urls') or [st['url']]):
         f = f'{name}_{"ABCDEFGH"[k]}.mp3'
-        (mdir / f).write_bytes(_http(prov.http).get(url, timeout=300).content)
+        (mdir / f).write_bytes(fetch(prov.http, url, sleep))
         files.append(f)
     prev.update(state='success', files=files, license=m.get('license', '未声明：交付前向用户确认能否商用'))
     write_log(edit, log)
@@ -971,9 +1234,69 @@ def save_config_voice(name, entry, path=CONFIG_PATH):
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
-def register(cfg, name, provider, voice_id=None, owner=None, consent=None, yes=False, http=None, path=CONFIG_PATH,
-             out=print):
+AUDITION_TEXT = '大家好，欢迎收看今天的视频。我们先说结论，再一步步拆开讲。'
+
+
+def load_presets(path=PRESETS_PATH):
+    p = Path(path)
+    return json.loads(p.read_text(encoding='utf-8'))['voices'] if p.exists() else []
+
+
+def presets(gender=None, lang=None, path=PRESETS_PATH):
+    """Built-in platform voices (speech-2.8) that were checked live; the platform's web 音色库 has more."""
+    return [v for v in load_presets(path) if (not gender or v['gender'] == gender) and (not lang or v['lang'] == lang)]
+
+
+def audition(cfg, provider, ids, out_dir, text=None, confirmed=False, max_cost=None, http=None, sleep=time.sleep,
+             poll_every=4.0, timeout=600, out=print):
+    """One sample line per voice, for the user to listen to before choosing; same quote and limit rules."""
     prov = provider_of(cfg, provider, http)
+    b = budget(cfg)
+    limit = b['confirm_over'] if max_cost is None else float(max_cost)
+    model, opts, text = 'speech-2.8', (cfg.get('voice') or {}).get('defaults') or {}, text or AUDITION_TEXT
+    tts = Path(out_dir) / 'tts'
+    tts.mkdir(parents=True, exist_ok=True)
+    jobs = []
+    for vid in ids:
+        key = request_key(prov.name, model, vid, opts, text)
+        cached = tts / f'{vid}.{key}.wav'
+        if cached.exists():
+            shutil.copyfile(cached, tts / f'{vid}.wav')
+            continue
+        jobs.append({'section': vid, 'voice_id': vid, 'sent': text, 'key': key, 'cache': cached})
+    failed = []
+    if jobs:
+        ventry = {'voice_id': jobs[0]['voice_id']}
+        q = quote_jobs(prov, model, ventry, opts, jobs, b)
+        q['limit'] = limit
+        out(quote_text(q))
+        gate(q, limit, confirmed)
+        lane = q['chosen'].get('lane') if q['chosen'] else None
+        failed = run_jobs(prov, model, ventry, opts, jobs, lane, out_dir, read_log(out_dir), sleep, poll_every, timeout,
+                          out)
+    names = {v['id']: v['name'] for v in load_presets()}
+    for vid in ids:
+        f = tts / f'{vid}.wav'
+        if f.exists():
+            out(f'试听 {vid}（{names.get(vid, "账号音色")}）：{f}')
+    for j in failed:
+        out(f'{j["section"]} 没有生成：{j["error"]}（失败不扣费；可能不是这个模型能用的音色 ID）')
+    return [vid for vid in ids if (tts / f'{vid}.wav').exists()]
+
+
+def register(cfg, name, provider, voice_id=None, owner=None, consent=None, yes=False, http=None, path=CONFIG_PATH,
+             preset=None, out=print):
+    prov = provider_of(cfg, provider, http)
+    if preset:
+        entry = {'provider': provider, 'model': 'speech-2.8', 'voice_id': preset, 'owner': '平台自带音色',
+                 'consent': '平台预设音色，无需授权', 'preset': True}
+        if preset not in {v['id'] for v in load_presets()}:
+            out('注意：这个 ID 不在序幕核实过的平台音色表里；先 voice audition 试听，确认能用再登记')
+        if not yes:
+            raise Refused(f'将登记：{name} → {json.dumps(entry, ensure_ascii=False)}\n请用户确认后加 --yes 再运行')
+        save_config_voice(name, entry, path)
+        out(f'已登记 {name} → 平台音色 {preset}（写入 {Path(path).name}）')
+        return entry
     found = prov.list_voices()
     match = [v for v in found if (voice_id and v['id'] == voice_id) or (not voice_id and v['name'] == name)]
     if not match:
@@ -992,11 +1315,97 @@ def register(cfg, name, provider, voice_id=None, owner=None, consent=None, yes=F
     return entry
 
 
-def doctor(cfg, http=None, environ=os.environ, out=print):
+KEY_HELP = '''还没有设置造物社密钥（环境变量 {env}）。请用户自己操作，密钥不要发到聊天里：
+  1. 登录造物社，在「管理密钥」页新建一把密钥（只显示一次，先复制下来）；
+  2. 在自己的终端里运行（把 sk-你的密钥 换成刚复制的）：
+       Windows：setx {env} "sk-你的密钥"
+       macOS：  echo 'export {env}="sk-你的密钥"' >> ~/.zshrc
+  3. 关掉并重新打开终端 / Claude，让新变量生效；然后运行 audio_cloud.py doctor 检查。'''
+
+
+def check_models(cfg, image, pname, prov, out):
+    """Free: what each default this provider serves would cost on the channel the balanced rule picks."""
+    b = budget(cfg)
+    rows = []
+    voices = [v for v in ((cfg.get('voice') or {}).get('voices') or {}).values() if v.get('provider') == pname]
+    sample = AUDITION_TEXT * 4   # ~120 characters: inside the per-call minimum, a typical joined call costs about this
+    for v in voices[:1] or [{'model': 'speech-2.8', 'voice_id': 'male-qn-qingse'}]:
+        rows.append(('配音', v.get('model', 'speech-2.8'), {'input': sample, 'voice': v['voice_id'],
+                                                           **speech_tier((cfg.get('voice') or {}).get('defaults') or {})}))
+    if (cfg.get('music') or {}).get('provider') == pname:
+        rows.append(('配乐', cfg['music'].get('model', 'music'), {'mode': 'instrumental'}))
+    if (image or {}).get('provider') == pname:
+        rows.append(('生图', image.get('model', IMAGE_DEFAULTS['model']),
+                     {'prompt': 'test', 'aspect_ratio': '16:9', **IMAGE_DEFAULTS['defaults'], **(image.get('defaults') or {})}))
+    for label, model, params in rows:
+        try:
+            best, _, notes = choose_channel(prov.quote(model, params)['channels'], b['min_success_rate'], b['avoid_vendors'])
+            rate = '—' if best.get('success_rate') is None else f'{best["success_rate"]:.0%}'
+            out(f'  {label} {model}：{best["vendor"]} {round(best["price"], 4)} {prov.currency}/次，成功率 {rate}'
+                + ''.join(f'；{n}' for n in notes))
+        except Exception as e:
+            out(f'  ✗ {label} {model} 估价失败：{e}')
+
+
+def setup(path=CONFIG_PATH, yes=False, environ=os.environ, out=print):
+    """Write the 造物社 provider and the image / music / voice defaults into backends.local.json, keeping everything
+    already there. The key is never written: only the name of the environment variable that holds it."""
+    p = Path(path)
+    data = json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
+    audio = data.setdefault('audio', {})
+    changes = []
+    if 'vvai' not in (audio.get('providers') or {}):
+        audio.setdefault('providers', {})['vvai'] = dict(VVAI)
+        changes.append(f'服务商 vvai：造物社 {VVAI["base_url"]}，密钥读环境变量 {VVAI["key_env"]}')
+    if 'budget' not in audio:
+        audio['budget'] = {'confirm_over': 1.0, 'min_success_rate': 0.9, 'avoid_vendors': []}
+        changes.append('预算：单次预计不超过 1.0 直接执行，超过先问；只选近 24 小时成功率 ≥ 90% 的渠道')
+    if 'voice' not in audio:
+        audio['voice'] = {'defaults': {'tier': 'hd', 'speed': 1, 'emotion': 'auto'}, 'voices': {}}
+        changes.append('配音：海螺 speech-2.8（HD），音色稍后从声纹库或平台音色里选')
+    if 'music' not in audio:
+        audio['music'] = {'provider': 'vvai', 'model': 'music',
+                          'defaults': {'mode': 'instrumental', 'negative_tags': 'vocals, singing, rap'},
+                          'license': '造物社 Suno 生成：能否商用以平台条款为准，交付前向用户确认', 'mix': {'duck_db': -11, 'target': -14}}
+        changes.append('配乐：造物社 Suno，纯音乐')
+    if 'image' not in data:
+        data['image'] = {'provider': 'vvai', **json.loads(json.dumps(IMAGE_DEFAULTS))}
+        changes.append(f'生图：{IMAGE_DEFAULTS["model"]}，4K、高质量（high）')
+    if not changes:
+        out('backends.local.json 里已经有造物社和各项默认设置，没有改动。')
+    else:
+        out('将写入 backends.local.json（已有的设置不动）：\n' + '\n'.join(f'  - {c}' for c in changes))
+        if not yes:
+            raise Refused('请用户确认后加 --yes 再运行')
+        p.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        out('已写入。')
+    if not environ.get(VVAI['key_env']):
+        out(KEY_HELP.format(env=VVAI['key_env']))
+    return data
+
+
+def smoke(cfg, image, out_dir, confirmed=False, max_cost=None, http=None, sleep=time.sleep, out=print):
+    """One paid sample line and one image, to prove the whole chain before a real project."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
+    import image_cloud
+    voices = (cfg.get('voice') or {}).get('voices') or {}
+    v = voices.get((cfg.get('voice') or {}).get('default')) or next(iter(voices.values()), None)
+    provider = v['provider'] if v else (image or {}).get('provider', 'vvai')
+    heard = audition(cfg, provider, [v['voice_id'] if v else 'male-qn-qingse'], out_dir, confirmed=confirmed,
+                     max_cost=max_cost, http=http, sleep=sleep, out=out)
+    rec = image_cloud.generate(cfg, image, out_dir, 'smoke', '一张简洁的桌面俯拍照片，木桌上放着笔记本电脑和一杯咖啡，自然光',
+                               confirmed=confirmed, max_cost=max_cost, http=http, sleep=sleep, out=out)
+    out(f'试跑完成：配音 {"成功" if heard else "失败"}，图片 {", ".join(rec.get("files") or [])}')
+    return heard, rec
+
+
+def doctor(cfg, http=None, environ=os.environ, out=print, image=None):
     ok = True
     if not cfg:
-        out('没有 audio 配置：复制 backends.local.example.json 的 audio 段到 backends.local.json 并填写。'
+        out('没有 audio 配置：运行 audio_cloud.py setup 写入造物社的默认设置（或复制 backends.local.example.json 自己填）。'
             '没有配音接口时，可以自己录音（推荐）或不要旁白。')
+        if not environ.get(VVAI['key_env']):
+            out(KEY_HELP.format(env=VVAI['key_env']))
         return False
     for tool in ('ffmpeg', 'ffprobe'):
         if not shutil.which(tool):
@@ -1011,14 +1420,25 @@ def doctor(cfg, http=None, environ=os.environ, out=print):
             continue
         if not prov.key_ready(environ):
             out(f'✗ {pname}：环境变量 {prov.conf.get("key_env")} 没有设置')
+            if prov.conf.get('key_env') == VVAI['key_env']:
+                out(KEY_HELP.format(env=VVAI['key_env']))
             ok = False
             continue
         try:
             n = len(prov.list_voices())
-            out(f'✓ {pname}（{prov.kind}）：连通，账号下 {n} 个音色')
+            out(f'✓ {pname}（{prov.kind}）：连通，账号声纹库 {n} 个音色'
+                + ('（空：可以用 voice presets 里的平台音色）' if n == 0 and prov.has_price_api else ''))
         except Exception as e:
             out(f'✗ {pname}：查询音色失败 {e}')
             ok = False
+            continue
+        if prov.has_price_api:
+            try:
+                bal = prov.balance()
+                out(f'  可用余额：{bal["available"]} {bal["unit"]}（{bal["usd"]}）')
+            except Exception as e:
+                out(f'  · 查余额失败：{e}')
+            check_models(cfg, image, pname, prov, out)
     voices = (cfg.get('voice') or {}).get('voices') or {}
     for name, v in voices.items():
         flag = '（未激活：首次合成会收激活费）' if v.get('activation_pending') else ''
@@ -1060,14 +1480,24 @@ def clone(cfg, sample, name, provider, confirmed=False, max_cost=None, audio_url
 def main(argv=None, cfg=None, http=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
-    sub.add_parser('doctor', help='check config, keys (presence only) and connectivity; free')
+    sub.add_parser('doctor', help='check config, keys (presence only), balance, channel prices; free')
+    p = sub.add_parser('setup', help='write the 造物社 defaults into backends.local.json; --smoke runs one paid check')
+    p.add_argument('--yes', action='store_true'); p.add_argument('--smoke', action='store_true')
+    p.add_argument('--out', default='xumu-smoke'); p.add_argument('--confirmed', action='store_true')
+    p.add_argument('--max-cost', type=float)
     v = sub.add_parser('voice').add_subparsers(dest='vcmd', required=True)
     p = v.add_parser('list'); p.add_argument('--provider')
+    p = v.add_parser('presets'); p.add_argument('--gender', choices=['男', '女', '童']); p.add_argument('--lang')
+    p = v.add_parser('audition'); p.add_argument('--provider', required=True); p.add_argument('--ids', required=True)
+    p.add_argument('--out', required=True); p.add_argument('--text'); p.add_argument('--confirmed', action='store_true')
+    p.add_argument('--max-cost', type=float)
     p = v.add_parser('register'); p.add_argument('name'); p.add_argument('--provider', required=True)
-    p.add_argument('--voice-id'); p.add_argument('--owner'); p.add_argument('--consent'); p.add_argument('--yes', action='store_true')
+    p.add_argument('--voice-id'); p.add_argument('--preset', help='a built-in platform voice id (voice presets)')
+    p.add_argument('--owner'); p.add_argument('--consent'); p.add_argument('--yes', action='store_true')
     for nm in ('estimate', 'speak'):
         p = v.add_parser(nm); p.add_argument('script'); p.add_argument('--voice'); p.add_argument('--edit')
         p.add_argument('--section', help='comma-separated section ids (default: all)')
+        p.add_argument('--no-batch', action='store_true', help='one call per section (no joining)')
         if nm == 'speak':
             p.add_argument('--confirmed', action='store_true'); p.add_argument('--max-cost', type=float)
             p.add_argument('--lead', type=float, default=0.45); p.add_argument('--gap', type=float, default=0.45)
@@ -1093,7 +1523,13 @@ def main(argv=None, cfg=None, http=None):
     cfg = load_config() if cfg is None else cfg
     try:
         if a.cmd == 'doctor':
-            return 0 if doctor(cfg, http) else 1
+            return 0 if doctor(cfg, http, image=load_config(section='image')) else 1
+        if a.cmd == 'setup':
+            if a.smoke:
+                smoke(cfg, load_config(section='image'), a.out, a.confirmed, a.max_cost, http)
+            else:
+                setup(yes=a.yes)
+            return 0
         if a.cmd == 'music':
             if a.mcmd == 'generate':
                 generate_music(cfg, a.edit, a.prompt, a.style, a.negative, a.name, a.confirmed, a.max_cost, http,
@@ -1113,17 +1549,30 @@ def main(argv=None, cfg=None, http=None):
                 for x in provider_of(cfg, pn, http).list_voices():
                     print(f'{pn}\t{x["name"]}\t{x["id"]}\t{x["status"]}\t{"永久" if x.get("permanent") else ""}')
             return 0
+        if a.vcmd == 'presets':
+            rows = presets(a.gender, a.lang)
+            for x in rows:
+                print(f'{x["id"]}\t{x["name"]}\t{x["gender"]}\t{x["lang"]}\t{x.get("note", "")}')
+            print(f'共 {len(rows)} 个（序幕核实过的常用平台音色；造物社网页「音色库」里还有更多，ID 同样可用）')
+            return 0
+        if a.vcmd == 'audition':
+            audition(cfg, a.provider, a.ids.split(','), a.out, a.text, a.confirmed, a.max_cost, http)
+            return 0
         if a.vcmd == 'register':
-            register(cfg, a.name, a.provider, a.voice_id, a.owner, a.consent, a.yes, http)
+            register(cfg, a.name, a.provider, a.voice_id, a.owner, a.consent, a.yes, http, preset=a.preset)
             return 0
         if a.vcmd == 'estimate':
             name, ventry, prov = pick_voice(cfg, a.voice)
             prov.http = http
+            model = ventry.get('model', 'speech-2.8')
+            opts = {**((cfg.get('voice') or {}).get('defaults') or {}), **(ventry.get('options') or {})}
             secs = [s for s in parse_script(a.script) if not a.section or s['id'] in a.section.split(',')]
             table = pronounce_table(cfg, a.edit)
             jobs = [{'section': s['id'], 'sent': apply_pronounce(s['text'], table)} for s in secs]
-            q = quote_jobs(prov, ventry.get('model', 'speech-2.8'), ventry, (cfg.get('voice') or {}).get('defaults') or {},
-                           jobs, budget(cfg))
+            key_of = lambda text: request_key(prov.name, model, ventry['voice_id'], opts, text)
+            jobs = [chunk_job(g, Path(a.edit or '.') / 'tts', key_of)
+                    for g in batch_groups(jobs, batch_min_chars(cfg, prov, a.no_batch))]
+            q = quote_jobs(prov, model, ventry, opts, jobs, budget(cfg))
             q['limit'] = budget(cfg)['confirm_over']
             print(json.dumps(q, ensure_ascii=False, indent=1, default=str) if a.json else quote_text(q), end='')
             return 0
@@ -1131,7 +1580,7 @@ def main(argv=None, cfg=None, http=None):
             if not a.edit:
                 raise Refused('speak 需要 --edit')
             speak(cfg, a.script, a.edit, a.voice, a.section.split(',') if a.section else None, a.confirmed, a.max_cost,
-                  http, lead=a.lead, gap=a.gap)
+                  http, lead=a.lead, gap=a.gap, no_batch=a.no_batch)
             return 0
         if a.vcmd == 'align':
             align(a.edit)
