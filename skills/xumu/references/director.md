@@ -182,6 +182,7 @@ python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note
 | 声音后端 | 品牌层 `voice` 与第 8 格作为 `audio_cloud.py` 的默认音色与音乐需求 |
 | 自由度 → [风格规范与合规检查](style-spec.md) | 第 9 格 `freedom` 与第 6 格 `style_choice` 由 `style_tools.py check --edit` 读取：L0 只用有模板的风格与现成组件；L1 可改色板、字体、动作档位、开场变体；L2 不超过两成镜头做定制 MG；L3 规范只做参考。栏目 `avoid` 与品牌 `forbidden` 作为禁用项一起检查。锁住的始终是时序、可读性、确定性渲染与风格标志动作 |
 | [参考片门](qa.md#参考片门) | 全托模式下这是唯一一次整片确认 |
+| [本地看板](board.md) `board.py serve` | 读 `channel/`、`director.json`、`footage/scan.html`、风格画廊、`visual-plan.json`、`verify/` 渲染五个页；只做点风格、确认格、过确认点三种写操作，全部转调本文件的命令 |
 
 ## 7. 边界
 
