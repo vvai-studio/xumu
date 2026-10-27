@@ -6,6 +6,20 @@
 
 ---
 
+## v0.17.0 — 2026-10-27 · 数字人：一张照片开口说话
+
+PR [#22](https://github.com/vvai-studio/xumu/pull/22)
+
+**新增**
+- **数字人** `scripts/avatar_cloud.py`（check / plan / estimate / generate / finish / lipsync），走造物社视频模型，不需要别的账号。默认可灵 4.0（`kling-v4`），备选 Wan 3.0（`wan-3-0`）：台词写进提示词由模型说，配音截一段作音色参考；要嘴型严格跟配音文件走时用 `kling-avatar`。实测（本人照片 + VV 音色，7 秒一句）：两者台词都一字不差、人像不走样，可灵 2.28⚡、Wan 2.80⚡；1 分钟 720p 约 20⚡ / 24⚡。
+- **只在需要时用**：用户要求，或创作决策书第 7 格 `avatar`（use / source / reason）写明理由建议、用户确认第 7 格之后，`generate` 才会生成；没有决策书时要 `--user-asked "用户原话"`。`director.py` 加 `avatar_allowed` 与校验。
+- 生成前要用户对这一版配音的原话确认（`--voice-ok`，配音改过就失效）；超过 3 段先只跑一段样段；按文案段落分段、超过 30 秒在句号处断开；报价、钉渠道、免确认额度、断点续跑、失败不换渠道，与配音和生图同一套规则。
+- `finish`：拼接、裁掉说完后的静音、质检（长度与语速、画面卡住、有声无嘴动、接缝图、总览图 → `avatar/anomalies.json`，优先在包装里遮盖再重跑），模型自己说的版本再按文案逐字对齐（`audio_cloud.align(tts='avatar/voice')`），字幕和 cue 用数字人实际说的时间。
+- `references/avatar.md` 新增；SKILL.md、backends.md、inputs.md、director.md 与看板第 7 格标签同步。
+
+**改进**
+- 造物社适配器支持视频任务（`submit_video`、结果里的 `videos`），`likeness_consent_required` 有中文提示（kling-avatar 的真人照片要先在造物社确认肖像授权，不扣费）。
+
 ## v0.16.0 — 2026-10-27 · 口播呈现风格与手法卡随包共享
 
 PR [#21](https://github.com/vvai-studio/xumu/pull/21)

@@ -37,7 +37,7 @@ GRIDS = {
     '4': ('编剧页', '故事线', ('storyline',), ()),
     '5': ('编剧页', '删留', ('target_duration',), ('must_keep', 'cut_candidates', 'opener', 'closer')),
     '6': ('导演页', '风格方向', ('style_choice',), ('style_options',)),
-    '7': ('导演页', '画面与节奏', ('visual_ratio',), ('strong_motion_slots', 'evidence_segments', 'rhythm')),
+    '7': ('导演页', '画面与节奏', ('visual_ratio',), ('strong_motion_slots', 'evidence_segments', 'rhythm', 'avatar')),
     '8': ('导演页', '声音', ('narration',), ('music_direction', 'sfx_level', 'live_sound')),
     '9': ('导演页', '预算与自由度', ('freedom', 'mode'), ('paid_items', 'render_estimate_min')),
 }
@@ -114,6 +114,11 @@ SERIES_TO_GRID = {
     'freedom': '9.freedom',
 }
 SCOPES = ('one-off', 'series', 'new-series', 'brand')
+
+# 第 7 格的数字人：默认不用。用户自己要（user_asked），或总控建议（suggested，必须写理由）且用户确认了第 7 格，
+# avatar_cloud.py 才会生成。
+AVATAR_OFF = {'use': False, 'source': '', 'reason': '', 'model': ''}
+AVATAR_SOURCES = ('user_asked', 'suggested')
 
 # 决策书之后的确认点：名字 → (显示名, 所在流程)。哪些必须过由托管模式决定。
 GATES = {
@@ -752,7 +757,7 @@ def blank_grids(brand, series_item, mode):
     style = (series_item or {}).get('style', {})
     g['6'].update({'style_options': [], 'style_choice': style.get('main', '')})
     g['7'].update({'visual_ratio': (series_item or {}).get('visual_ratio'), 'strong_motion_slots': [],
-                   'evidence_segments': [], 'rhythm': ''})
+                   'evidence_segments': [], 'rhythm': '', 'avatar': dict(AVATAR_OFF)})
     voice = brand.get('voice', {})
     sound = (series_item or {}).get('sound', {})
     g['8'].update({'narration': spine.get('narration') or voice.get('kind', ''), 'music_direction': sound.get('music', ''),
@@ -760,6 +765,19 @@ def blank_grids(brand, series_item, mode):
     g['9'].update({'paid_items': [], 'render_estimate_min': None,
                    'freedom': (series_item or {}).get('freedom', 'L1'), 'mode': mode})
     return g
+
+
+def avatar_allowed(doc):
+    """(ok, why) for generating a digital human in this project: grid 7 says use it and the user has confirmed grid 7."""
+    g7 = (doc.get('grids') or {}).get('7') or {}
+    av = g7.get('avatar') or {}
+    if not av.get('use'):
+        return False, '创作决策书第 7 格没有选用数字人：用户要数字人，或总控认为适合时，先在第 7 格写 avatar（use、source、reason）给用户确认'
+    if av.get('source') not in AVATAR_SOURCES or not filled(av.get('reason')):
+        return False, '第 7 格的 avatar 要写清 source（user_asked / suggested）和 reason'
+    if g7.get('status') not in ('confirmed', 'edited'):
+        return False, f'第 7 格（含数字人建议：{av.get("reason")}）还没经用户确认：确认后再生成'
+    return True, f'{"用户要求" if av["source"] == "user_asked" else "决策书建议、用户已确认"}：{av["reason"]}'
 
 
 def edit_paths(edit):
@@ -949,6 +967,12 @@ def validate(doc, ready=False):
         errors.append(f'第 9 格 freedom 必须是 {FREEDOM}')
     if g9.get('mode') != doc.get('mode'):
         errors.append('第 9 格 mode 与顶层 mode 不一致')
+    av = (grids.get('7') or {}).get('avatar') or {}
+    if av.get('use'):
+        if av.get('source') not in AVATAR_SOURCES:
+            errors.append(f'第 7 格 avatar.source 必须是 {AVATAR_SOURCES}（用户要的，还是总控建议的）')
+        if not filled(av.get('reason')):
+            errors.append('第 7 格用数字人要写 avatar.reason：为什么这条片子适合数字人出镜')
     if ready:
         for seg in (grids.get('4') or {}).get('storyline') or []:
             if not filled(seg.get('id')) or not filled(seg.get('goal')):

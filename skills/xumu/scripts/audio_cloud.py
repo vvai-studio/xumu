@@ -159,6 +159,7 @@ HINTS = {
     'content_policy_violation': '内容被安全策略拦截：改写提示词或换参考图',
     'model_not_found': '模型 ID 不存在或已下线：用 GET /v1/skills/models 查当前 ID',
     'pinned_channel_unavailable': '钉住的渠道暂时不可用：稍后重试，或重新报价换渠道',
+    'likeness_consent_required': '这张真人照片在造物社还没确认肖像授权（kling-avatar 会检查）：需要照片本人在造物社确认授权后再提交；失败不扣费',
     'voice_not_found': '音色不存在、没就绪或不属于这个账号：voice list 查账号音色，或改用 voice presets 里的平台音色',
 }
 
@@ -282,14 +283,17 @@ class GatewayMedia(Adapter):
             raise RuntimeError(f'上传 {Path(path).name} 没有拿到地址（平台存储失败），重试一次')
         return d['url']
 
-    def submit_image(self, model, params, lane=None, request_id=None):
-        req = {'model_id': model, 'modality': 'image', 'params': params}
+    def submit_image(self, model, params, lane=None, request_id=None, modality='image'):
+        req = {'model_id': model, 'modality': modality, 'params': params}
         if lane:
             req['lane_id'] = lane
         if request_id:
             req['client_request_id'] = request_id
         d = body(self.post('/api/v1/model-runtime/invoke', json=req), 'submit')
         return str(d.get('task_id') or (d.get('result') or {}).get('task_id'))
+
+    def submit_video(self, model, params, lane=None, request_id=None):
+        return self.submit_image(model, params, lane, request_id, modality='video')
 
     def list_voices(self, model='speech-2.8'):
         data = body(self.get('/v1/audio/voices', params={'model': model, 'limit': 100}), 'voice list')
@@ -333,12 +337,12 @@ class GatewayMedia(Adapter):
         if isinstance(err, dict):
             err = err.get('message') or err.get('code')
         res = d.get('result') or {}
-        items = (res.get('audios') or []) + (res.get('images') or []) or \
+        items = (res.get('audios') or []) + (res.get('images') or []) + (res.get('videos') or []) or \
             [a for a in (d.get('data') or []) if isinstance(a, dict)]
         # original_url is the lossless file when the platform kept one; url may be a compressed copy
         urls = [a.get('original_url') or a.get('url') for a in items if a.get('original_url') or a.get('url')]
         return {'final': bool(d.get('is_final')), 'ok': d.get('status') == 'completed',
-                'url': d.get('output_url') or d.get('result_url'), 'urls': urls,
+                'url': d.get('output_url') or d.get('result_url') or d.get('video_url'), 'urls': urls,
                 'cost': billing.get('actual_cost_credits'), 'error': err, 'retry_offer': d.get('retry_offer'),
                 'error_class': d.get('error_class'), 'refunded': bool(d.get('refunded'))}
 
@@ -972,10 +976,11 @@ def load_samples(path, sr=16000):
     return np.frombuffer(pcm, np.float32)
 
 
-def align(edit, whisper_model=None, out=print):
-    """manifest.json + section wavs -> cue_chars.json, sections.json, tts/align_report.md (programme seconds)."""
+def align(edit, whisper_model=None, out=print, tts='tts'):
+    """manifest.json + section wavs -> cue_chars.json, sections.json, <tts>/align_report.md (programme seconds).
+    tts names the folder holding them: tts/ for synthesised narration, avatar/voice/ when a video model spoke the lines."""
     edit = Path(edit)
-    manifest = json.loads((edit / 'tts' / 'manifest.json').read_text(encoding='utf-8'))
+    manifest = json.loads((edit / tts / 'manifest.json').read_text(encoding='utf-8'))
     if whisper_model is None:
         try:
             from faster_whisper import WhisperModel
@@ -985,7 +990,7 @@ def align(edit, whisper_model=None, out=print):
     chars, sections, report = [], [], []
     for s in manifest['sections']:
         sr = 16000
-        a = load_samples(edit / 'tts' / s['file'], sr)
+        a = load_samples(edit / tts / s['file'], sr)
         words = []
         chunks = voiced_chunks(a, sr)
         for c0, c1 in chunks:
@@ -1023,8 +1028,8 @@ def align(edit, whisper_model=None, out=print):
     text = ['# 合成旁白对齐核对', '',
             '下列位置转录听到的和原文不一致：可能是同音字或转录听错，也可能是真的读错。逐条试听确认。', ''] + \
            (report or ['（没有不一致的地方）'])
-    (edit / 'tts' / 'align_report.md').write_text('\n'.join(text) + '\n', encoding='utf-8')
-    out(f'cue_chars.json：{sum(1 for c in chars if c["c"] not in PUNCT)} 个字；待试听疑点 {len(report)} 处（tts/align_report.md）')
+    (edit / tts / 'align_report.md').write_text('\n'.join(text) + '\n', encoding='utf-8')
+    out(f'cue_chars.json：{sum(1 for c in chars if c["c"] not in PUNCT)} 个字；待试听疑点 {len(report)} 处（{tts}/align_report.md）')
     return chars, sections, report
 
 

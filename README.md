@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.16.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.17.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -92,6 +92,7 @@ flowchart LR
 - 🔌 **造物社一键接入**：说"配置 API"，序幕告诉你怎么在自己电脑上设好密钥（密钥不经过聊天），再自动写好配置、免费体检、试跑一句配音和一张图
 - 🖼 **生图**：默认 GT Image 2.5 Flare，每张 4K + 高质量；支持参考图、透明底；提示词出错不扣费、同渠道自动重试
 - 🔊 **配音与配乐**：海螺语音克隆 2.8 配音——优先用你自己的声音，没有就从平台自带音色里试听挑选；短段自动合并成一次调用，省掉每次的最低收费；Suno 生成纯音乐配乐。合成旁白按原文逐字对齐（同音字、绕口令也对得上）；音效用本地合成，不花钱也没有授权问题
+- 🧑 **数字人（按需）**：一张本人照片 + 文案，生成开口说话的口播人像（默认可灵 4.0，1 分钟约 20⚡；备选 Wan 3.0）；只在你要求、或决策书写明理由建议并经你确认时才做，先跑一段样片看手势再全量，拼好后按实际说的话重新逐字对齐字幕
 - 💰 **付费调用有规矩**：每次先报价，在成功率达标的渠道里选最便宜的（不是盲选最低价），超出你设的额度才停下来问，失败不会自动换渠道重复扣费
 - ⏱ **时间写成"哪句话 + 偏移"**：画面事件跟着口播走，插入开场或改剪辑后自动顺延，不用逐处改秒数
 - 🎞 **内容选镜头**：124 张 Shotcraft 镜头配方卡（开场、运镜、转场、数据、排版、节奏…），先比较首选与备选再定案

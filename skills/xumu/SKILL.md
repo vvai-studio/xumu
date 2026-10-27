@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.16.0"
+  version: "0.17.0"
 ---
 
 # 序幕
@@ -43,7 +43,7 @@ metadata:
 
 **按脊梁分两条链**：脊梁是旁白时走下面的剪话链；脊梁是故事线、音乐或用户给的顺序时走 [剪素材链](references/footage-cut.md)：`footage.py scan` 切镜头、打可用度分、出缩略图墙 → 总控看图写每个镜头是什么 → `select` 按决策书第 4 格的故事线选段（音乐为脊梁时先 `beats` 再按拍取整）→ `render` 拼粗剪预览试看（文件名带"预览"）→ 定下后画面事件用 `{"clip": …}` / `{"beat": …}` 锚点。两种都有时旁白为脊梁，素材只扫描打分做 B-roll。
 
-剪话链按输入模式执行。转录前用 `transcribe_cloud.py estimate` 列出各引擎的可用性、是否上传和预估费用，用户同意后再跑付费引擎（见 [后端发现](references/backends.md#各后端)）。原始逐字转录和原文单独保存，屏幕文案另记。合成旁白用 `audio_cloud.py`：报价 → 试听样 → 全片生成 → 逐字对齐（见 [输入与旁白](references/inputs.md#文案)）。口播剪辑用 `voice_edit.py`：锚点保留表 → 帧对齐 EDL → 核对停顿表与疑点 → 帧精确拼接 → 试听 → 逐字时间表（见 [制作路线与合成](references/production.md#口播剪辑链)）。卡壳不只是静音，按 [卡壳诊断](references/production.md#卡壳诊断) 分类处理。**声音先过关**：剪点与疑点的试听合集听过（自己不能听时交用户确认）之后，再做依赖它的字幕和画面。实际旁白定下后再锁帧级时长；无旁白的片子按阅读与动作时长排帧。剪辑修订时重跑剪辑链，用 `cue.py sync --revision` 刷新镜头帧位并递增 revision，再用 `plan_tools.py diff` 列出要重渲的镜头，其余复用（见 [改动影响与渲染缓存](references/timeline.md#改动影响与渲染缓存)）。
+剪话链按输入模式执行。转录前用 `transcribe_cloud.py estimate` 列出各引擎的可用性、是否上传和预估费用，用户同意后再跑付费引擎（见 [后端发现](references/backends.md#各后端)）。原始逐字转录和原文单独保存，屏幕文案另记。合成旁白用 `audio_cloud.py`：报价 → 试听样 → 全片生成 → 逐字对齐（见 [输入与旁白](references/inputs.md#文案)）。数字人只在用户要求、或决策书第 7 格写明理由建议并经用户确认时才用：配音定稿后用 `avatar_cloud.py` 生成人物视频（默认可灵 4.0，备选 Wan 3.0；先样段再全量，见 [数字人](references/avatar.md)），它就是有视频底片的人像层。口播剪辑用 `voice_edit.py`：锚点保留表 → 帧对齐 EDL → 核对停顿表与疑点 → 帧精确拼接 → 试听 → 逐字时间表（见 [制作路线与合成](references/production.md#口播剪辑链)）。卡壳不只是静音，按 [卡壳诊断](references/production.md#卡壳诊断) 分类处理。**声音先过关**：剪点与疑点的试听合集听过（自己不能听时交用户确认）之后，再做依赖它的字幕和画面。实际旁白定下后再锁帧级时长；无旁白的片子按阅读与动作时长排帧。剪辑修订时重跑剪辑链，用 `cue.py sync --revision` 刷新镜头帧位并递增 revision，再用 `plan_tools.py diff` 列出要重渲的镜头，其余复用（见 [改动影响与渲染缓存](references/timeline.md#改动影响与渲染缓存)）。
 
 ### 3. 画面方案 → 用户确认
 
@@ -144,6 +144,9 @@ python <skill>/scripts/audio_cloud.py voice register <名字> --provider <服务
 python <skill>/scripts/audio_cloud.py voice estimate <文案.md> [--voice <名字>] [--edit <edit>]   # 报价，免费
 python <skill>/scripts/audio_cloud.py voice speak <文案.md> --edit <edit> [--section S1] --confirmed [--max-cost N]
 python <skill>/scripts/audio_cloud.py voice align --edit <edit>   # 逐字时间套回原文 → cue_chars.json、sections.json
+python <skill>/scripts/avatar_cloud.py check --image <照片> | plan --edit <edit> [--model kling-v4|wan-3-0|kling-avatar] | estimate --edit <edit>   # 数字人：查图、分段、报价
+python <skill>/scripts/avatar_cloud.py generate --edit <edit> --image <照片> --motion 中 --voice-ok "用户原话" [--only N] --confirmed   # 先样段再全量
+python <skill>/scripts/avatar_cloud.py finish --edit <edit>   # 拼接、质检、逐字对齐 → avatar/final_avatar.mp4 + anomalies.json
 python <skill>/scripts/audio_cloud.py music generate --edit <edit> --prompt … [--style …] --confirmed   # 配乐，一次两首
 python <skill>/scripts/audio_cloud.py music fit <曲> --len <秒> --out <wav> | music mix --music <wav> --video <片> --out <片>
 python <skill>/scripts/image_cloud.py estimate --prompt … [--aspect 16:9]   # 生图报价，免费

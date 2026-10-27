@@ -368,8 +368,8 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:420px;border:1px solid v
 <main id="main"><p class="dim">加载中…</p></main><div id="msg" role="status" aria-live="polite" hidden></div>
 <script>
 const TABS=[['decision','创作决策书'],['channel','频道档案'],['footage','素材'],['gallery','风格画廊'],['progress','镜头与确认点']];
-const LABEL={series_action:'归属动作',series:'栏目',series_confidence:'把握',inputs:'素材',gaps:'缺口',spine:'脊梁',promise:'一句话',storyline:'故事线',target_duration:'目标时长',must_keep:'必须留',cut_candidates:'可删',opener:'开场',closer:'收尾',visual_ratio:'画面配比',strong_motion_slots:'强动效位',evidence_segments:'证据段',rhythm:'节奏',narration:'旁白',music_direction:'配乐方向',sfx_level:'音效',live_sound:'现场声',freedom:'自由度',mode:'托管模式',paid_items:'付费项',render_estimate_min:'渲染预估'};
-const SUB={kind:'类型',source:'来源',reason:'理由',narration:'旁白',on_camera:'出镜',portrait:'人像',allow_zoom:'允许放大',primary:'主色',secondary:'辅色',background:'底色',title:'标题',body:'正文',handwriting:'手写',license:'授权',name:'名称',intro:'片头',outro:'片尾',music:'配乐',sfx:'音效',live_sound:'现场声'};
+const LABEL={series_action:'归属动作',series:'栏目',series_confidence:'把握',inputs:'素材',gaps:'缺口',spine:'脊梁',promise:'一句话',storyline:'故事线',target_duration:'目标时长',must_keep:'必须留',cut_candidates:'可删',opener:'开场',closer:'收尾',visual_ratio:'画面配比',strong_motion_slots:'强动效位',evidence_segments:'证据段',rhythm:'节奏',narration:'旁白',music_direction:'配乐方向',sfx_level:'音效',live_sound:'现场声',freedom:'自由度',mode:'托管模式',paid_items:'付费项',render_estimate_min:'渲染预估',avatar:'数字人'};
+const SUB={use:'使用',model:'模型',kind:'类型',source:'来源',reason:'理由',narration:'旁白',on_camera:'出镜',portrait:'人像',allow_zoom:'允许放大',primary:'主色',secondary:'辅色',background:'底色',title:'标题',body:'正文',handwriting:'手写',license:'授权',name:'名称',intro:'片头',outro:'片尾',music:'配乐',sfx:'音效',live_sound:'现场声'};
 const ST={proposed:['建议','acc'],confirmed:['已确认','ok'],edited:['已改','warn']};
 const GS={pending:['○','未过',''],passed:['✓','通过','ok'],skipped:['–','跳过','warn']};
 const SH={planned:['计划中',''],rendered:['已渲染','warn'],verified:['已验收','ok']};
