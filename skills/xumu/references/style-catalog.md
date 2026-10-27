@@ -21,6 +21,7 @@
 | `cartoon-stage` 卡通舞台 | 明亮扁平、一景一个舞台、关节角色、无字幕 | 角色动作讲故事，机器、水、植物自己动 | 有角色的科普、社会议题 | SVG 关节角色；`gn:character-articulation` `gn:walk-cycle` `hf:lottie-character-walk` |
 | `blueprint` 蓝图工程 | 蓝底白线、网格、尺寸标注、等宽字 | 线条描出结构、尺寸线展开、局部放大 | 产品原理、结构拆解、技术方案 | `gn:line-draw` `gn:outline-then-fill` `hf:svg-stroke-trace` |
 | `math` 原理推导 | 素底、精确图形与公式 | 一次只变一处 | 数学、物理、算法 | Manim 或 SVG；`gn:vector-tip-to-tail` `gn:plane-transformation` |
+| `particle-explainer` 暗场粒子讲解 | 纯黑底、成千上万的细发光粒子与轨迹线，一条黄色主轨迹，斜体西文标题，论文截图斜放入画 | 粒子从噪声团沿轨迹流向目标形状；路径一步步拉直；数值与步数标注随步骤刷新；整片无人出镜，旁白驱动 | AI 原理、生成模型、算法、物理过程 | Three.js `Points` 或 Canvas 2D，按确定性种子逐帧算；`gn:particle-assemble` `gn:particle-force-field` `gn:ambient-particle-drift`；论文截图 **需素材** |
 
 ## B. 新闻纪实
 
@@ -110,7 +111,19 @@
 | `low-poly-voxel` 低多边形 / 体素 | 小镇、方块世界、平涂明暗 | 搭建、绕转 | 游戏、世界观、过程 | Three.js；`gn:depth-assemble` |
 | `exploded-diagram` 爆炸拆解 | 部件分离悬浮、引线标注 | 分离 → 标注 → 合拢 | 产品结构、硬件 | `gn:exploded-assembly` `gn:layer-separation` |
 
-## J. 组合方式
+## J. 口播呈现
+
+真人口播本身怎么摆、字幕和包装怎么叠。每种都以出镜人物为主体，B-roll 与动效围着人走；和 A–I 的画面风格可以叠用（例如 `koubo-layout-card` 的窗口里放 `flat-diagram`）。剪口播的手法见手法卡（`library_tools.py search 口播`）。
+
+| key | 观感 | 标志动作 | 适合内容 | 实现与素材 |
+|---|---|---|---|---|
+| `koubo-layout-card` 口播板式卡 | 竖屏；深灰网格动态底或暖橙光晕底；素材装进圆角"矩阵蒙版"窗口，人物抠像加白描边或投影压在窗口边上；主标题 + 副标题框、字幕条位置固定 | 七种板式按段落轮换：包围、上中下（圆形头像 / 大关键词）、三段、上下斜切、空间卡片、出框；窗口和关键词卡带轻微透视与发光边，层叠浮起 | 知识口播、财经、职场，有 B-roll 可放的竖屏口播 | 人物抠像（见 [人物抠像进场景](style-stack.md#5-人物抠像进场景)）+ HyperFrames 版式；`gn:perspective-tilt` `gn:card-stack-shuffle` `gn:lower-third-reveal`；B-roll **需素材**；七种板式的参数见手法卡 |
+| `tech-explainer-koubo` 科技口播：插画与样机录屏 | 真人在书房口播；穿插纸艺感扁平插画（橙、墨绿、紫底，机器人角色），录屏装进显示器或手机样机、放在米色台面；深底方法卡，左上大标题，条目带红色序号 | 基本一句话一个画面，口播与插画、录屏交替；样机里的录屏缓推；方法卡条目逐条亮起；字幕单行白字居中 | AI 工具、科技产品、效率工作流、演示类口播 | `hf:device-frame-stage` `hf:vfx-iphone-device` `hf:browser-device-stage` `gn:progressive-disclosure`；插画 **需素材**（生图后统一色板） |
+| `emotion-quote-koubo` 情感金句口播 | 近距自拍、暗暖室内光；字幕放在脸侧而不是底部，宋体或衬线中文配一行小号英文；关键词黄色；偶尔一个超大衬线词压在画面上方 | 一句拆两行：上行小字铺垫、下行大字落点；逐句出现不做弹跳；超大字只给核心词，一条片子两三次 | 情感、心理、人生感悟、金句类口播 | HyperFrames 字幕层；`hf:blur-in` `hf:per-word-rise`；思源宋体或霞鹜文楷；无需 B-roll |
+| `typo-studio-koubo` 大字棚拍口播 | 横屏，灰色无缝背景布，人物半身居中；人后和四周是超大中文字，红、藏蓝、白三色，字号对比极大；章节用黑底红字加小号 "PART" 卡；偶尔叠取景器 REC 角标 | 关键词从四周飞入或砸下铺满背景；疑问词绕着人头散开；章节黑场闪切；字在人后 | 观点、方法论、个人 IP 干货 | 人物抠像 + HyperFrames 文字层；`hf:kinetic-type-swap` `gn:kinetic-beats` `gn:stamp-impact` `hf:camcorder-hud` `gn-recipe:chapter-transition` |
+| `ip-interior-koubo` 实景高级感 IP 口播 | 实景办公室、沙发、落地窗，自然光；红色粗衬线标题带投影，关键词放大变橙红，小字白色衬线；景别在全身、中景之间切换 | 同一句话里一两个关键词放大变色，其余小字；景别切换换段落；包装按"字幕花字 → 音效 → 画中画素材"一层层加 | 个人 IP、创业、培训、高客单服务 | HyperFrames 字幕层；`hf:per-word-rise` `gn:lower-third-reveal`；画中画 **需素材** |
+
+## K. 组合方式
 
 | key | 说明 |
 |---|---|

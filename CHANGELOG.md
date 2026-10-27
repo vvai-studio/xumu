@@ -6,6 +6,20 @@
 
 ---
 
+## v0.16.0 — 2026-10-27 · 口播呈现风格与手法卡随包共享
+
+PR [#21](https://github.com/vvai-studio/xumu/pull/21)
+
+**新增**
+- **新大类 J. 口播呈现**，讲真人口播本身怎么摆、字幕和包装怎么叠：口播板式卡 `koubo-layout-card`、科技口播（插画与样机录屏）`tech-explainer-koubo`、情感金句口播 `emotion-quote-koubo`、大字棚拍口播 `typo-studio-koubo`、实景高级感 IP 口播 `ip-interior-koubo`。原来的"组合方式"顺延为 K。
+- **A. 教学解说**加一种：暗场粒子讲解 `particle-explainer`（无人出镜，粒子沿轨迹流成目标形状）。
+- 风格目录共 67 种。6 种新风格的代表帧都从参考视频里截取（`frame_kind: reference`），1–3 帧拼成 640×360 放进 `assets/gallery/`；色板按画面手取，标为 draft。
+- **手法卡随包共享**：`library/cards/` 带上已学的 35 张卡（L0001–L0029 之前只在本机，L0033–L0038 是这次从 6 条口播视频学的：七种口播板式、一句一画、粒子流讲生成过程、脸侧双行字幕、口播包装按层加、同一段话演两遍）。新卡各带一张 8 帧截帧拼图，在 `assets/learning/<ID>.jpg`。
+
+**改进**
+- `library_tools.py check`：卡片 `media` 里以 `assets/` 开头的路径按 Skill 目录检查，其余仍按本机媒体目录。
+- 学习模式与风格参考片库的文档写明随包发布什么：卡片文字、一张截帧拼图、风格代表帧；原视频、转录和其余抽帧只留本机。
+
 ## v0.15.0 — 2026-10-27 · 本地看板：决策书、画廊、确认点一页看完
 
 PR [#20](https://github.com/vvai-studio/xumu/pull/20)

@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.15.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.16.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -23,7 +23,7 @@ It is not a one-click black box but a creative workflow with confirmation points
 - **Plan before cutting** — the writer page fixes the spine, the one-line promise, the storyline and what to keep or cut; the director page fixes style, visual ratio, sound and budget. The channel profile remembers who you are and which series you run, so the second video asks nothing twice.
 - **Not everything becomes a card** — keeping the speaker on screen or adding no animation are valid choices; only segments that need motion get shots.
 - **Shots with provenance** — compare first choices and alternatives from 124 cinematic shot-recipe cards; write custom MG only when there is a real expressive gap.
-- **Style and explanation with method** — a 61-style catalog (15 with reference films and checkable signature features) and an explainer grammar map what a sentence does (define, compare, steps, data…) to concrete visuals and ready-made components.
+- **Style and explanation with method** — a 67-style catalog (15 with reference films and checkable signature features) and an explainer grammar map what a sentence does (define, compare, steps, data…) to concrete visuals and ready-made components.
 - **Verifiable at every step** — one master timeline, per-shot test renders, a plan checker, and review of real renders.
 
 > Distilled by **VVAI** from real talking-head video production, integrating and adapting [Video Use](https://github.com/browser-use/video-use) (MIT) and [Video Shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache-2.0).
@@ -86,7 +86,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - 🧭 **Production profile**: merged from the three layers, each item labelled as coming from this video, the series or the brand with its confirmation state; short pieces and chaptered long-form planned differently
 - ✂️ **Voice-first editing**: verbatim transcription, keep lists written as "from this sentence to that one", cut points snapped to real pauses by audio level, frame-exact splicing (audio/video within 1 frame); free local faster-whisper by default; ElevenLabs, Azure or Alibaba Cloud Fun-ASR optional (the cost is shown first and nothing is uploaded without your OK)
 - 🎞 **Footage cutting**: when there is no narration, loose clips are split into shots and each gets a usability score (too dark, soft, shaky, too short are flagged at a glance) on a thumbnail wall; shots are picked per storyline segment, optionally rounded to the music's beats, and joined into a rough-cut preview; once settled, visual events can anchor on "the start of that clip" or "beat 12"
-- 🖼 **Style gallery**: every one of the 61 styles ships with a representative frame (a generated concept board at first, replaced by a real frame once that style has been used in a film); recommendations show three directions from different families with pictures to pick from; hand it a video you like and say "learn this style" and its cut density, motion, palette and keyframes go into your local reference library, ranking it first next time
+- 🖼 **Style gallery**: every one of the 67 styles ships with a representative frame (a generated concept board or a frame taken from a reference video at first, replaced by a real frame once that style has been used in a film); recommendations show three directions from different families with pictures to pick from; hand it a video you like and say "learn this style" and its cut density, motion, palette and keyframes go into your local reference library, ranking it first next time
 - 🖥 **Local board**: one local web page shows the creative brief, channel profile, footage thumbnail wall, style gallery, shots and confirmation gates together; on it you pick a style, confirm a grid or pass a gate, everything else is still said in the chat. Served by the standard library, no frontend to install
 - 📐 **Style specs and freedom levels**: each style has a spec (palette, fonts, motion ceiling, reading speed, no-go list); freedom L0–L3 decides how much the AI may improvise (fill-in / tune / 20% custom / free) and a compliance check blocks non-compliant plans before compositing. Weaker models run at low freedom and stay consistent; the same template still looks different per channel because colors and fonts come from the channel profile
 - 🔌 **One-step 造物社 (vvai) setup**: say "配置 API" and xumu walks you through setting the key on your own machine (it never passes through the chat), then writes the config, runs a free check and a tiny paid test (one line of voice, one image)
@@ -95,11 +95,11 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - 💰 **Paid calls follow rules**: always quoted first; the cheapest channel whose recent success rate passes the bar is used (not blindly the cheapest); it only pauses for you above the limit you set, and a failure never silently retries on another channel
 - ⏱ **Times written as "this sentence + offset"**: visual events follow the narration and shift automatically when the opening or the edit changes
 - 🎞 **Content-driven shots**: 124 Shotcraft shot-recipe cards (openings, camera moves, transitions, data, typography, rhythm…), comparing first choice and alternatives before committing
-- 🎨 **61 visual styles**: explainer, journalism, UI/product, graphic-design schools, illustration and craft, retro, tech, East Asian traditions (ink wash, paper cut, guochao), 3D, variety-show captions, sticker explainers and more, each with look, signature motion, best-fit content and ready implementations; 15 link to reference films from [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15)
+- 🎨 **67 visual styles**: explainer, journalism, UI/product, graphic-design schools, illustration and craft, retro, tech, East Asian traditions (ink wash, paper cut, guochao), 3D, talking-head presentation (layout cards, emotional quotes, big-type studio and more), variety-show captions, sticker explainers and more, each with look, signature motion, best-fit content and ready implementations; 15 link to reference films from [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15)
 - 🗣 **Explainer grammar**: 20 sentence functions mapped to visual organization, an anti-slideshow checklist and phone-readable type sizes
 - 🧩 **Whiteboard one-take template**: world-coordinate camera, drawing hand, hand-drawn monitor hand-offs into real screen recordings, circular talking head, plus 7 recipes that draw what each agent or role does as it is introduced; verified in a 7-minute film (HyperFrames)
 - ✨ **Custom MG**: 32 curated inspiration entries + brief template + a **frame-deterministic rendering contract** (every frame depends only on its frame number)
-- 📚 **Learning mode**: send it editing examples, style references or tutorials; it distills them into technique cards that are reused when content matches
+- 📚 **Learning mode**: send it editing examples, style references or tutorials; it distills them into technique cards that are reused when content matches; 35 learned cards ship with it (talking-head openers, text behind the speaker, word-by-word captions, seven talking-head layouts and more)
 - 🔎 **Motion reference search** (optional): one command downloads 637 effect cards and HyperFrames component metadata, searchable with Chinese or English keywords
 - 🎬 **Reference clip first**: for long films or a style new to the project, the first 60–90 s are made in the full style for your OK before the rest is built
 - 🧱 **One master timeline**: `visual-plan.json` + `plan_tools.py` structural checks and hand-off manifest export

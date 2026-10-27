@@ -215,10 +215,13 @@ def check_card(path, require_status=True):
         if meta.get('status') != expected:
             errors.append(f'{path.name}: status must be {expected} in {path.parent.name}/')
     root = media_root()
-    if root is not None and root.is_dir():
-        for item in meta.get('media', []) if isinstance(meta.get('media'), list) else []:
-            if not (root / item).is_file():
+    for item in meta.get('media', []) if isinstance(meta.get('media'), list) else []:
+        # assets/ 开头的是随 Skill 发布的截帧，其余在本机媒体目录
+        if str(item).startswith('assets/'):
+            if not (SKILL_ROOT / item).is_file():
                 errors.append(f'{path.name}: media file missing: {item}')
+        elif root is not None and root.is_dir() and not (root / item).is_file():
+            errors.append(f'{path.name}: media file missing: {item}')
     return errors
 
 

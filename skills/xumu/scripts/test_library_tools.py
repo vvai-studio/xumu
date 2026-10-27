@@ -80,6 +80,18 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(any('status must be draft' in e for e in result['errors']))
 
+    def test_check_resolves_assets_media_against_skill(self):
+        card_id, path = self.new_card()
+        self.fill(path)
+        text = path.read_text(encoding='utf-8')
+        path.write_text(text.replace('media: []', 'media: [assets/learning/__missing__.jpg]'), encoding='utf-8')
+        code, result = self.run_cli('check')
+        self.assertEqual(code, 1)
+        self.assertTrue(any('assets/learning/__missing__.jpg' in e for e in result['errors']))
+        path.write_text(text.replace('media: []', 'media: [assets/gallery/whiteboard-world.jpg]'), encoding='utf-8')
+        code, result = self.run_cli('check')
+        self.assertEqual(code, 0, result)
+
 
 if __name__ == '__main__':
     unittest.main()

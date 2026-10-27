@@ -81,10 +81,10 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(iso['spec']['palette'], ['#112233'])
         self.assertIn('isometric', run('list', '--root', str(self.out)))
 
-    def test_real_catalog_has_61_entries(self):
+    def test_real_catalog_has_67_entries(self):
         rows = style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8'))
-        self.assertEqual(len(rows), 61)
-        self.assertEqual(len({r['key'] for r in rows}), 61)
+        self.assertEqual(len(rows), 67)
+        self.assertEqual(len({r['key'] for r in rows}), 67)
 
 
 class CheckTests(unittest.TestCase):
