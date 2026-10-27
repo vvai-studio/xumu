@@ -8,7 +8,7 @@
 
 ## v0.17.0 — 2026-10-27 · 数字人：一张照片开口说话
 
-PR [#22](https://github.com/vvai-studio/xumu/pull/22)
+PR [#22](https://github.com/vvai-studio/xumu/pull/22)（合进 main：[#23](https://github.com/vvai-studio/xumu/pull/23)）
 
 **新增**
 - **数字人** `scripts/avatar_cloud.py`（check / plan / estimate / generate / finish / lipsync），走造物社视频模型，不需要别的账号。默认可灵 4.0（`kling-v4`），备选 Wan 3.0（`wan-3-0`）：台词写进提示词由模型说，配音截一段作音色参考；要嘴型严格跟配音文件走时用 `kling-avatar`。实测（本人照片 + VV 音色，7 秒一句）：两者台词都一字不差、人像不走样，可灵 2.28⚡、Wan 2.80⚡；1 分钟 720p 约 20⚡ / 24⚡。
@@ -18,6 +18,7 @@ PR [#22](https://github.com/vvai-studio/xumu/pull/22)
 - `references/avatar.md` 新增；SKILL.md、backends.md、inputs.md、director.md 与看板第 7 格标签同步。
 
 **改进**
+- README 中英与使用规范：简介、工作流图、示例请求、适用场景、授权边界、运行环境和项目产物补上数字人与随包手法库。
 - 造物社适配器支持视频任务（`submit_video`、结果里的 `videos`），`likeness_consent_required` 有中文提示（kling-avatar 的真人照片要先在造物社确认肖像授权，不扣费）。
 
 ## v0.16.0 — 2026-10-27 · 口播呈现风格与手法卡随包共享

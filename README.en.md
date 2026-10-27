@@ -16,7 +16,7 @@
 
 > 📘 **Usage guide (Chinese): [docs/USAGE.md](./docs/USAGE.md)** · 📝 **Changelog (Chinese): [CHANGELOG.md](./CHANGELOG.md)**
 
-**Xumu** ("序幕", *prologue*) is a **video editing and production skill pack** for AI agents such as Claude, GPT and Doubao: it stands in for the screenwriter, the director and the editor. Hand it **a talking-head video, a recording, a script, loose footage, or just an idea**, and the agent first builds a channel profile and a one-page creative brief (*what it says, what holds it together, what style, how long*) — then edits, picks shots, builds custom motion graphics (MG), adds captions, composites, and delivers **the finished video plus an editable project**.
+**Xumu** ("序幕", *prologue*) is a **video editing and production skill pack** for AI agents such as Claude, GPT and Doubao: it stands in for the screenwriter, the director and the editor. Hand it **a talking-head video, a recording, a script, loose footage, or just an idea**, and the agent first builds a channel profile and a one-page creative brief (*what it says, what holds it together, what style, how long*) — then edits, picks shots, builds custom motion graphics (MG), adds captions, composites, and delivers **the finished video plus an editable project**. With no on-camera footage, one photo of yourself can become a **digital presenter** that speaks the script (on request, only after you confirm).
 
 It is not a one-click black box but a creative workflow with confirmation points:
 
@@ -24,6 +24,8 @@ It is not a one-click black box but a creative workflow with confirmation points
 - **Not everything becomes a card** — keeping the speaker on screen or adding no animation are valid choices; only segments that need motion get shots.
 - **Shots with provenance** — compare first choices and alternatives from 124 cinematic shot-recipe cards; write custom MG only when there is a real expressive gap.
 - **Style and explanation with method** — a 67-style catalog (15 with reference films and checkable signature features) and an explainer grammar map what a sentence does (define, compare, steps, data…) to concrete visuals and ready-made components.
+- **What it learns, it reuses** — editing videos and tutorials you send become technique cards and style specs that ship with the pack (35 cards and 67 styles so far, including the new talking-head presentation family) and are matched to your content automatically.
+- **The presenter can be a digital human** — one photo plus the script, Kling 4.0 by default (about 20⚡ a minute, Wan 3.0 as backup); made only when you ask, or when the brief suggests it with a reason and you confirm.
 - **Verifiable at every step** — one master timeline, per-shot test renders, a plan checker, and review of real renders.
 
 > Distilled by **VVAI** from real talking-head video production, integrating and adapting [Video Use](https://github.com/browser-use/video-use) (MIT) and [Video Shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache-2.0).
@@ -36,6 +38,8 @@ flowchart LR
     B --> C["✂️ 1. Edit / narration strategy<br/>✅ user confirms"]
     C --> D["🔒 2. Lock narration & master timeline"]
     D --> E["🎞 3. Shot selection + pacing<br/>✅ visual plan confirmed"]
+    D -.->|on request| H["🧑 Digital presenter<br/>photo + script → presenter<br/>✅ sample first"]
+    H -.-> E
     E --> F["🛠 4. Production<br/>per-shot test renders"]
     F --> G["📦 5. Composite · QA · deliver<br/>video + project"]
 ```
@@ -64,6 +68,8 @@ Turn podcast.m4a into a vertical video for TikTok. Keep the original voice; visu
 I only have a script, script.md. Draft a storyboard and shot plan first — don't generate a voiceover yet.
 Make the three data-heavy segments of this talk into animated charts; keep the speaker on screen elsewhere.
 This is my previous project, outputs/ai-agents/edit/. Tighten the pacing of chapter 3 and re-export.
+I have no on-camera footage. Use my photo D:\photos\me.jpg as a digital presenter and show me one sample segment first.
+Learn the editing and style of the talking-head videos in D:\refs\ and add them to the technique library.
 ```
 
 ## What's inside
@@ -110,7 +116,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 
 ## Good fit / not a fit
 
-**✅ Good fit**: educational talking-head / commentary / tutorials / podcast clips / product and proposal explainers / chaptered long-form video
+**✅ Good fit**: educational talking-head / commentary / tutorials / podcast clips / product and proposal explainers / chaptered long-form video / talking-head pieces with no footage, using your own digital presenter
 
 **❌ Not a fit**: music videos / multi-camera film editing / people who want a double-click editing app / environments where the agent cannot run commands
 
@@ -123,6 +129,8 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 | Script only | Script mode: structure and storyboard first; then record later, synthetic voiceover, or a caption-only video |
 | Explaining data or processes | Compare Shotcraft data/typography recipes first; write a custom MG brief only if they fall short |
 | Long-form (10 min+) | Chaptered planning, each chapter with its own pacing and return-to-speaker beats |
+| A photo but no on-camera footage | The brief (grid 7) says why a digital presenter fits; after you confirm, one sample segment first to check gestures, then the rest; your cloned voice is the voice reference |
+| Learn someone's editing and style | Learning mode: you confirm each technique card; styles go into the style library (frames taken from the video) and ship with the pack |
 | Revise an existing project | Point the agent at the project's `edit/` folder; only affected shots and captions are redone, unchanged sources are not re-transcribed |
 
 ## Usage rules (summary)
@@ -132,7 +140,7 @@ Full version (Chinese): **[docs/USAGE.md](./docs/USAGE.md)**.
 1. **State four things up front**: platform, audience, style and rough length. The agent asks about what's missing — but only what would change the result.
 2. **Two confirmation points are mandatory**: the edit/narration strategy and the full visual plan. A vague "make a video" is not approval to cut.
 3. **Source footage is never overwritten**: all outputs go to `edit/` next to your footage, or `outputs/<project-name>/edit/`.
-4. **Permissions stay scoped**: publishing, voice cloning, uploading media and paid generation each need your separate approval; API keys live only in environment variables, never in plans or logs.
+4. **Permissions stay scoped**: publishing, voice cloning, uploading media and paid generation each need your separate approval; a digital presenter uses only your own photo (or one whose subject agreed) and is made only when you ask or confirm the brief's suggestion; API keys live only in environment variables, never in plans or logs.
 5. **Bring your own licensed audio**: this repo ships **no** third-party music or SFX. Use music you hold a licence for, or generate it through your own configured provider; sound effects are synthesised locally by default.
 6. **Judge real renders**: a passing `plan_tools.py check` means the structure is valid, not that the video is good; a matching transcript doesn't mean the voice sounds smooth, so unheard audio is reported as "awaiting a listen".
 7. **No downgraded deliverables**: before final delivery the agent runs `media_tools.py deliver-check`; the video must not be smaller than the source footage (portrait 1080×1920 and up) or it is not delivered. Draft/preview renders carry "draft/preview" in the file name and are never shipped as the final video.
@@ -205,7 +213,7 @@ Update: `/plugin marketplace update vvai`
 | ElevenLabs API key | Optional: cloud transcription + speaker diarization | Set the `ELEVENLABS_API_KEY` environment variable |
 | Azure Speech key | Optional: Azure fast transcription | `AZURE_SPEECH_KEY` plus `AZURE_SPEECH_ENDPOINT` or `AZURE_SPEECH_REGION` |
 | Alibaba Cloud Model Studio key | Optional: Fun-ASR transcription (international) | `DASHSCOPE_API_KEY` |
-| 造物社 (vvai) API key | Optional: images, narration, music | Environment variable `VVAI_API_KEY`; tell the agent "配置 API" and follow the steps (`audio_cloud.py setup` writes the config, `doctor` checks it). Other providers: see the example config |
+| 造物社 (vvai) API key | Optional: images, narration, music, digital presenter | Environment variable `VVAI_API_KEY`; tell the agent "配置 API" and follow the steps (`audio_cloud.py setup` writes the config, `doctor` checks it). Other providers: see the example config |
 
 The agent runs the environment check automatically the first time it actually produces something; you can also run it by hand:
 
@@ -244,6 +252,7 @@ Each video project produces, under `edit/` (generated as needed, never pre-fille
 | `visual-plan.json` | **The one master timeline**: frame-level timing and shots |
 | `assets.json` | Asset sources and licenses |
 | `shots/<shot_id>/` | One folder per shot; custom MG includes `brief.md` |
+| `avatar/` | Digital presenter: segment plan, segment videos, `final_avatar.mp4`, QA `qc.json` and anomaly times `anomalies.json` (only when used) |
 | `verify/` | QA evidence; `verify/listen/` holds a listening reel of cut points and suspected stumbles; `verify/deliver_check.json` is the delivery-spec report of the final video against the source |
 
 ## License & credits
