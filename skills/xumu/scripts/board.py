@@ -264,7 +264,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
-        if url.path == '/':
+        if url.path == '/favicon.ico':
+            self.send_error(404)
+        elif url.path in ('/', '/index.html') or not url.path.startswith(('/api/', '/media/', '/skill/', '/edit/')):
+            # 根、/index.html、以及 /decision 这类页名都回主页，页名由前端按 hash / 路径切换
             body = PAGE.encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
