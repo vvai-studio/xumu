@@ -28,6 +28,8 @@
 
 第一次用某个风格做出成片后，用 `gallery set <key> --frame styles/<key>/render.jpg --kind render` 把示意换成真帧。
 
+**新增风格或模板时代表帧的来源顺序**：用户有视频案例 → `learn` 从视频截关键帧（`reference`），色板与节奏也从它学；没有视频案例 → `gallery concept` 用图片模型生成示意板（`concept`）；做出成片后 → 换成真帧（`render`）。先问有没有参考视频，有就不要直接生图。
+
 ```text
 python <skill>/scripts/style_tools.py gallery estimate [--keys …]            # 报价：还没代表帧的有几张、每张多少
 python <skill>/scripts/style_tools.py gallery concept [--keys …] --confirmed [--max-cost 1] [--jobs 4] [--force]   # 生成示意帧，默认按 budget.concurrency 并发，自动写回 gallery

@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.14.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.15.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -87,6 +87,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - ✂️ **Voice-first editing**: verbatim transcription, keep lists written as "from this sentence to that one", cut points snapped to real pauses by audio level, frame-exact splicing (audio/video within 1 frame); free local faster-whisper by default; ElevenLabs, Azure or Alibaba Cloud Fun-ASR optional (the cost is shown first and nothing is uploaded without your OK)
 - 🎞 **Footage cutting**: when there is no narration, loose clips are split into shots and each gets a usability score (too dark, soft, shaky, too short are flagged at a glance) on a thumbnail wall; shots are picked per storyline segment, optionally rounded to the music's beats, and joined into a rough-cut preview; once settled, visual events can anchor on "the start of that clip" or "beat 12"
 - 🖼 **Style gallery**: every one of the 61 styles ships with a representative frame (a generated concept board at first, replaced by a real frame once that style has been used in a film); recommendations show three directions from different families with pictures to pick from; hand it a video you like and say "learn this style" and its cut density, motion, palette and keyframes go into your local reference library, ranking it first next time
+- 🖥 **Local board**: one local web page shows the creative brief, channel profile, footage thumbnail wall, style gallery, shots and confirmation gates together; on it you pick a style, confirm a grid or pass a gate, everything else is still said in the chat. Served by the standard library, no frontend to install
 - 📐 **Style specs and freedom levels**: each style has a spec (palette, fonts, motion ceiling, reading speed, no-go list); freedom L0–L3 decides how much the AI may improvise (fill-in / tune / 20% custom / free) and a compliance check blocks non-compliant plans before compositing. Weaker models run at low freedom and stay consistent; the same template still looks different per channel because colors and fonts come from the channel profile
 - 🔌 **One-step 造物社 (vvai) setup**: say "配置 API" and xumu walks you through setting the key on your own machine (it never passes through the chat), then writes the config, runs a free check and a tiny paid test (one line of voice, one image)
 - 🖼 **Images**: GT Image 2.5 Flare by default, every image at 4K and quality high; reference images and transparent backgrounds supported; refunded upstream hiccups retry on the same channel

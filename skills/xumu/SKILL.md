@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.14.0"
+  version: "0.15.0"
 ---
 
 # 序幕
@@ -33,7 +33,7 @@ metadata:
 
 ### 0. 创作板块：编剧页 → 导演页 → 用户确认
 
-读 [创作板块](references/director.md)。`director.py propose` 从频道档案继承默认值并清点素材，得到创作决策书草稿；总控以编剧身份填归属、有什么、脊梁、一句话、故事线、删留，再以导演身份填风格方向、画面与节奏、声音、预算与自由度（判断依据见 [制作定位](references/production-profile.md)、[内容到画面](references/directing.md)、[风格目录](references/style-catalog.md)），`update --from` 合进去。决策书顶部必须写明当前托管模式（全托 / 半托 / 专业）与会在哪几处停下来问；开工第一句再复述一次。用户确认后 `merge` 把三层合并写进 `project.md` 的"制作定位"，后续各步读这张表。只问会改变结果的事：新类型、脊梁或栏目把握不大、缺素材、付费、超时渲染。已确认的项目沿用，只补本次变化；局部修改和单纯转录跳过此步。
+读 [创作板块](references/director.md)。可以顺手起 [本地看板](references/board.md)（`board.py serve`，Claude 桌面版用内置浏览器打开，其他客户端打印地址）：决策书、频道档案、素材墙、风格画廊、镜头与确认点一页看完，用户在上面点风格、确认格、过确认点，改文字仍在对话框说。`director.py propose` 从频道档案继承默认值并清点素材，得到创作决策书草稿；总控以编剧身份填归属、有什么、脊梁、一句话、故事线、删留，再以导演身份填风格方向、画面与节奏、声音、预算与自由度（判断依据见 [制作定位](references/production-profile.md)、[内容到画面](references/directing.md)、[风格目录](references/style-catalog.md)），`update --from` 合进去。决策书顶部必须写明当前托管模式（全托 / 半托 / 专业）与会在哪几处停下来问；开工第一句再复述一次。用户确认后 `merge` 把三层合并写进 `project.md` 的"制作定位"，后续各步读这张表。只问会改变结果的事：新类型、脊梁或栏目把握不大、缺素材、付费、超时渲染。已确认的项目沿用，只补本次变化；局部修改和单纯转录跳过此步。
 
 ### 1. 剪辑与旁白策略 → 用户确认
 
@@ -76,6 +76,7 @@ metadata:
 | 频道档案与创作决策书 | 品牌层 / 栏目层 / 本片层三层继承；编剧页定脊梁与故事线，导演页定风格与节奏；`director.py` 管结构、渲染与合并 |
 | 剪素材链 | 没有旁白做脊梁时：`footage.py` 切镜头、可用度打分、节拍、按故事线选段、粗剪预览；clip / beat 锚点进 `cue.py` |
 | 风格规范与合规检查 | `library/styles/<key>/style.json`（61 条，由风格目录生成，色板 / 字体 / 动作档位 / 可读性 / 禁用项）；`style_tools.py check` 按自由度 L0～L3 与主风格检查计划和静帧，不通过不进合成 |
+| 本地看板 | `board.py serve`：决策书、频道档案、素材墙、风格画廊、镜头与确认点；写操作只有点风格、确认格、过确认点，全部转调 `director.py` |
 | Video Use | 视频输入的转录与主剪辑 |
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
 | 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；61 种风格目录 |
@@ -104,6 +105,7 @@ python <skill>/scripts/director.py confirm --edit <edit> (--all | --grids 0,4,6)
 python <skill>/scripts/director.py check --edit <edit> --ready && python <skill>/scripts/director.py merge --edit <edit>   # 合并三层 → project.md 制作定位
 python <skill>/scripts/director.py gates --edit <edit> | gate pass|skip <确认点> --edit <edit> [--note …]   # 决策书之后的确认点，按模式列出与记录
 python <skill>/scripts/director.py migrate --edit <edit> --channel <工作区>/channel [--series <栏目>] | migrate --edit <edit> --skip   # 旧项目：建档 / 记下不建
+python <skill>/scripts/board.py serve --workspace <工作区> [--edit <edit>] [--port 8765]   # 本地看板：决策书 / 频道 / 素材 / 画廊 / 进度，只做点风格、确认格、过确认点
 python <skill>/scripts/mg_inspiration.py --use <用途> --max-energy <强度>   # 定制 MG 时筛灵感
 python <skill>/scripts/style_tools.py list | show <风格key>                 # 风格规范：色板、字体、动作档位、标志动作
 python <skill>/scripts/style_tools.py check --edit <edit> [--frames <静帧目录>] [--strict]   # 自由度与风格合规，报告进 verify/
