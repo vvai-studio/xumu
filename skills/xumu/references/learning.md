@@ -10,7 +10,7 @@
 | 已入库的手法卡 | `<skill>/library/cards/` |
 | 素材（原视频、抽帧、拼图、转录） | 媒体根目录 `<media_root>/<卡片 ID>/`；由环境变量 `XUMU_LIBRARY_MEDIA` 或 backends.local.json 的 `learning.media_root` 指定 |
 
-手法卡是纯文字，随 Skill 一起保存和迁移；素材留在本机媒体目录，不放进 Skill。学习模式是本 Skill 中唯一会写入 Skill 目录的流程，只写 `library/`。
+手法卡是纯文字，已入库的随 Skill 一起发布和共享；每张卡可以带一张截帧拼图放在 `<skill>/assets/learning/<卡片 ID>.jpg`（约 1000 px 宽、8 帧），也随 Skill 发布，卡片 `media` 里以 `assets/` 开头的路径指向这里。原视频、转录和其余抽帧留在本机媒体目录，不放进 Skill。学习模式是本 Skill 中唯一会写入 Skill 目录的流程，只写 `library/`。
 
 **学的是风格还是手法**：用户说"学这个风格 / 照这种感觉做"时，走 [风格参考片库](style-library.md) 的 `style_tools.py learn`，产物是风格规范的色板、代表帧和参考片特征（`<media_root>/styles/<key>/refs/`）；说"学这个手法 / 这个转场怎么做的"时走本文件，产物是手法卡。一支片子两样都值得学时各做一次，互相引用。
 
@@ -111,4 +111,4 @@ updated: 2026-10-10
 
 ## 来源与版权
 
-手法卡记录的是分析与归纳，用自己的话写，不整段搬运原文。素材副本只用于本机学习，不随 Skill 分发、不上传。原作者在卡片 `sources` 中注明。
+手法卡记录的是分析与归纳，用自己的话写，不整段搬运原文。原视频与转录只用于本机学习，不随 Skill 分发、不上传；随包发布的只有卡片文字和那一张截帧拼图（风格的代表帧同理，见 [风格参考片库](style-library.md)）。原作者在卡片 `sources` 中注明。

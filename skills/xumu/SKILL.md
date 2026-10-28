@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.15.0"
+  version: "0.17.0"
 ---
 
 # 序幕
@@ -43,13 +43,13 @@ metadata:
 
 **按脊梁分两条链**：脊梁是旁白时走下面的剪话链；脊梁是故事线、音乐或用户给的顺序时走 [剪素材链](references/footage-cut.md)：`footage.py scan` 切镜头、打可用度分、出缩略图墙 → 总控看图写每个镜头是什么 → `select` 按决策书第 4 格的故事线选段（音乐为脊梁时先 `beats` 再按拍取整）→ `render` 拼粗剪预览试看（文件名带"预览"）→ 定下后画面事件用 `{"clip": …}` / `{"beat": …}` 锚点。两种都有时旁白为脊梁，素材只扫描打分做 B-roll。
 
-剪话链按输入模式执行。转录前用 `transcribe_cloud.py estimate` 列出各引擎的可用性、是否上传和预估费用，用户同意后再跑付费引擎（见 [后端发现](references/backends.md#各后端)）。原始逐字转录和原文单独保存，屏幕文案另记。合成旁白用 `audio_cloud.py`：报价 → 试听样 → 全片生成 → 逐字对齐（见 [输入与旁白](references/inputs.md#文案)）。口播剪辑用 `voice_edit.py`：锚点保留表 → 帧对齐 EDL → 核对停顿表与疑点 → 帧精确拼接 → 试听 → 逐字时间表（见 [制作路线与合成](references/production.md#口播剪辑链)）。卡壳不只是静音，按 [卡壳诊断](references/production.md#卡壳诊断) 分类处理。**声音先过关**：剪点与疑点的试听合集听过（自己不能听时交用户确认）之后，再做依赖它的字幕和画面。实际旁白定下后再锁帧级时长；无旁白的片子按阅读与动作时长排帧。剪辑修订时重跑剪辑链，用 `cue.py sync --revision` 刷新镜头帧位并递增 revision，再用 `plan_tools.py diff` 列出要重渲的镜头，其余复用（见 [改动影响与渲染缓存](references/timeline.md#改动影响与渲染缓存)）。
+剪话链按输入模式执行。转录前用 `transcribe_cloud.py estimate` 列出各引擎的可用性、是否上传和预估费用，用户同意后再跑付费引擎（见 [后端发现](references/backends.md#各后端)）。原始逐字转录和原文单独保存，屏幕文案另记。合成旁白用 `audio_cloud.py`：报价 → 试听样 → 全片生成 → 逐字对齐（见 [输入与旁白](references/inputs.md#文案)）。数字人只在用户要求、或决策书第 7 格写明理由建议并经用户确认时才用：配音定稿后用 `avatar_cloud.py` 生成人物视频（默认可灵 4.0，备选 Wan 3.0；先样段再全量，见 [数字人](references/avatar.md)），它就是有视频底片的人像层。口播剪辑用 `voice_edit.py`：锚点保留表 → 帧对齐 EDL → 核对停顿表与疑点 → 帧精确拼接 → 试听 → 逐字时间表（见 [制作路线与合成](references/production.md#口播剪辑链)）。卡壳不只是静音，按 [卡壳诊断](references/production.md#卡壳诊断) 分类处理。**声音先过关**：剪点与疑点的试听合集听过（自己不能听时交用户确认）之后，再做依赖它的字幕和画面。实际旁白定下后再锁帧级时长；无旁白的片子按阅读与动作时长排帧。剪辑修订时重跑剪辑链，用 `cue.py sync --revision` 刷新镜头帧位并递增 revision，再用 `plan_tools.py diff` 列出要重渲的镜头，其余复用（见 [改动影响与渲染缓存](references/timeline.md#改动影响与渲染缓存)）。
 
 ### 3. 画面方案 → 用户确认
 
 1. **内容 → 路线**：读 [内容到画面](references/directing.md)，逐段判断保留人物、真实素材、Shotcraft 镜头、定制 MG、插画、外部生成或 3D。
    需要动态呈现的段落，按 [解说语法](references/explainer-grammar.md) 标出句子作用（定义、对比、步骤、数据……），得到画面组织方式和现成组件候选（`motion_index.py search`）。
-2. **风格 → 技术**：读 [风格与技术栈](references/style-stack.md) 和 [风格目录](references/style-catalog.md)（61 种画面风格，其中 15 种附参考成片与标志特征；每种在 `library/styles/<key>/style.json` 有规范，`style_tools.py show` 查色板、字体、动作档位上限与标志动作，决策书第 9 格的自由度决定能用哪些，见 [风格规范](references/style-spec.md)），把定位里的风格落成全片主风格、本片避开清单，以及每个动态段落的绘制技术与渲染引擎。插画、图标、字体、图片按 [素材来源](references/asset-sources.md) 选用并记录许可。有模板的风格（如 [白板一镜到底](references/whiteboard-world.md)）直接从 `assets/templates/` 起步。用户没指定风格时，用 `style_tools.py recommend --edit <edit> --apply` 从不同大类给 3 个方向，各配画廊里的代表帧（真帧 / 生图示意 / 参考片，见 [风格参考片库](references/style-library.md)），没有图的现场渲染效果草稿；用户发来参考片时 `style_tools.py learn` 进库后直接照它做。决策分工：画面风格由用户确认；绘制技术与渲染引擎由总控决定，在方案里写一句理由即可，用户点名时按用户的来（细则见 style-stack 第 3 节）。
+2. **风格 → 技术**：读 [风格与技术栈](references/style-stack.md) 和 [风格目录](references/style-catalog.md)（67 种画面风格，其中 15 种附参考成片与标志特征，口播本身的呈现另有一类；每种在 `library/styles/<key>/style.json` 有规范，`style_tools.py show` 查色板、字体、动作档位上限与标志动作，决策书第 9 格的自由度决定能用哪些，见 [风格规范](references/style-spec.md)），把定位里的风格落成全片主风格、本片避开清单，以及每个动态段落的绘制技术与渲染引擎。插画、图标、字体、图片按 [素材来源](references/asset-sources.md) 选用并记录许可。有模板的风格（如 [白板一镜到底](references/whiteboard-world.md)）直接从 `assets/templates/` 起步。用户没指定风格时，用 `style_tools.py recommend --edit <edit> --apply` 从不同大类给 3 个方向，各配画廊里的代表帧（真帧 / 生图示意 / 参考片，见 [风格参考片库](references/style-library.md)），没有图的现场渲染效果草稿；用户发来参考片时 `style_tools.py learn` 进库后直接照它做。决策分工：画面风格由用户确认；绘制技术与渲染引擎由总控决定，在方案里写一句理由即可，用户点名时按用户的来（细则见 style-stack 第 3 节）。
 3. **手法卡检索**：按段落内容特征和主风格检索已入库的手法卡（见 [学习模式](references/learning.md#制作时调用)），合适的写进选择表。
 4. **镜头比较**：动态段落按 [Shotcraft 选镜头](references/shotcraft-direction.md) 比较首选与备选，再决定配方适配、配方加定制图解或纯定制 MG。定制缺口成立后读 [定制 MG 灵感与需求写法](references/mg-prompt-patterns.md)，从精选灵感索引按用途入围、看样片，再写本镜 brief；灵感库在比较 Shotcraft 之后才查。
 5. **整片节奏**：排出信息递进、动作强弱、人物回归与阅读停留，写成完整分镜。用代表帧确认风格，用短测确认动作。
@@ -79,7 +79,7 @@ metadata:
 | 本地看板 | `board.py serve`：决策书、频道档案、素材墙、风格画廊、镜头与确认点；写操作只有点风格、确认格、过确认点，全部转调 `director.py` |
 | Video Use | 视频输入的转录与主剪辑 |
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
-| 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；61 种风格目录 |
+| 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；67 种风格目录 |
 | 解说语法与动效参考库 | 句子作用 → 画面组织；gongnyang 637 张动效卡、HyperFrames 组件库、mg-styles-15 的 15 支风格参考片（本机只读，`motion_index.py` 检索） |
 | 手法库 | 从用户发来的案例中学到的剪辑、动效、风格手法 |
 | Remotion · HyperFrames · HTML 逐帧 · Manim | 渲染引擎；HyperFrames 另可按需提供背后字幕、效果库条目、配乐音效 |
@@ -144,6 +144,9 @@ python <skill>/scripts/audio_cloud.py voice register <名字> --provider <服务
 python <skill>/scripts/audio_cloud.py voice estimate <文案.md> [--voice <名字>] [--edit <edit>]   # 报价，免费
 python <skill>/scripts/audio_cloud.py voice speak <文案.md> --edit <edit> [--section S1] --confirmed [--max-cost N]
 python <skill>/scripts/audio_cloud.py voice align --edit <edit>   # 逐字时间套回原文 → cue_chars.json、sections.json
+python <skill>/scripts/avatar_cloud.py check --image <照片> | plan --edit <edit> [--model kling-v4|wan-3-0|kling-avatar] | estimate --edit <edit>   # 数字人：查图、分段、报价
+python <skill>/scripts/avatar_cloud.py generate --edit <edit> --image <照片> --motion 中 --voice-ok "用户原话" [--only N] --confirmed   # 先样段再全量
+python <skill>/scripts/avatar_cloud.py finish --edit <edit>   # 拼接、质检、逐字对齐 → avatar/final_avatar.mp4 + anomalies.json
 python <skill>/scripts/audio_cloud.py music generate --edit <edit> --prompt … [--style …] --confirmed   # 配乐，一次两首
 python <skill>/scripts/audio_cloud.py music fit <曲> --len <秒> --out <wav> | music mix --music <wav> --video <片> --out <片>
 python <skill>/scripts/image_cloud.py estimate --prompt … [--aspect 16:9]   # 生图报价，免费

@@ -6,6 +6,35 @@
 
 ---
 
+## v0.17.0 — 2026-10-27 · 数字人：一张照片开口说话
+
+PR [#22](https://github.com/vvai-studio/xumu/pull/22)（合进 main：[#23](https://github.com/vvai-studio/xumu/pull/23)）
+
+**新增**
+- **数字人** `scripts/avatar_cloud.py`（check / plan / estimate / generate / finish / lipsync），走造物社视频模型，不需要别的账号。默认可灵 4.0（`kling-v4`），备选 Wan 3.0（`wan-3-0`）：台词写进提示词由模型说，配音截一段作音色参考；要嘴型严格跟配音文件走时用 `kling-avatar`。实测（本人照片 + VV 音色，7 秒一句）：两者台词都一字不差、人像不走样，可灵 2.28⚡、Wan 2.80⚡；1 分钟 720p 约 20⚡ / 24⚡。
+- **只在需要时用**：用户要求，或创作决策书第 7 格 `avatar`（use / source / reason）写明理由建议、用户确认第 7 格之后，`generate` 才会生成；没有决策书时要 `--user-asked "用户原话"`。`director.py` 加 `avatar_allowed` 与校验。
+- 生成前要用户对这一版配音的原话确认（`--voice-ok`，配音改过就失效）；超过 3 段先只跑一段样段；按文案段落分段、超过 30 秒在句号处断开；报价、钉渠道、免确认额度、断点续跑、失败不换渠道，与配音和生图同一套规则。
+- `finish`：拼接、裁掉说完后的静音、质检（长度与语速、画面卡住、有声无嘴动、接缝图、总览图 → `avatar/anomalies.json`，优先在包装里遮盖再重跑），模型自己说的版本再按文案逐字对齐（`audio_cloud.align(tts='avatar/voice')`），字幕和 cue 用数字人实际说的时间。
+- `references/avatar.md` 新增；SKILL.md、backends.md、inputs.md、director.md 与看板第 7 格标签同步。
+
+**改进**
+- README 中英与使用规范：简介、工作流图、示例请求、适用场景、授权边界、运行环境和项目产物补上数字人与随包手法库。
+- 造物社适配器支持视频任务（`submit_video`、结果里的 `videos`），`likeness_consent_required` 有中文提示（kling-avatar 的真人照片要先在造物社确认肖像授权，不扣费）。
+
+## v0.16.0 — 2026-10-27 · 口播呈现风格与手法卡随包共享
+
+PR [#21](https://github.com/vvai-studio/xumu/pull/21)
+
+**新增**
+- **新大类 J. 口播呈现**，讲真人口播本身怎么摆、字幕和包装怎么叠：口播板式卡 `koubo-layout-card`、科技口播（插画与样机录屏）`tech-explainer-koubo`、情感金句口播 `emotion-quote-koubo`、大字棚拍口播 `typo-studio-koubo`、实景高级感 IP 口播 `ip-interior-koubo`。原来的"组合方式"顺延为 K。
+- **A. 教学解说**加一种：暗场粒子讲解 `particle-explainer`（无人出镜，粒子沿轨迹流成目标形状）。
+- 风格目录共 67 种。6 种新风格的代表帧都从参考视频里截取（`frame_kind: reference`），1–3 帧拼成 640×360 放进 `assets/gallery/`；色板按画面手取，标为 draft。
+- **手法卡随包共享**：`library/cards/` 带上已学的 35 张卡（L0001–L0029 之前只在本机，L0033–L0038 是这次从 6 条口播视频学的：七种口播板式、一句一画、粒子流讲生成过程、脸侧双行字幕、口播包装按层加、同一段话演两遍）。新卡各带一张 8 帧截帧拼图，在 `assets/learning/<ID>.jpg`。
+
+**改进**
+- `library_tools.py check`：卡片 `media` 里以 `assets/` 开头的路径按 Skill 目录检查，其余仍按本机媒体目录。
+- 学习模式与风格参考片库的文档写明随包发布什么：卡片文字、一张截帧拼图、风格代表帧；原视频、转录和其余抽帧只留本机。
+
 ## v0.15.0 — 2026-10-27 · 本地看板：决策书、画廊、确认点一页看完
 
 PR [#20](https://github.com/vvai-studio/xumu/pull/20)
