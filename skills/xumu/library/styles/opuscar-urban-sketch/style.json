@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-urban-sketch",
+  "name": "钢笔淡彩",
+  "family": "E. 插画与手作",
+  "kind": "style",
+  "look": "现场写生本：棕褐细针管笔线抖动、出头、不封口，透明水彩随手点上、溢出线外",
+  "signature": "先线后色、上色表示到达、只给一样东西上色、纸页就是画框、胡萝卜小人",
+  "fits": "城市与旅行、建筑、生活方式品牌",
+  "implementation": "`opus:urban-sketch`（Canvas / SVG 源码）；近亲 `hand-drawn`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:urban-sketch",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0d0",
+      "#b0b070",
+      "#d0d090",
+      "#b0b090",
+      "#f0d0d0",
+      "#d0d0d0"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "先线后色",
+      "上色表示到达",
+      "只给一样东西上色",
+      "纸页就是画框",
+      "胡萝卜小人"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:urban-sketch（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Line before colour.",
+      "Colour as arrival.",
+      "The one coloured thing.",
+      "The page as frame.",
+      "Carrot people."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-urban-sketch.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/urban-sketch.mp4",
+    "sample_sha256": "41c452cb880d7e69efbff99fa6d15da31ed00033e6a76a611e7fd14d015ada42",
+    "sample_bytes": 8180597,
+    "sample_duration_s": 32.4,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "urban-sketch",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/urban-sketch"
+  }
+}

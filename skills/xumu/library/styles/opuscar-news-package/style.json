@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-news-package",
+  "name": "电视新闻包装",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "电视台包装系统：片头变台标角标、常驻底栏、今日要闻目录、翻牌价格板、引语卡、印章",
+  "signature": "片头缩成角标、要闻目录逐条打勾、底栏不离场、翻牌前后对比、数值冲破阈值线",
+  "fits": "新闻汇总、快讯、行情播报",
+  "implementation": "`opus:news-package`（素材合成 源码）；真实素材 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:news-package",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#303010",
+      "#303030",
+      "#101030",
+      "#909090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "片头缩成角标",
+      "要闻目录逐条打勾",
+      "底栏不离场",
+      "翻牌前后对比",
+      "数值冲破阈值线"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:news-package（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Sting becomes the bug",
+      "Strap tab = category",
+      "Rundown, then ticked off",
+      "Spec card",
+      "Strap that never leaves",
+      "Split-flap before/after",
+      "Breaking the threshold",
+      "Date in the eyebrow",
+      "City sends the letters",
+      "Quote card + verdict stamp"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-news-package.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/news-package.mp4",
+    "sample_sha256": "b7b8166b9288e93d70b5ebeb9e00cd6c7e07f51f27686e03e65ebb624c28a478",
+    "sample_bytes": 3467002,
+    "sample_duration_s": 53.5,
+    "sample_audio": false,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0",
+    "sample_note": "上游原片的配音或配乐有单独限制：只看画面，不取它的声音"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "news-package",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/news-package"
+  }
+}

@@ -26,6 +26,8 @@
 | `concept` | 造物社生图的风格示意板（约 ¥0.04 一张，16:9）；原图在媒体目录，640 宽的小图打包进 Skill 的 `assets/gallery/<key>.jpg` 随包发布，所以装了序幕的人画廊一开始就是满的 | 只示意观感，不代表动态；画面上标"示例" |
 | `reference` | 用户给的参考片关键帧；挑 1–3 帧拼成 640×360 打包进 `assets/gallery/<key>.jpg` 随包发布，其余关键帧与样片仅本机 | 真实，但不是序幕做的 |
 
+`opuscar-` 开头的 59 种风格的代表帧也是 `reference`：取自 Lemo-Opuscar 样片（CC BY 4.0，`gallery.credit` 署名），样片不随包，`gallery.sample_url` 是在线直链，`gallery sample <key…>` 先报大小、加 `--yes` 才下载到 `<media_root>/styles/<key>/sample.mp4` 并核对哈希（见 [风格与技术栈](style-stack.md#11-开源风格包opuscar)）。
+
 第一次用某个风格做出成片后，用 `gallery set <key> --frame styles/<key>/render.jpg --kind render` 把示意换成真帧。
 
 **新增风格或模板时代表帧的来源顺序**：用户有视频案例 → `learn` 从视频截关键帧（`reference`），色板与节奏也从它学；没有视频案例 → `gallery concept` 用图片模型生成示意板（`concept`）；做出成片后 → 换成真帧（`render`）。先问有没有参考视频，有就不要直接生图。
@@ -36,6 +38,7 @@ python <skill>/scripts/style_tools.py gallery concept [--keys …] --confirmed [
 python <skill>/scripts/style_tools.py gallery set <key> --frame <相对路径> [--sample …] --kind render|concept|reference
 python <skill>/scripts/style_tools.py gallery html [--out …]                 # 重建索引页
 python <skill>/scripts/style_tools.py gallery pack                           # 媒体目录里的示意帧补打包进 assets/gallery/
+python <skill>/scripts/style_tools.py gallery sample <key…> [--yes]          # 开源风格包的样片：报大小 / 下载并核对哈希
 ```
 
 生图走 [造物社](backends.md#造物社-api配置一次图片配音配乐共用) 的生图规则：先报价，用户在个人配置里设了免确认额度时额度内直接执行；失败不扣费、不自动换渠道。示意帧的提示词由规范的观感、标志动作、适合内容拼成（`concept_prompt`），要求像真实视频截图、无水印无 logo、不画人脸特写、不出现真实品牌。

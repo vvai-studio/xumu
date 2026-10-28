@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-lowpoly-island",
+  "name": "低多边形等距",
+  "family": "I. 三维空间",
+  "kind": "style",
+  "look": "正交等距镜头下的多面体小世界，所有东西都是几何块，出现时带弹跳和一个音符",
+  "signature": "搭建即作曲、程序化生长、纯缩放换尺度、转台、光当时钟、暗处发光块",
+  "fits": "游戏预告、世界观、治愈内容",
+  "implementation": "`opus:lowpoly-island`（Three.js / WebGL 源码）；近亲 `low-poly-voxel`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:lowpoly-island",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101030",
+      "#301050",
+      "#b07070",
+      "#d09090",
+      "#101050",
+      "#301030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "搭建即作曲",
+      "程序化生长",
+      "纯缩放换尺度",
+      "转台",
+      "光当时钟",
+      "暗处发光块"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:lowpoly-island（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Building is composing",
+      "Procedural growth",
+      "Scale by pure zoom",
+      "Turntable",
+      "Light as clock",
+      "Emissive blocks in the dark"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-lowpoly-island.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/lowpoly-island.mp4",
+    "sample_sha256": "d5f2da94f3d8718801ed1381fe1dd593e2fbc51e53995ada27d5c2bf580b9c5b",
+    "sample_bytes": 6878067,
+    "sample_duration_s": 53.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "lowpoly-island",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/lowpoly-island"
+  }
+}

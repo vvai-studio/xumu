@@ -53,7 +53,7 @@ python <skill>/scripts/director.py migrate --edit <edit> --skip                 
 | 1 有什么 | `inputs[]`（path、kind、duration_s、has_audio、summary 一句话）、`gaps[]` | 清点素材与想法；缺什么（要补拍、要找、要生成） | 看一眼，补缺项 |
 | 2 脊梁 | `spine.kind` `spine.source` `spine.reason` | 这部片锚在什么上，为什么 | 认可 |
 | 3 一句话 | `promise` | 观众看完要记住的一件事 | 认可或改 |
-| 4 故事线 | `storyline[]`（id、goal、source_refs[]、beat、est_duration） | 讲什么、什么顺序、每段达成什么、哪里是高点；beat 取 铺垫 / 证据 / 转折 / 高点 / 落点 | 认可或调顺序 |
+| 4 故事线 | `storyline[]`（id、goal、source_refs[]、beat、est_duration）、可选 `recipe`（id、name） | 讲什么、什么顺序、每段达成什么、哪里是高点；beat 取 铺垫 / 证据 / 转折 / 高点 / 落点；套用了 [组合配方](craft.md) 时记下是哪一类 | 认可或调顺序 |
 | 5 删留 | `must_keep[]` `cut_candidates[]` `opener` `closer` `target_duration` | 旁白片：删什么话、开场用哪段；素材片：选哪些段、弃哪些段 | 认可 |
 
 **脊梁**是整条时间线锚定的那条东西，按"用户有什么"判断，不预设片型：
@@ -96,6 +96,7 @@ python <skill>/scripts/director.py render  --edit <edit>
 python <skill>/scripts/director.py check   --edit <edit> [--ready]                    # --ready：全部确认且必填齐
 python <skill>/scripts/director.py confirm --edit <edit> (--all | --grids 0,4,6) [--edited] [--mode …] [--series-action reuse|new|one-off]
 python <skill>/scripts/director.py merge   --edit <edit> [--draft]                    # 三层合并 → project.md 的"制作定位"
+python <skill>/scripts/craft.py suggest --edit <edit> | apply <配方id> --edit <edit>   # 第 4 格：对照 18 类组合配方，故事线空时按配方起草
 ```
 
 `propose` 生成的草稿已经继承了栏目与品牌的默认值并清点了素材；总控把编剧页与导演页的判断写成一个只含要改字段的 JSON，用 `update --from` 合进去。`merge` 写进 `project.md` 的表每项标注来自本片 / 栏目 / 品牌和确认状态，后续流程读这张表，不再另写制作定位。

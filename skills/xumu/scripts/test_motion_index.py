@@ -1,4 +1,5 @@
 """Behavioral tests of motion_index: mg-styles-15 prompt parsing, index build and Chinese search."""
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -86,6 +87,52 @@ class Mg15IndexTests(unittest.TestCase):
         self.assertEqual(hits[0]['id'], 'mg15:99-sticker')
         self.assertEqual(search(self.index, ['白描边'])[0]['id'], 'mg15:99-sticker')
         self.assertEqual(search(self.index, ['水墨']), [])
+
+
+OPUS_STYLE = '''# Test Ink — Style Prompt
+
+> Ink on rice paper, animated: one brushstroke is a mountain.
+
+## 1. Essence, and what it is not
+
+Brush first.
+
+## 8. Native moves (and how they are built)
+
+- **One stroke is everything.** *Fits content like:* a product born from one line.
+| **Ink bloom** | `ink.js`: bloom |
+
+## 9. Material
+
+- **Not a move.** paper grain
+'''
+
+
+class OpusIndexTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='xumu-opus-test-')
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        for slug in ('test-ink', '_template'):
+            folder = root / 'styles' / slug
+            folder.mkdir(parents=True)
+            (folder / 'STYLE.md').write_text(OPUS_STYLE, encoding='utf-8')
+            (folder / 'style.json').write_text(json.dumps({'slug': slug, 'en': 'Test Ink', 'cn': '测试水墨',
+                                                           'category_cn': '手绘与绘画', 'uses': ['Poetry']}), encoding='utf-8')
+        self.index = build(None, None, None, root)
+
+    def test_entry_maps_to_style_key_and_lists_native_moves(self):
+        self.assertEqual(self.index['counts']['lemo-opuscar'], 1)      # _template is skipped
+        e = self.index['entries'][0]
+        self.assertEqual((e['id'], e['style_key'], e['name_local']), ('opus:test-ink', 'opuscar-test-ink', '测试水墨'))
+        self.assertEqual(e['tags'], ['One stroke is everything', 'Ink bloom'])
+        self.assertEqual(e['techniques'][:2], ['Essence, and what it is not', 'Native moves (and how they are built)'])
+        self.assertTrue(e['summary'].startswith('Ink on rice paper'))
+        self.assertTrue(e['preview_url'].endswith('/test-ink.mp4'))
+
+    def test_search_by_style_key_and_chinese_name(self):
+        self.assertEqual(search(self.index, ['水墨'])[0]['id'], 'opus:test-ink')
+        self.assertEqual(search(self.index, ['opuscar-test-ink'])[0]['id'], 'opus:test-ink')
 
 
 if __name__ == '__main__':

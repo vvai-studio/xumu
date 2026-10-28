@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-paper-lantern",
+  "name": "纸雕灯影",
+  "family": "H. 东方传统",
+  "kind": "style",
+  "look": "背光的多层纸雕灯盒：6–9 层卡纸叠在浅盒里，暖光透纸，窗与月从镂空处亮起，层层投影",
+  "signature": "灯亮起、两扇窗一盏灯、纵深即距离、纸自己写字、盒子当纪念品",
+  "fits": "节庆、礼品品牌、文化故事",
+  "implementation": "`opus:paper-lantern`（Three.js / WebGL 源码）；近亲 `paper-craft`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:paper-lantern",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101030",
+      "#103050",
+      "#101050",
+      "#103070",
+      "#303050",
+      "#305070"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "灯亮起",
+      "两扇窗一盏灯",
+      "纵深即距离",
+      "纸自己写字",
+      "盒子当纪念品"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:paper-lantern（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The lamp turns on.",
+      "Two windows, one light.",
+      "Depth as distance.",
+      "Paper that writes itself.",
+      "The box as keepsake.",
+      "Light burst from an opened thing.",
+      "Silhouette in a window."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-paper-lantern.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/paper-lantern.mp4",
+    "sample_sha256": "f959b508ede9c81107c89c01f54fd1106016f9ef68c6b19228b621c63a8173f2",
+    "sample_bytes": 12066309,
+    "sample_duration_s": 121.8,
+    "sample_audio": false,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0",
+    "sample_note": "上游原片的配音或配乐有单独限制：只看画面，不取它的声音"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "paper-lantern",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/paper-lantern"
+  }
+}

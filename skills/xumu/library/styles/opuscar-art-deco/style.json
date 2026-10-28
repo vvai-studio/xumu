@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-art-deco",
+  "name": "装饰艺术",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "黑漆、雕刻金线、喷枪几何，1930 年代海报动起来；构图有中轴",
+  "signature": "灯泡一盏盏亮起计数、沿中轴开合的门、机械万花筒、表盘推进剧情、金属光泽扫过",
+  "fits": "奢侈品与酒店、晚宴、邀请函",
+  "implementation": "`opus:art-deco`（Canvas / SVG 源码）；近亲 `luxury-dark`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:art-deco",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#705030",
+      "#503010",
+      "#907030",
+      "#303010",
+      "#505030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "灯泡一盏盏亮起计数",
+      "沿中轴开合的门",
+      "机械万花筒",
+      "表盘推进剧情",
+      "金属光泽扫过"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:art-deco（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Counted light.",
+      "Threshold doors.",
+      "Machine kaleidoscope.",
+      "Dials carry the plot.",
+      "The architectural cutaway.",
+      "Sheen sweep / draw-on.",
+      "The one colour."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-art-deco.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/art-deco.mp4",
+    "sample_sha256": "7b55fe51616048dcda50e920ab1e4141c00e009f141015a24c09f25837ca8bc1",
+    "sample_bytes": 9822063,
+    "sample_duration_s": 58.4,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "art-deco",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/art-deco"
+  }
+}

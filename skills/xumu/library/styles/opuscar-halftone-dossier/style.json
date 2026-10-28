@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-halftone-dossier",
+  "name": "复古半调案卷",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "米色档案纸、几种平涂油墨叠印网点、巨大粗标题带错位阴影、粗描边角色",
+  "signature": "指控画面、编号证物、印章砸下、嫌疑人照、证据板、涂黑",
+  "fits": "幽默、宠物、社交短片",
+  "implementation": "`opus:halftone-dossier`（Canvas / SVG 源码）；近亲 `halftone-comic`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:halftone-dossier",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0d0",
+      "#d0d0b0",
+      "#f0d0d0",
+      "#f0b030",
+      "#d0d0d0",
+      "#d0b0b0"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "指控画面",
+      "编号证物",
+      "印章砸下",
+      "嫌疑人照",
+      "证据板",
+      "涂黑"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:halftone-dossier（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The accusation frame.",
+      "Numbered exhibits.",
+      "The stamp.",
+      "The mugshot.",
+      "Evidence board.",
+      "Dot density = emotion.",
+      "Redaction."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-halftone-dossier.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/halftone-dossier.mp4",
+    "sample_sha256": "ec0dac24d2f2c70df974b8d75ac81d4301afe9bef6b105edc2f49724c622a520",
+    "sample_bytes": 7677858,
+    "sample_duration_s": 30.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "halftone-dossier",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/halftone-dossier"
+  }
+}

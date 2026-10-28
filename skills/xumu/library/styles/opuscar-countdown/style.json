@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-countdown",
+  "name": "实时倒计时分屏",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "一个有确定零点的真实事件（发射、宣判、终场哨），屏幕时间等于事件时间，秒表常驻",
+  "signature": "越接近零点分屏越多、每格同一秒、归零时合成一个画面、时钟翻转",
+  "fits": "发布倒计时、直播事件、重大时刻",
+  "implementation": "`opus:countdown`（素材合成 源码）；事件录像 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:countdown",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#303030",
+      "#505050",
+      "#707070",
+      "#303010",
+      "#505030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "越接近零点分屏越多",
+      "每格同一秒",
+      "归零时合成一个画面",
+      "时钟翻转"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:countdown（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Many into one.",
+      "Clock inversion.",
+      "Control strip.",
+      "The grid fills on the count.",
+      "Sync badge.",
+      "Planned vs heard checklist.",
+      "Second countdown.",
+      "Event flag.",
+      "Punch-in on a call.",
+      "Document by rows."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-countdown.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/countdown.mp4",
+    "sample_sha256": "b2e5383e66a420dec5d5550ee16898bdcae9b67c0d04f108688ec3d3aa780edb",
+    "sample_bytes": 6579142,
+    "sample_duration_s": 59.5,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "countdown",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/countdown"
+  }
+}

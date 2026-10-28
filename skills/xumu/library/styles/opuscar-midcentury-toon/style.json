@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-midcentury-toon",
+  "name": "50s 扁平卡通",
+  "family": "A. 教学解说",
+  "kind": "style",
+  "look": "1950 年代平涂色块，颜色印得偏离断续墨线，抽象色块房间，冷爵士配乐",
+  "signature": "身体不动只有手在做事、圆形标注、编号奖章、最后功能变装饰",
+  "fits": "操作指南、帮助中心、跟着做的教程",
+  "implementation": "`opus:midcentury-toon`（Canvas / SVG 源码）；近亲 `flat-vector`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:midcentury-toon",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0d070",
+      "#f0b050",
+      "#f0b030",
+      "#f0f0d0",
+      "#d0b070",
+      "#f0d050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "身体不动只有手在做事",
+      "圆形标注",
+      "编号奖章",
+      "最后功能变装饰"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:midcentury-toon（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Off-register colour",
+      "Limited animation points the eye",
+      "The round call-out",
+      "The numbered medallion",
+      "The payoff turns function into ornament"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-midcentury-toon.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/midcentury-toon.mp4",
+    "sample_sha256": "02212da5584e09cf29b0590f8d24fbed41e2a69687c1b4f6c5a80cb929943844",
+    "sample_bytes": 4303162,
+    "sample_duration_s": 40.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "midcentury-toon",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/midcentury-toon"
+  }
+}

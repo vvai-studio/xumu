@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-stained-glass",
+  "name": "彩色玻璃窗",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "暗石厅里看中世纪彩色玻璃窗，只有阳光照到的地方是活的",
+  "signature": "光就是时钟和镜头、玻璃投影到石墙、玻璃裂开铅条修补、窗格当图解",
+  "fits": "传说、遗产、节日故事",
+  "implementation": "`opus:stained-glass`（Canvas / SVG 源码）",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:stained-glass",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#503010",
+      "#101010",
+      "#703010",
+      "#301010",
+      "#903010",
+      "#905010"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "光就是时钟和镜头",
+      "玻璃投影到石墙",
+      "玻璃裂开铅条修补",
+      "窗格当图解"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:stained-glass（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Light is time, and the camera.",
+      "Glass projects onto stone.",
+      "Glass cracks, lead mends.",
+      "A window holds its own light.",
+      "The window as a diagram."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-stained-glass.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/stained-glass.mp4",
+    "sample_sha256": "7e8883defaa09a4f632d31bb394b60bb738a9285930fb6239f2ae9527df55863",
+    "sample_bytes": 8244669,
+    "sample_duration_s": 56.5,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "stained-glass",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/stained-glass"
+  }
+}

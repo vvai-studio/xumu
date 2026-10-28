@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-white-model",
+  "name": "白模投影",
+  "family": "I. 三维空间",
+  "kind": "style",
+  "look": "暗室里底座上的纯白体块模型，投影仪把数据当光投上去，一次一层",
+  "signature": "关灯开投影、挖洞、按时间分层、水位上升、日照时钟、挑出一栋、开灯",
+  "fits": "城市规划、展览、城市数据",
+  "implementation": "`opus:white-model`（Three.js / WebGL 源码）；近亲 `3d-scene`；地块数据 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:white-model",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#505050",
+      "#303030",
+      "#707070",
+      "#101010",
+      "#909090",
+      "#b09090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "关灯开投影",
+      "挖洞",
+      "按时间分层",
+      "水位上升",
+      "日照时钟",
+      "挑出一栋",
+      "开灯"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:white-model（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Lights out, lamp on.",
+      "The hole.",
+      "Layers by time.",
+      "The rising level.",
+      "The sun clock.",
+      "The pick-out.",
+      "Lights up."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-white-model.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/white-model.mp4",
+    "sample_sha256": "6c8453ed8be6bc16380af3f5599cf91b79d8f0ce7e5d3dffb4b8c9ec74eb93a0",
+    "sample_bytes": 8715943,
+    "sample_duration_s": 40.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "white-model",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/white-model"
+  }
+}

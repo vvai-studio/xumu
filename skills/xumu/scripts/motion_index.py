@@ -3,7 +3,7 @@
 
   fetch   download the read-only references into the refs dir (git clone + registry metadata; needs network)
   build   gongnyang/awesome-ai-motion index.json + HyperFrames registry item metadata
-          + mg-styles-15 style prompts                                                  ->  motion-index.json
+          + mg-styles-15 style prompts + Lemo-Opuscar style rules                       ->  motion-index.json
   search  Chinese or English keywords -> ranked effects, recipes, blocks and components
   show    one entry with its parameters, usage notes and local/online paths
 
@@ -14,6 +14,8 @@ Sources:
   hf:<name>        HyperFrames registry block/component (install into a HyperFrames project)          Apache-2.0
   mg15:<id>        Vincentwei1021/mg-styles-15 style: signature features, techniques, route, reference
                    10 s film, full prompt and deterministic source (renderAt(t))                       MIT
+  opus:<slug>      lemomo-ai/lemo-opuscar style (pinned revision): full rules (STYLE.md), native moves,
+                   demo notes and deterministic source (render(t)); sample film online                  MIT
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -100,10 +102,19 @@ def refs_config():
 
 REPOS = {'awesome-ai-motion': 'https://github.com/gongnyang/awesome-ai-motion.git',
          'bang-motion': 'https://github.com/bangtutorial/bang-motion.git',
-         'mg-styles-15': 'https://github.com/Vincentwei1021/mg-styles-15.git'}
+         'mg-styles-15': 'https://github.com/Vincentwei1021/mg-styles-15.git',
+         'lemo-opuscar': 'https://github.com/lemomo-ai/lemo-opuscar.git'}
+# Repos checked out at a fixed revision: the style keys, frames and sample hashes in library/styles match it.
+PINNED = {'lemo-opuscar': '413a6bd6d78ebd3bdd5abaec9538a26867f890df'}
+MEDIA_GLOBS = ['!*.mp4', '!*.webm', '!*.mov', '!*.wav', '!*.mp3', '!*.m4a', '!*.ogg', '!*.flac', '!*.png', '!*.jpg',
+               '!*.jpeg', '!*.webp', '!*.gif', '!*.ttf', '!*.otf', '!*.woff', '!*.woff2', '!*.glb', '!*.hdr', '!*.exr',
+               '!*.npy', '!*.bin']
 # Large repos are cloned sparsely: prompts and source only, no films, HDRIs, meshes or instrument samples.
 SPARSE = {'mg-styles-15': ['/prompts/', '/demos/', '/harness/', '/lib/audio/', '!/lib/audio/samples/', '/template.md',
-                           '/rubric.md', '/README.md', '/README.zh-CN.md', '/LICENSE', '/assets/fonts/']}
+                           '/rubric.md', '/README.md', '/README.zh-CN.md', '/LICENSE', '/assets/fonts/'],
+          'lemo-opuscar': ['/styles/', '/core/', '/LICENSE', '/TECHNIQUE.md', '/DIRECTOR.md', '/README.zh-CN.md', *MEDIA_GLOBS]}
+OPUS_FILMS = 'https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/'
+OPUS_REPO = f'https://github.com/lemomo-ai/lemo-opuscar/blob/{PINNED["lemo-opuscar"]}/'
 MG15_FILMS = 'https://vincentwei1021.github.io/mg-styles-15/?lang=zh#'
 MG15_REPO = 'https://github.com/Vincentwei1021/mg-styles-15/blob/main/'
 CJK = re.compile(r'[\u3400-\u9fff]')
@@ -130,7 +141,8 @@ def source_paths():
     gn = Path(cfg['gongnyang']) if cfg.get('gongnyang') else root / 'awesome-ai-motion'
     hf = Path(cfg['hyperframes_registry']) if cfg.get('hyperframes_registry') else root / 'hyperframes-registry'
     mg = Path(cfg['mg_styles']) if cfg.get('mg_styles') else root / 'mg-styles-15'
-    return gn, hf, mg
+    opus = Path(cfg['opuscar']) if cfg.get('opuscar') else root / 'lemo-opuscar'
+    return gn, hf, mg, opus
 
 
 def fetch(root):
@@ -139,7 +151,16 @@ def fetch(root):
     done = {}
     for name, url in REPOS.items():
         target = root / name
-        if (target / '.git').exists():
+        if name in PINNED:
+            rev = PINNED[name]
+            if not (target / '.git').exists():
+                subprocess.run(['git', 'clone', '--depth', '1', '-q', '--filter=blob:none', '--sparse', '--no-checkout', url,
+                                str(target)], check=True)
+            subprocess.run(['git', '-C', str(target), 'sparse-checkout', 'set', '--no-cone', *SPARSE[name]], check=True)
+            subprocess.run(['git', '-C', str(target), 'fetch', '--depth', '1', '-q', 'origin', rev], check=True)
+            subprocess.run(['git', '-C', str(target), 'checkout', '-q', rev], check=True)
+            done[name] = f'checked out {rev[:7]} (rules and source only)'
+        elif (target / '.git').exists():
             subprocess.run(['git', '-C', str(target), 'pull', '--ff-only', '-q'], check=True)
             done[name] = 'updated'
         elif name in SPARSE:
@@ -221,7 +242,32 @@ def parse_mg_prompt(path):
     }
 
 
-def build(gn_root, hf_root, mg_root=None):
+def parse_opus_style(folder):
+    """One Lemo-Opuscar style folder -> index entry. Native moves are the menu a shot brief picks from."""
+    meta = json.loads((folder / 'style.json').read_text(encoding='utf-8'))
+    text = (folder / 'STYLE.md').read_text(encoding='utf-8')
+    lead = re.search(r'^> (.+)$', text, re.M)
+    moves, sections, inside = [], [], False
+    for line in text.splitlines():
+        if line.startswith('## '):
+            sections.append(re.sub(r'^\d+\.\s*', '', line[3:]).strip())
+            inside = 'native moves' in line.lower()
+            continue
+        m = re.match(r'^(?:[-*]|\d+\.|\|)\s*\*\*(.+?)\*\*', line.strip()) if inside else None
+        if m:
+            moves.append(m.group(1).strip().rstrip('.'))
+    slug = meta.get('slug') or folder.name
+    return {
+        'id': f'opus:{slug}', 'source': 'lemo-opuscar', 'kind': 'style', 'name': meta.get('en'), 'name_local': meta.get('cn'),
+        'family': meta.get('category_cn'), 'style_key': f'opuscar-{slug}', 'summary': lead.group(1).strip() if lead else '',
+        'tags': moves, 'techniques': sections, 'purposes': meta.get('uses', []), 'film': meta.get('film'),
+        'film_line': meta.get('line_cn') or meta.get('line'), 'preview_url': f'{OPUS_FILMS}{slug}.mp4',
+        'doc': str(folder / 'STYLE.md'), 'demo_doc': str(folder / 'DEMO.md'), 'source_dir': str(folder / 'demo'),
+        'prompt_url': f'{OPUS_REPO}styles/{slug}/STYLE.md', 'license': 'MIT; films and frames CC BY 4.0',
+    }
+
+
+def build(gn_root, hf_root, mg_root=None, opus_root=None):
     entries = []
     if gn_root:
         data = json.loads((gn_root / 'index.json').read_text(encoding='utf-8'))
@@ -262,7 +308,10 @@ def build(gn_root, hf_root, mg_root=None):
             })
     if mg_root:
         entries += [parse_mg_prompt(path) for path in sorted((mg_root / 'prompts').glob('*.md'))]
-    sources = ('gongnyang', 'hyperframes', 'mg-styles-15')
+    if opus_root:
+        entries += [parse_opus_style(d) for d in sorted((opus_root / 'styles').iterdir())
+                    if not d.name.startswith('_') and (d / 'style.json').is_file() and (d / 'STYLE.md').is_file()]
+    sources = ('gongnyang', 'hyperframes', 'mg-styles-15', 'lemo-opuscar')
     return {'version': 1, 'counts': {s: sum(e['source'] == s for e in entries) for s in sources}, 'entries': entries}
 
 
@@ -270,7 +319,7 @@ def haystack(e):
     parts = [e['id'], e.get('name') or '', e.get('name_local') or '', e.get('family') or '', e.get('summary') or '',
              e.get('conveys') or '', ' '.join(e.get('tags', [])), ' '.join(e.get('purposes', [])),
              ' '.join(e.get('media', [])), ' '.join(e.get('use_when', []) if isinstance(e.get('use_when'), list) else []),
-             ' '.join(e.get('techniques', [])), e.get('route') or '']
+             ' '.join(e.get('techniques', [])), e.get('route') or '', e.get('style_key') or '']
     return ' '.join(parts).lower()
 
 
@@ -326,10 +375,12 @@ def main(argv=None):
     p.add_argument('--gongnyang', type=Path)
     p.add_argument('--hyperframes', type=Path, help='dir with items/*.json (registry-item metadata)')
     p.add_argument('--mg-styles', type=Path, help='mg-styles-15 checkout (prompts/*.md)')
+    p.add_argument('--opuscar', type=Path, help='lemo-opuscar checkout (styles/<slug>/STYLE.md)')
     p.add_argument('--force', action='store_true')
     p = sub.add_parser('search')
     p.add_argument('terms', nargs='+')
-    p.add_argument('--source', choices=['gongnyang', 'hyperframes', 'mg-styles-15', 'gn', 'gn-recipe', 'hf', 'mg15'])
+    p.add_argument('--source', choices=['gongnyang', 'hyperframes', 'mg-styles-15', 'lemo-opuscar', 'gn', 'gn-recipe', 'hf',
+                                        'mg15', 'opus'])
     p.add_argument('--kind', choices=['effect', 'recipe', 'block', 'component', 'style'])
     p.add_argument('--limit', type=int, default=15)
     p = sub.add_parser('show')
@@ -340,20 +391,22 @@ def main(argv=None):
         if args.command == 'fetch':
             result = fetch(args.dest or refs_dir())
         elif args.command == 'build':
-            default_gn, default_hf, default_mg = source_paths()
+            default_gn, default_hf, default_mg, default_opus = source_paths()
             gn = args.gongnyang or (default_gn if (default_gn / 'index.json').exists() else None)
             hf = args.hyperframes or (default_hf if (default_hf / 'items').is_dir() else None)
             mg = args.mg_styles or (default_mg if (default_mg / 'prompts').is_dir() else None)
-            if not gn and not hf and not mg:
+            opus = args.opuscar or (default_opus if (default_opus / 'styles').is_dir() else None)
+            if not gn and not hf and not mg and not opus:
                 raise ValueError(f'no reference sources under {refs_dir()}; run: motion_index.py fetch')
-            index = build(gn, hf, mg)
+            index = build(gn, hf, mg, opus)
             with index_path.open('w' if args.force else 'x', encoding='utf-8') as stream:
                 json.dump(index, stream, ensure_ascii=False)
             result = {'index': str(index_path), 'counts': index['counts'], 'entries': len(index['entries'])}
         else:
             index = json.loads(index_path.read_text(encoding='utf-8'))
             if args.command == 'search':
-                source = {'gn': 'gn:', 'gn-recipe': 'gn-recipe:', 'hf': 'hf:', 'mg15': 'mg15:'}.get(args.source, args.source)
+                source = {'gn': 'gn:', 'gn-recipe': 'gn-recipe:', 'hf': 'hf:', 'mg15': 'mg15:', 'opus': 'opus:'}.get(args.source,
+                                                                                                         args.source)
                 result = {'results': search(index, args.terms, source, args.kind, args.limit)}
             else:
                 by_id = {e['id']: e for e in index['entries']}

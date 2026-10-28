@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-watercolor",
+  "name": "水彩笔刷",
+  "family": "E. 插画与手作",
+  "kind": "style",
+  "look": "暖色棉纸上自己画出来的手绘日志：半透明笔触带飞白，手写注释，没有矢量线",
+  "signature": "画出即揭示、色块晕开、调色盘当数据、标本加注释、雾气擦除、地图随时间画出",
+  "fits": "自然纪录、旅行、科学讲解",
+  "implementation": "`opus:watercolor`（Canvas / SVG 源码）；近亲 `watercolor-storybook`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:watercolor",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0d0",
+      "#d0d0b0",
+      "#d0b090",
+      "#f0d0d0",
+      "#f0d0b0",
+      "#d0d090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "画出即揭示",
+      "色块晕开",
+      "调色盘当数据",
+      "标本加注释",
+      "雾气擦除",
+      "地图随时间画出"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:watercolor（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Painting-in as reveal.",
+      "Burst.",
+      "Palette as data.",
+      "Specimen + note.",
+      "Mist erase.",
+      "Map in time.",
+      "Painted transformation."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-watercolor.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/watercolor.mp4",
+    "sample_sha256": "a222efe90cdbc0c2283d531757373f83c2b7dc0811212f4db4c032249884ead2",
+    "sample_bytes": 14558372,
+    "sample_duration_s": 113.6,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "watercolor",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/watercolor"
+  }
+}

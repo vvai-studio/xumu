@@ -68,7 +68,7 @@ def parse_catalog(text):
 
 def spec_from_row(row):
     impl = row.get('implementation', '')
-    reference = re.findall(r'mg15:[\w-]+', impl)
+    reference = re.findall(r'(?:mg15|opus):[\w-]+', impl)
     components = re.findall(r'(?:gn|hf|gn-recipe):[\w-]+', impl)
     template = TEMPLATES / row['key']
     letter = row['family'][:1]
@@ -420,7 +420,7 @@ def recommend(specs, query, tone=None, n=3, avoid=(), replaced=(), media=None):
         ranked.append({'key': key, 'name': s.get('name', key), 'family': s.get('family', ''), 'score': score, 'why': why,
                        'frame': frame_path(s, media),
                        'frame_kind': s.get('gallery', {}).get('frame_kind', ''),
-                       'sample': s.get('gallery', {}).get('sample', '')})
+                       'sample': s.get('gallery', {}).get('sample') or s.get('gallery', {}).get('sample_url', '')})
     ranked.sort(key=lambda r: (-r['score'], r['key']))
     picks, families = [], set()
     for r in ranked:
@@ -479,9 +479,10 @@ def cmd_recommend(args):
 # ---------------------------------------------------------------- 学习：参考片 → 特征、关键帧、样片
 
 def dominant_colors(path, n=6, step=32):
-    """每秒一帧缩到 64×36，按 step 量化后数最多的颜色；返回十六进制列表（含白黑，白底风格要靠它）。"""
+    """每秒一帧缩到 64×36（静帧直接缩），按 step 量化后数最多的颜色；返回十六进制列表（含白黑，白底风格要靠它）。"""
     import numpy as np
-    out = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-an', '-vf', 'fps=1,scale=64:36',
+    still = Path(path).suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp')
+    out = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-an', '-vf', 'scale=64:36' if still else 'fps=1,scale=64:36',
                           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, timeout=600)
     raw = np.frombuffer(out.stdout, dtype=np.uint8)
     if raw.size < 3:
@@ -592,6 +593,9 @@ def cmd_gallery(args):
         return
     if args.gallery_cmd == 'pack':
         cmd_gallery_pack(specs_root, specs, media)
+        return
+    if args.gallery_cmd == 'sample':
+        cmd_gallery_sample(specs_root, specs, media, args.keys, args.yes)
         return
     if args.gallery_cmd == 'set':
         s = specs.get(args.key)
@@ -704,6 +708,44 @@ def cmd_gallery_pack(specs_root, specs, media):
             dump(specs_root / key / 'style.json', s)
             n += 1
     print(f'打包 {n} 张到 {GALLERY_ASSETS}')
+
+
+def cmd_gallery_sample(specs_root, specs, media, keys, yes):
+    """有 gallery.sample_url 的风格（开源风格包）：把样片下到媒体目录并核对哈希。不加 --yes 只报大小。"""
+    import hashlib
+    import urllib.request
+    todo = [k for k in keys if (specs.get(k, {}).get('gallery') or {}).get('sample_url')]
+    missing = [k for k in keys if k not in todo]
+    if missing:
+        print('没有在线样片：' + ' '.join(missing))
+    todo = [k for k in todo if not (media / 'styles' / k / 'sample.mp4').is_file()]
+    if not todo:
+        print('没有要下载的样片')
+        return
+    total = sum(specs[k]['gallery'].get('sample_bytes') or 0 for k in todo)
+    for k in todo:
+        g = specs[k]['gallery']
+        print(f'{k:<32} {(g.get("sample_bytes") or 0) / 2 ** 20:5.1f} MB  {g["sample_url"]}')
+    print(f'共 {len(todo)} 条，约 {total / 2 ** 20:.0f} MB，存 {media / "styles"}/<key>/sample.mp4')
+    if not yes:
+        print('确认后加 --yes 下载')
+        return
+    for k in todo:
+        g = specs[k]['gallery']
+        dst = media / 'styles' / k / 'sample.mp4'
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_suffix('.part')
+        with urllib.request.urlopen(g['sample_url'], timeout=120) as r, tmp.open('wb') as f:
+            shutil.copyfileobj(r, f)
+        digest = hashlib.sha256(tmp.read_bytes()).hexdigest()
+        if g.get('sample_sha256') and digest != g['sample_sha256']:
+            tmp.unlink()
+            print(f'✗ {k}：哈希不符，已丢弃')
+            continue
+        tmp.replace(dst)
+        g['sample'] = str(dst.relative_to(media)).replace('\\', '/')
+        dump(specs_root / k / 'style.json', specs[k])
+        print(f'✓ {k}')
 
 
 def write_gallery_html(specs, media, out):
@@ -834,6 +876,10 @@ def main(argv=None):
     gh.add_argument('--media'); gh.add_argument('--root')
     gk = g.add_parser('pack', help='把媒体目录里的示意帧缩成小图打包进 assets/gallery/')
     gk.add_argument('--media'); gk.add_argument('--root')
+    gm = g.add_parser('sample', help='下载开源风格包的样片到媒体目录（先报大小，--yes 才下载）')
+    gm.add_argument('keys', nargs='+')
+    gm.add_argument('--yes', action='store_true')
+    gm.add_argument('--media'); gm.add_argument('--root')
     p.set_defaults(func=cmd_gallery)
 
     args = parser.parse_args(argv)

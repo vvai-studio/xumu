@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-engraving",
+  "name": "铜版画",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "铜版自己雕刻：刻刀切出粗细变化的线，排线、交叉排线逐层加深，雕刻字与放大圆窗",
+  "signature": "三遍刻线成像、拓印出样张、放大圆窗看细节、手工上色",
+  "fits": "博物馆说明、科学讲解、品牌传承",
+  "implementation": "`opus:engraving`（Canvas / SVG 源码）；近亲 `vintage-engraving`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:engraving",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#d0d0b0",
+      "#d0b090",
+      "#f0d0b0",
+      "#b0b090",
+      "#f0d0d0",
+      "#907050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "三遍刻线成像",
+      "拓印出样张",
+      "放大圆窗看细节",
+      "手工上色"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:engraving（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The cut.",
+      "The three passes.",
+      "Magnification roundel.",
+      "The proof.",
+      "States of the plate.",
+      "Hand colouring.",
+      "Natural size.",
+      "The finished plate."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-engraving.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/engraving.mp4",
+    "sample_sha256": "591d61bb01229b5870f78c0853a24920a91c1429ef83b23c308bc27d355f05ce",
+    "sample_bytes": 5516408,
+    "sample_duration_s": 40.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "engraving",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/engraving"
+  }
+}

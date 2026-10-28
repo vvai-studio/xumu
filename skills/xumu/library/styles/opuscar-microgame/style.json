@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-microgame",
+  "name": "微游戏快闪",
+  "family": "G. 科技与氛围",
+  "kind": "style",
+  "look": "派对小游戏快闪：一个指令词、几秒、一个动作；每个小游戏完全不同的画风，越来越快",
+  "signature": "每关换画风、指令词、生命值界面、加速、失败变解法、Boss 混合规则、即时回放",
+  "fits": "游戏预告、新手引导、社交短片",
+  "implementation": "`opus:microgame`（Canvas / SVG 源码）；近亲 `era-mix`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:microgame",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#7090b0",
+      "#f070b0",
+      "#f0b070",
+      "#f0b0b0",
+      "#f090b0",
+      "#f0d030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "每关换画风",
+      "指令词",
+      "生命值界面",
+      "加速",
+      "失败变解法",
+      "Boss 混合规则",
+      "即时回放"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:microgame（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Style switch per game.",
+      "Command word.",
+      "Lives as UI.",
+      "SPEED UP.",
+      "Failure becomes the solution.",
+      "Boss mixes the rules.",
+      "Instant replay."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-microgame.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/microgame.mp4",
+    "sample_sha256": "b1a9753810097d8a691a75b070388d7139a842a0637f89007d337a57ff5a549a",
+    "sample_bytes": 11290664,
+    "sample_duration_s": 59.8,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "microgame",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/microgame"
+  }
+}

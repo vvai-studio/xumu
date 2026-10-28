@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-satellite-briefing",
+  "name": "卫星简报",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "真实卫星图压成分析员灰，地面上画细白测量线：锁定准星、轮廓、测距线、一个读数",
+  "signature": "从轨道一镜推到地面再拉回、锁定画面里时间流动、故事转折处颜色回来",
+  "fits": "气候、新闻解读、地理",
+  "implementation": "`opus:satellite-briefing`（Canvas / SVG 源码）；近亲 `map-journey`；卫星图 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:satellite-briefing",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#505050",
+      "#909090",
+      "#707070",
+      "#303030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "从轨道一镜推到地面再拉回",
+      "锁定画面里时间流动",
+      "故事转折处颜色回来"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:satellite-briefing（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The map against the photograph.",
+      "Time rings in a locked frame.",
+      "The range line.",
+      "The dive and the climb.",
+      "Colour returns where the story turns.",
+      "The reticle becomes the frame"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-satellite-briefing.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/satellite-briefing.mp4",
+    "sample_sha256": "b84ce6a3e42591d4f1428cc35769d4478b5bccc61f986f71f4ba7dcce49a8091",
+    "sample_bytes": 9483021,
+    "sample_duration_s": 37.8,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "satellite-briefing",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/satellite-briefing"
+  }
+}

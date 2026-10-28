@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-silent-film",
+  "name": "1920s 默片",
+  "family": "F. 复古年代",
+  "kind": "style",
+  "look": "影院放映的版画插图默片：墨线银灰、4:3 拷贝闪烁晃动、天鹅绒幕布、字幕卡代替台词、钢琴伴奏",
+  "signature": "一镜到底的连锁反应、险些撞上、字幕卡反转、快放混乱、光圈收在眼神上",
+  "fits": "喜剧、复古品牌、无声叙事",
+  "implementation": "`opus:silent-film`（Canvas / SVG 源码）；近亲 `crt-film`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:silent-film",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#b0b0b0",
+      "#d0d0d0",
+      "#909090",
+      "#707070",
+      "#505050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "一镜到底的连锁反应",
+      "险些撞上",
+      "字幕卡反转",
+      "快放混乱",
+      "光圈收在眼神上"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:silent-film（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The chain in one take.",
+      "The near-miss.",
+      "The intertitle twist.",
+      "Undercranked chaos.",
+      "Iris on the look.",
+      "Redrawn footage.",
+      "The echo gesture."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-silent-film.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/silent-film.mp4",
+    "sample_sha256": "57198d76bf4224c208b61b9e1609f4bea9474e932a00b7b8db82462b124d6323",
+    "sample_bytes": 11514149,
+    "sample_duration_s": 54.2,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "silent-film",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/silent-film"
+  }
+}

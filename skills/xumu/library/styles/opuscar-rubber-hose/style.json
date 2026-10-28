@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-rubber-hose",
+  "name": "1930s 橡皮管卡通",
+  "family": "F. 复古年代",
+  "kind": "style",
+  "look": "黑白手绘墨线卡通，万物都活着，跟着热爵士乐摇摆",
+  "signature": "一切按拍呼吸、音画同步、橡皮管拉伸、变形、跳球跟唱、胶片是实物",
+  "fits": "食品饮料、复古广告、儿童",
+  "implementation": "`opus:rubber-hose`（Canvas / SVG 源码）；近亲 `cartoon-stage`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:rubber-hose",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#707070",
+      "#909090",
+      "#909070",
+      "#303030",
+      "#f0f0f0"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "一切按拍呼吸",
+      "音画同步",
+      "橡皮管拉伸",
+      "变形",
+      "跳球跟唱",
+      "胶片是实物"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:rubber-hose（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Everything breathes on the beat.",
+      "Mickey-mousing.",
+      "Rubber-hose stretch.",
+      "Transformation.",
+      "The bouncing-ball singalong.",
+      "The film is a physical object.",
+      "The ink bottle."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-rubber-hose.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/rubber-hose.mp4",
+    "sample_sha256": "e7d1d0a0ad1b88ef411b97787fbd83dfdbdb414ad92207a7718466b078a7eeb5",
+    "sample_bytes": 8551428,
+    "sample_duration_s": 50.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "rubber-hose",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/rubber-hose"
+  }
+}
