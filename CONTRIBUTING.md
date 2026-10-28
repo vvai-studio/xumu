@@ -15,7 +15,7 @@
 ## 提 PR
 
 1. **改哪里**
-   - 工作流与规则：`skills/xumu/SKILL.md` 与 `references/`
+   - 身份与原则：`skills/xumu/agents/`；工作流与规则：`skills/xumu/SKILL.md` 与 `references/`
    - 工具脚本：`skills/xumu/scripts/`，请同步更新或新增 `test_*.py`
    - 第三方目录 `skills/video-use/`、`skills/video-shotcraft/`：尽量只做分发适配；功能改进请优先提交给上游项目
 2. **保持可移植**：不写死任何绝对路径、用户名或插件缓存路径；依赖通过「同级 `skills/` 目录」发现。

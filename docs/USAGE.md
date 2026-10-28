@@ -2,7 +2,7 @@
 
 这份规范写给**使用者**：怎么下需求、Agent 会在哪里停下来问你、产物放在哪里、哪些事情需要你单独授权。照着做，能少走很多返工。
 
-> 技能内部的完整规则在 [`skills/xumu/SKILL.md`](../skills/xumu/SKILL.md) 和 `references/` 中，这里只讲你需要知道的部分。
+> 技能内部的完整规则在 [`skills/xumu/SKILL.md`](../skills/xumu/SKILL.md)、`agents/`（身份与原则）和 `references/` 中，这里只讲你需要知道的部分。
 
 ---
 

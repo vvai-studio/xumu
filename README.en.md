@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.19.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.20.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -232,7 +232,7 @@ xumu/
 │   ├── plugin.json            # plugin manifest
 │   └── marketplace.json       # marketplace manifest (for /plugin marketplace add)
 ├── skills/
-│   ├── xumu/                  # 🎛 director: SKILL.md + references/ + scripts/
+│   ├── xumu/                  # 🎛 director: SKILL.md + agents/ (identities) + references/ + scripts/
 │   ├── video-use/             # ✂️ editing helpers (MIT, original license kept)
 │   └── video-shotcraft/       # 🎞 shot cards + Remotion source (Apache-2.0, original license kept)
 ├── docs/USAGE.md              # usage guide (Chinese)
