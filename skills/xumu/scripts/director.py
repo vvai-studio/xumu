@@ -20,6 +20,7 @@ SERIES_ACTIONS = ('reuse', 'new', 'one-off')
 STATUSES = ('proposed', 'confirmed', 'edited')
 MEDIA_EXT = {'.mp4', '.mov', '.mkv', '.webm', '.m4v', '.mp3', '.wav', '.m4a', '.aac', '.flac',
              '.jpg', '.jpeg', '.png', '.webp', '.heic'}
+IMAGE_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.heic'}
 TEXT_EXT = {'.md', '.txt', '.docx', '.json', '.srt'}
 
 MODE_TEXT = {
@@ -368,9 +369,15 @@ def inventory(paths, with_speech=False):
             if ext in TEXT_EXT:
                 item = {'path': str(file), 'kind': 'text', 'bytes': file.stat().st_size}
             elif ext in MEDIA_EXT:
-                item = {'path': str(file), 'kind': 'image' if ext in {'.jpg', '.jpeg', '.png', '.webp', '.heic'} else 'media'}
+                is_image = ext in IMAGE_EXT
+                item = {'path': str(file), 'kind': 'image' if is_image else 'media'}
                 facts = ffprobe_facts(file)
-                if facts:
+                if facts and is_image:
+                    # ffprobe 把静态图读成一帧视频：只留尺寸，不带时长与音视频标记
+                    for key in ('width', 'height'):
+                        if facts.get(key):
+                            item[key] = facts[key]
+                elif facts:
                     item.update(facts)
                     if facts.get('has_audio') and facts.get('has_video'):
                         item['kind'] = 'video'

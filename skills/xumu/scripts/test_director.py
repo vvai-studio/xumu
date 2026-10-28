@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import director
 from director import main
@@ -153,6 +154,19 @@ class DirectorTests(unittest.TestCase):
         self.assertEqual(director.suggest_spine(profile)[0], 'narration')
         profile = director.input_profile([{'kind': 'video', 'speech_ratio': 0.1}, {'kind': 'image'}])
         self.assertEqual(director.suggest_spine(profile)[0], 'storyline')
+
+    def test_still_stays_an_image(self):
+        # ffprobe 把静态图读成一帧视频：必须仍归为 image，保留尺寸，不带时长
+        png = self.ws / 'shot.png'
+        png.write_bytes(b'x')
+        facts = {'has_video': True, 'has_audio': False, 'duration_s': 0.04, 'width': 320, 'height': 240}
+        with mock.patch.object(director, 'ffprobe_facts', lambda path: facts):
+            item = director.inventory([png])[0]
+        self.assertEqual(item['kind'], 'image')
+        self.assertEqual((item['width'], item['height']), (320, 240))
+        self.assertNotIn('duration_s', item)
+        self.assertNotIn('has_video', item)
+        self.assertEqual(director.input_profile([item])['images'], 1)
 
     def test_classify(self):
         run('series', 'add', '--channel', str(self.channel), '--key', 'weekend', '--title', '周末记录',
