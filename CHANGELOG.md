@@ -8,7 +8,7 @@
 
 ## v0.20.1 — 2026-10-28 · 静态图片清点修复
 
-PR 待开
+PR [#27](https://github.com/vvai-studio/xumu/pull/27)
 
 **修复**
 - 装了 ffprobe 的机器上，`director.py inventory` 会把 jpg / png 等静态图片读成一帧无声视频，归成 `video-silent`，还带上 0.04 秒的时长；决策书第 1 格里"照片"数量就少了，脊梁建议也会偏向无声画面。现在图片扩展名的文件一律保持 `image`，只从 ffprobe 取宽高，不带时长与音视频标记。
