@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.19.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.20.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -233,7 +233,7 @@ xumu/
 │   ├── plugin.json            # 插件清单
 │   └── marketplace.json       # 插件市场清单（/plugin marketplace add 用）
 ├── skills/
-│   ├── xumu/                  # 🎛 总控：SKILL.md + references/ + scripts/ + assets/templates/ + library/
+│   ├── xumu/                  # 🎛 总控：SKILL.md + agents/（身份）+ references/ + scripts/ + assets/templates/ + library/
 │   ├── video-use/             # ✂️ 剪辑 helper（MIT，保留原许可证）
 │   └── video-shotcraft/       # 🎞 镜头卡库 + Remotion 源码（Apache-2.0，保留原许可证）
 ├── docs/USAGE.md              # 使用规范
