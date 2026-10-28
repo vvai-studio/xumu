@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.18.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.19.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -214,7 +214,7 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 | ElevenLabs API Key | 可选：云端转录 + 说话人区分 | 设置环境变量 `ELEVENLABS_API_KEY` |
 | Azure Speech Key | 可选：Azure 快速转录 | 环境变量 `AZURE_SPEECH_KEY`，加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
 | 阿里云 Model Studio Key | 可选：Fun-ASR 转录（国际版） | 环境变量 `DASHSCOPE_API_KEY` |
-| 造物社 API 密钥 | 可选：生图、配音、配乐、数字人 | 环境变量 `VVAI_API_KEY`；对 Agent 说"配置 API"按步骤来，`audio_cloud.py setup` 写配置、`doctor` 检查。其他服务商见示例配置 |
+| 造物社 API 密钥 | 可选：生图、配音、配乐、数字人 | 环境变量 `VVAI_API_KEY`；对 Agent 说"配置 API"，它会打开本机网页让你粘贴密钥（不用终端，换密钥也一样），`audio_cloud.py setup` 写配置、`doctor` 检查。其他服务商见示例配置 |
 | 动效参考库 | 可选：解说语法与风格的组件检索 | `python skills/xumu/scripts/motion_index.py fetch` 后 `build`（约 155MB，需要 git 与网络） |
 
 首次实际制作时 Agent 会自动运行环境检查；也可以手动：

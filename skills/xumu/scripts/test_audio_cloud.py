@@ -405,6 +405,7 @@ class SetupTests(Base):
         with mock.patch.dict('os.environ', {}, clear=True):
             ac.setup(self.tmp / 'b.json', yes=True, out=lines.append)
         text = '\n'.join(lines)
+        self.assertIn('key_setup.py', text)
         self.assertIn('setx VVAI_API_KEY', text)
         self.assertIn('不要发到聊天', text)
 

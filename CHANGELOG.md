@@ -6,6 +6,18 @@
 
 ---
 
+## v0.19.0 — 2026-10-28 · 网页填密钥，不用终端
+
+**新增**
+- **密钥设置网页**（`scripts/key_setup.py`）：不会用终端的人也能配密钥。第一次配置和换密钥时，Agent 在后台运行它，浏览器会打开一个只在本机的临时网页，用户粘贴密钥、点「验证并保存」即可。造物社密钥先免费查一次余额，对了才保存；粘贴了示例文字（比如「sk-你的密钥」）、带空格或中文、密钥作废，都会直接提示，不会保存。Windows 存进用户环境变量（和 `setx` 一样），macOS / Linux 写进 shell 启动文件的一行 `export`。保存后或 15 分钟没动静自动关闭。
+- 网页只监听 `127.0.0.1`，地址带一次性口令，别的网站或主机名发来的请求一律拒绝；密钥不打印、不记日志，Agent 也看不到。
+- 也能填转录用的密钥：`key_setup.py --var ELEVENLABS_API_KEY`（或 `DASHSCOPE_API_KEY`、`AZURE_SPEECH_KEY`），这些不做在线验证。
+
+**改进**
+- 换了密钥不用重启 Claude：`audio_cloud.py`、`image_cloud.py`、`avatar_cloud.py`、`transcribe_cloud.py` 启动时读取用户刚保存的密钥，旧会话里残留的旧密钥会被替换。
+- 没设密钥时的提示改为先推荐网页，终端命令作为备选，并提醒把 `sk-你的密钥` 换成真密钥。
+- `references/backends.md`、SKILL.md、使用规范、README 中英同步。
+
 ## v0.18.0 — 2026-10-28 · 59 套开源风格包、组合配方与表达指导
 
 PR [#24](https://github.com/vvai-studio/xumu/pull/24)

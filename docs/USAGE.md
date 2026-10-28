@@ -152,17 +152,17 @@ export ELEVENLABS_API_KEY=你的key          # macOS / Linux
 $env:ELEVENLABS_API_KEY = "你的key"        # Windows PowerShell
 ```
 
-没有 Key 时会自动改用本地免费的 faster-whisper，不会卡住。也可以用 Azure 快速转录（`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_REGION`）或阿里云 Fun-ASR（`DASHSCOPE_API_KEY`）。转录前 Agent 会用 `transcribe_cloud.py estimate` 列出各引擎的费用，你同意后才上传。注意：`skills/video-use/.env` 里写了 ElevenLabs Key 时，会优先走付费的 Scribe。中文想要更高准确率可设 `VV_WHISPER_MODEL=medium` 或 `large-v3`。
+不会用终端时，让 Agent 打开密钥网页填写（`key_setup.py --var ELEVENLABS_API_KEY`）。没有 Key 时会自动改用本地免费的 faster-whisper，不会卡住。也可以用 Azure 快速转录（`AZURE_SPEECH_KEY` 加 `AZURE_SPEECH_REGION`）或阿里云 Fun-ASR（`DASHSCOPE_API_KEY`）。转录前 Agent 会用 `transcribe_cloud.py estimate` 列出各引擎的费用，你同意后才上传。注意：`skills/video-use/.env` 里写了 ElevenLabs Key 时，会优先走付费的 Scribe。中文想要更高准确率可设 `VV_WHISPER_MODEL=medium` 或 `large-v3`。
 
 **生图、配音、配乐（可选，默认走造物社）**：对 Agent 说"配置 API"，它会按下面的步骤带你做：
 
 1. 登录造物社，在「管理密钥」页新建一把密钥（只显示一次，先复制）。
-2. 在你自己的终端里设成环境变量（密钥不要发到聊天里，也不要写进任何文件）：
+2. Agent 会在浏览器里打开一个**只在本机的临时网页**（`key_setup.py`），你把密钥粘进去、点「验证并保存」就行，不用碰终端。它会先免费查一次余额，密钥对了才保存；保存后网页自动关闭，也不用重启 Claude。以后换密钥，对 Agent 说"换密钥"，同样走这个网页。密钥不要发到聊天里。
+   习惯用终端的也可以自己设（把 `sk-你的密钥` 换成真密钥，设好后重开终端 / Claude）：
    ```bash
    setx VVAI_API_KEY "sk-你的密钥"                              # Windows
    echo 'export VVAI_API_KEY="sk-你的密钥"' >> ~/.zshrc          # macOS
    ```
-   设好后关掉并重新打开终端 / Claude。
 3. Agent 运行 `audio_cloud.py setup` 列出要写入的默认设置（生图 GT Image 2.5 Flare 4K + 高质量、海螺配音、Suno 纯音乐），你确认后写入本机 `backends.local.json`；再用 `doctor` 免费检查余额和各项价格，`setup --smoke` 试跑一句配音和一张图（约 ¥0.14）。
 4. 配音音色：有自己在造物社克隆的声音就用它；没有的话，Agent 会告诉你，并列出平台自带的音色（青涩青年、成熟女性、男性有声书、童声……），各合成一句给你试听再选。
 5. 免确认额度默认 1.0：每次先报价，预计不超过这个数直接执行，超过才问你；改 `budget.confirm_over` 即可。
