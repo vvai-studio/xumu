@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-city-symphony",
+  "name": "延时交响",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "城市延时摄影把车流、人流、云变成光河，没有旁白，音乐主导",
+  "signature": "切点随配乐细分越来越密、一处慢到几乎停住、在重拍上硬切黑场",
+  "fits": "城市片、音乐蒙太奇、开场",
+  "implementation": "`opus:city-symphony`（素材合成 源码）；延时素材 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:city-symphony",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#505050",
+      "#303030",
+      "#505030",
+      "#503030",
+      "#101010",
+      "#705050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "切点随配乐细分越来越密",
+      "一处慢到几乎停住",
+      "在重拍上硬切黑场"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:city-symphony（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": []
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-city-symphony.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/city-symphony.mp4",
+    "sample_sha256": "d1232cc2d36a51c5a61594dbd1dfaea2cc11dbdf8914687a4e8cc358e02d67ff",
+    "sample_bytes": 13142851,
+    "sample_duration_s": 52.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "city-symphony",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/city-symphony"
+  }
+}

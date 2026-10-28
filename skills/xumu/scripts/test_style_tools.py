@@ -81,10 +81,30 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(iso['spec']['palette'], ['#112233'])
         self.assertIn('isometric', run('list', '--root', str(self.out)))
 
-    def test_real_catalog_has_67_entries(self):
+    def test_real_catalog_has_126_entries(self):
         rows = style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8'))
-        self.assertEqual(len(rows), 67)
-        self.assertEqual(len({r['key'] for r in rows}), 67)
+        self.assertEqual(len(rows), 126)
+        self.assertEqual(len({r['key'] for r in rows}), 126)
+
+    def test_opuscar_styles_have_reference_source_and_packed_frame(self):
+        rows = [r for r in style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8')) if r['key'].startswith('opuscar-')]
+        self.assertEqual(len(rows), 59)
+        specs = style_tools.all_specs()
+        for r in rows:
+            spec = style_tools.spec_from_row(r)
+            self.assertEqual(spec['reference'], 'opus:' + r['key'][len('opuscar-'):])
+            g = specs[r['key']]['gallery']
+            self.assertEqual(g['frame_kind'], 'reference')
+            self.assertTrue((style_tools.SKILL / g['frame']).is_file(), r['key'])
+            self.assertTrue(g['sample_url'].startswith('https://github.com/lemomo-ai/lemo-opuscar/releases/'))
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and style_tools.have_numpy(), '要 ffmpeg 与 numpy')
+    def test_dominant_colors_reads_a_still_image(self):
+        with tempfile.TemporaryDirectory(prefix='xumu-still-') as tmp:
+            img = Path(tmp) / 'still.png'
+            subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-y', '-f', 'lavfi', '-i', 'color=c=0x1F3B2E:size=64x36',
+                            '-frames:v', '1', str(img)], check=True, capture_output=True)
+            self.assertTrue(style_tools.dominant_colors(img))
 
 
 class CheckTests(unittest.TestCase):

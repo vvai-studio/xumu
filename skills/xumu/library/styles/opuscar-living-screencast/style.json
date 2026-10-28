@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-living-screencast",
+  "name": "活体实机录屏",
+  "family": "C. 界面与产品",
+  "kind": "style",
+  "look": "看起来像真实录屏，低分辨率吉祥物住在高清界面里，替软件把正在做的事演出来",
+  "signature": "光标和吉祥物都是角色、聚光定格、带标签的快进、卡拉 OK 小球跟字",
+  "fits": "产品教程、功能上线、新手引导",
+  "implementation": "`opus:living-screencast`（Canvas / SVG 源码）；近亲 `mascot-ui-diorama`；产品界面 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:living-screencast",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#f0f0f0",
+      "#303030",
+      "#303010"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "光标和吉祥物都是角色",
+      "聚光定格",
+      "带标签的快进",
+      "卡拉 OK 小球跟字"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:living-screencast（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Match-cut origin.",
+      "Diegetic title.",
+      "Moving floor.",
+      "Time-lapse with a tag.",
+      "Spotlight freeze.",
+      "The film changes state.",
+      "Cell division.",
+      "Cursor and mascot as characters.",
+      "Karaoke-ball words."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-living-screencast.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/living-screencast.mp4",
+    "sample_sha256": "b94fb5f0e41f542848464dafb136df46da4abc1c9291f9e1b8b30e948075a08a",
+    "sample_bytes": 4416267,
+    "sample_duration_s": 59.4,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "living-screencast",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/living-screencast"
+  }
+}

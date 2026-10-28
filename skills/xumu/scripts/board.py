@@ -127,7 +127,8 @@ def gallery_state(media):
         g = s.get('gallery') or {}
         items.append({'key': key, 'name': s.get('name', key), 'family': s.get('family', ''), 'fits': s.get('fits', ''),
                       'frame_url': frame_url(g.get('frame', ''), media), 'frame_kind': g.get('frame_kind', ''),
-                      'palette': s.get('spec', {}).get('palette') or [], 'template': bool(s.get('template')), 'reference': bool(s.get('reference'))})
+                      'palette': s.get('spec', {}).get('palette') or [], 'template': bool(s.get('template')), 'reference': bool(s.get('reference')),
+                      'sample_url': g.get('sample_url', '')})
     return items
 
 
@@ -466,7 +467,7 @@ function gallery(){const fams={},KIND={render:'真帧',concept:'示意图',refer
  return out+Object.keys(fams).sort().map(f=>'<section class="sec"><h2 class="sec-h">'+esc(f)+'<span class="count">'+fams[f].length+'</span></h2><div class="tiles">'+fams[f].map(g=>{const on=g.key===ch;
   const over=d?(on?'<span class="chosen over">✓ 主风格</span>':'<button class="btn primary pick" type="button" data-act="style" data-key="'+esc(g.key)+'" aria-label="选 '+esc(g.name)+' 为主风格">选为主风格</button>'):'';
   return '<figure class="tile'+(on?' on':'')+'">'+thumb(g.frame_url,'暂无代表帧',g.name,'',over)+(g.palette.length?'<div class="pal" aria-hidden="true">'+g.palette.map(c=>'<i style="background:'+esc(c)+'"></i>').join('')+'</div>':'')
-   +'<figcaption><div class="t-name">'+esc(g.name)+'<span class="mono dim">'+esc(g.key)+'</span></div>'+(g.fits?'<p class="t-fits">'+esc(g.fits)+'</p>':'')+(g.frame_kind||g.template||g.reference?'<p class="t-flags">'+(g.frame_kind?'<span>'+esc(KIND[g.frame_kind]||g.frame_kind)+'</span>':'')+(g.template?'<span>有模板</span>':'')+(g.reference?'<span>有参考片</span>':'')+'</p>':'')+'</figcaption></figure>'}).join('')+'</div></section>').join('')}
+   +'<figcaption><div class="t-name">'+esc(g.name)+'<span class="mono dim">'+esc(g.key)+'</span></div>'+(g.fits?'<p class="t-fits">'+esc(g.fits)+'</p>':'')+(g.frame_kind||g.template||g.reference?'<p class="t-flags">'+(g.frame_kind?'<span>'+esc(KIND[g.frame_kind]||g.frame_kind)+'</span>':'')+(g.template?'<span>有模板</span>':'')+(g.reference?'<span>有参考片</span>':'')+(g.sample_url?'<a href="'+esc(g.sample_url)+'" target="_blank" rel="noopener">看样片</a>':'')+'</p>':'')+'</figcaption></figure>'}).join('')+'</div></section>').join('')}
 
 // ---------------------------------------------------------------- 镜头与确认点
 function progress(){const e=S.edit;if(!e.exists)return noProject();let out='';

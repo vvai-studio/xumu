@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-data-physical",
+  "name": "数据实物化",
+  "family": "I. 三维空间",
+  "kind": "style",
+  "look": "真实统计做成真实物件：每个单位是一块可数的材料（板、块、硬币、条），按精确比例堆在底座上，产品棚拍光",
+  "signature": "单位特写、成对攀升、数据流入、图表拉远成装置、最后一个物件",
+  "fits": "年报、投资人材料、能源数据",
+  "implementation": "`opus:data-physical`（Three.js / WebGL 源码）；近亲 `data-viz`；数据来自来源文件",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:data-physical",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0d0d0",
+      "#d0d0b0",
+      "#b0b0b0",
+      "#d0d0d0",
+      "#d0b0b0",
+      "#303030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "单位特写",
+      "成对攀升",
+      "数据流入",
+      "图表拉远成装置",
+      "最后一个物件"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:data-physical（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The unit close-up.",
+      "The paired climb.",
+      "The feed.",
+      "Chart to installation.",
+      "The last object."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-data-physical.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/data-physical.mp4",
+    "sample_sha256": "105cfdd6cbc140dffc71aae36c8f40c7fde324dfcdef362339e5b0a0d9e1dabd",
+    "sample_bytes": 8124738,
+    "sample_duration_s": 39.4,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "data-physical",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/data-physical"
+  }
+}

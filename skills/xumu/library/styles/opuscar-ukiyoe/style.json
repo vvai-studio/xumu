@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-ukiyoe",
+  "name": "浮世绘",
+  "family": "H. 东方传统",
+  "kind": "style",
+  "look": "江户木版画：平涂色块、刻线、天空晕染、能摸到的纸，镜头像展开手卷一样移动",
+  "signature": "名所系列、手卷、逐版套印、纸即是白、画框是实物、三联画",
+  "fits": "旅行、日本文化、诗歌",
+  "implementation": "`opus:ukiyoe`（Canvas / SVG 源码）；近亲 `ukiyoe-print`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:ukiyoe",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#d0d0b0",
+      "#507090",
+      "#305070",
+      "#305030",
+      "#b0b0b0",
+      "#d0b0b0"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "名所系列",
+      "手卷",
+      "逐版套印",
+      "纸即是白",
+      "画框是实物",
+      "三联画"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:ukiyoe（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "A series of views.",
+      "The handscroll.",
+      "Printing, block by block.",
+      "Paper is the white.",
+      "The frame is an object.",
+      "Alternate impressions.",
+      "The triptych."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-ukiyoe.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/ukiyoe.mp4",
+    "sample_sha256": "0e93cf2147dc9d21342d399e69862952c062cfad1cdd487cfed38f3bc8ae14c4",
+    "sample_bytes": 6898971,
+    "sample_duration_s": 44.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "ukiyoe",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/ukiyoe"
+  }
+}

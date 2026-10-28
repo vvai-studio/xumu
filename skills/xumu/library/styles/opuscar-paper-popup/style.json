@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-paper-popup",
+  "name": "纸片立体书",
+  "family": "E. 插画与手作",
+  "kind": "style",
+  "look": "真实桌面上的立体书变成舞台：白边剪纸演员在从书页弹起的纸布景前表演，真实台灯与微距镜头",
+  "signature": "打开书、翻页换场、拉片机关、纸就是角色、真实物件参演",
+  "fits": "儿童书、游戏预告、故事短片",
+  "implementation": "`opus:paper-popup`（Three.js / WebGL 源码）；近亲 `paper-craft`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:paper-popup",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#307090",
+      "#d0f0d0",
+      "#b0d0b0",
+      "#d0d0b0",
+      "#d0d0d0",
+      "#b0b090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "打开书",
+      "翻页换场",
+      "拉片机关",
+      "纸就是角色",
+      "真实物件参演"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:paper-popup（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The book opens",
+      "Page turn = scene change",
+      "Pull-tab mechanisms",
+      "Paper as character",
+      "The edge of the page",
+      "The real object plays a part",
+      "Typed bubbles and ratings"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-paper-popup.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/paper-popup.mp4",
+    "sample_sha256": "15cb823cbf2ee1a877de52a477a0d2f4edde062d31ae30ca5c48e9ffa1caed0e",
+    "sample_bytes": 25920626,
+    "sample_duration_s": 133.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "paper-popup",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/paper-popup"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-cel-anime-80s",
+  "name": "80 年代赛璐璐动画",
+  "family": "F. 复古年代",
+  "kind": "style",
+  "look": "黄金年代 OVA 手绘赛璐璐：两色平涂角色、喷枪背景、逆光霓虹、有限动画节奏，按 80 年代录像带在 CRT 上播放",
+  "signature": "巨大画面里的小英雄、静止即戏剧、逆光、速度线、定格画上扫光、磁带瑕疵当标点",
+  "fits": "音乐 MV、游戏预告、怀旧",
+  "implementation": "`opus:cel-anime-80s`（Canvas / SVG 源码）；近亲 `manga`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:cel-anime-80s",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101030",
+      "#101010",
+      "#301030",
+      "#301050",
+      "#1050d0",
+      "#303050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "巨大画面里的小英雄",
+      "静止即戏剧",
+      "逆光",
+      "速度线",
+      "定格画上扫光",
+      "磁带瑕疵当标点"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:cel-anime-80s（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Small flat hero in a huge painted world.",
+      "Stillness as drama",
+      "Backlit light.",
+      "Speed grammar",
+      "Light-band sweep on a held cel.",
+      "A song as an object",
+      "Tape artefacts as punctuation.",
+      "Colour-model change"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-cel-anime-80s.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/cel-anime-80s.mp4",
+    "sample_sha256": "40657a5d85560e26e5768ff3580a21ba03ff5fcfc78b2d9ebbd064b67c002918",
+    "sample_bytes": 10054399,
+    "sample_duration_s": 59.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "cel-anime-80s",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/cel-anime-80s"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-blueprint",
+  "name": "蓝图 / 工程制图",
+  "family": "A. 教学解说",
+  "kind": "style",
+  "look": "普鲁士蓝晒图纸、白色工程线稿、标题栏、尺寸标注",
+  "signature": "按制图顺序画出、标注会动、图号当转场、投影视图当镜头",
+  "fits": "工程、硬件发布、技术讲解",
+  "implementation": "`opus:blueprint`（Canvas / SVG 源码）；近亲 `blueprint`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:blueprint",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#103070",
+      "#305070",
+      "#305090",
+      "#103050",
+      "#7090b0",
+      "#507090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "按制图顺序画出",
+      "标注会动",
+      "图号当转场",
+      "投影视图当镜头"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:blueprint（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Drafting order.",
+      "Live annotations.",
+      "Fig. numbers as transitions.",
+      "Projection as camera.",
+      "A symbol made real",
+      "Cyanotype and water.",
+      "The title block as story."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-blueprint.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/blueprint.mp4",
+    "sample_sha256": "9afd54ec308e8f8f7bb20c5652d0a95c3874d7dc92b64392c9dcb49d28256fa8",
+    "sample_bytes": 8202490,
+    "sample_duration_s": 46.7,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "blueprint",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/blueprint"
+  }
+}

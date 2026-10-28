@@ -34,7 +34,7 @@ GRIDS = {
     '1': ('编剧页', '有什么', ('inputs',), ('gaps',)),
     '2': ('编剧页', '脊梁', ('spine',), ()),
     '3': ('编剧页', '一句话', ('promise',), ()),
-    '4': ('编剧页', '故事线', ('storyline',), ()),
+    '4': ('编剧页', '故事线', ('storyline',), ('recipe',)),
     '5': ('编剧页', '删留', ('target_duration',), ('must_keep', 'cut_candidates', 'opener', 'closer')),
     '6': ('导演页', '风格方向', ('style_choice',), ('style_options',)),
     '7': ('导演页', '画面与节奏', ('visual_ratio',), ('strong_motion_slots', 'evidence_segments', 'rhythm', 'avatar')),

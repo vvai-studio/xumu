@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-woodcut",
+  "name": "木刻版画",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "每一帧都是一块黑木板，光只在刀刻掉的地方；最多一种颜色，只给燃烧的东西",
+  "signature": "刻即是时间、反刻木板拓出正像、刀痕当肌理、唯一色版扩散又收回、无字连环画式叙事",
+  "fits": "民间故事、手作品牌、图书预告",
+  "implementation": "`opus:woodcut`（Canvas / SVG 源码）；近亲 `vintage-engraving`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:woodcut",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0d0",
+      "#101010",
+      "#d07050",
+      "#503030",
+      "#301010",
+      "#303030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "刻即是时间",
+      "反刻木板拓出正像",
+      "刀痕当肌理",
+      "唯一色版扩散又收回",
+      "无字连环画式叙事"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:woodcut（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Light is carved.",
+      "Carving = time.",
+      "Mirrored block → true print.",
+      "Stab cuts as texture.",
+      "The one colour plate spreads and withdraws.",
+      "Filter a sculpt or a frame",
+      "Wordless-novel sequencing."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-woodcut.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/woodcut.mp4",
+    "sample_sha256": "a2b8682fa842dc317a2e98a16f44c5778963584cfa13bd311bc0641e55d06077",
+    "sample_bytes": 13606599,
+    "sample_duration_s": 58.5,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "woodcut",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/woodcut"
+  }
+}

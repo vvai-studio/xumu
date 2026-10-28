@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-briefing-board",
+  "name": "工程简报板",
+  "family": "A. 教学解说",
+  "kind": "style",
+  "look": "实拍白板墙：窗光、擦过的残影，真实物件抠图贴上，磁贴、尺子、印章，三色马克笔各有固定含义",
+  "signature": "镜头沿尺寸线从一条事实走到下一条、磁贴当计数、擦成残影、最后拉远看整面简报",
+  "fits": "工程方案、方案对比、汇报简报",
+  "implementation": "`opus:briefing-board`（Canvas / SVG 源码）；物件照片 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:briefing-board",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#d0d0d0",
+      "#f0f0f0",
+      "#b0b0b0",
+      "#f0f0d0",
+      "#d0d0b0",
+      "#909090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "镜头沿尺寸线从一条事实走到下一条",
+      "磁贴当计数",
+      "擦成残影",
+      "最后拉远看整面简报"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:briefing-board（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The whole-wall reveal.",
+      "The subject passes through the answer.",
+      "Ride the dimension line.",
+      "Projection lines.",
+      "Magnets as countable things.",
+      "Erase to a ghost.",
+      "The stamp.",
+      "The physical answer.",
+      "Leader to the verdict."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-briefing-board.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/briefing-board.mp4",
+    "sample_sha256": "1a0dafce471a6dea58645e7a21bb053325337abf97916fc43eb944576008b3f7",
+    "sample_bytes": 5626355,
+    "sample_duration_s": 40.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "briefing-board",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/briefing-board"
+  }
+}

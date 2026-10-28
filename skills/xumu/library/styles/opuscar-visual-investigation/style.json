@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-visual-investigation",
+  "name": "视觉调查",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "冷色调查桌：同一件事的视频、照片、文件、声音、地图对齐在同一条时钟上",
+  "signature": "定格圈出放大、硬同步点、三栏同步网格、带播放头的数据图、已知与未知分栏、证据地图收尾",
+  "fits": "事件复盘、事实核查、事故还原",
+  "implementation": "`opus:visual-investigation`（素材合成 源码）；近亲 `visual-journalism`；真实素材 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:visual-investigation",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#303030",
+      "#b0b0b0",
+      "#909090",
+      "#707070"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "定格圈出放大",
+      "硬同步点",
+      "三栏同步网格",
+      "带播放头的数据图",
+      "已知与未知分栏",
+      "证据地图收尾"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:visual-investigation（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Freeze, circle, magnify.",
+      "Hard sync point.",
+      "Three-column sync grid.",
+      "Readouts change scale.",
+      "Rewind cold open.",
+      "Telegrams on the clock.",
+      "Data chart with a playhead.",
+      "Map → plan.",
+      "Evidence → model links.",
+      "Then vs. record.",
+      "Known / unresolved.",
+      "Dots for people.",
+      "Evidence map."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-visual-investigation.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/visual-investigation.mp4",
+    "sample_sha256": "49e6a50190f9ecaefa24222a9a4aa8b89e10852345e0494a77fdfac127d51cfe",
+    "sample_bytes": 5190067,
+    "sample_duration_s": 60.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "visual-investigation",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/visual-investigation"
+  }
+}

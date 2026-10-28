@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-scifi-toon",
+  "name": "科幻情景喜剧卡通",
+  "family": "E. 插画与手作",
+  "kind": "style",
+  "look": "成人向科幻情景喜剧：粗抖动描边、平涂、反应对不上的双人组、发光传送门，每个世界一套色",
+  "signature": "平行世界、双人反差、三连后连发、冷场反转、回扣收尾",
+  "fits": "喜剧、科技品牌、社交短片",
+  "implementation": "`opus:scifi-toon`（Canvas / SVG 源码）；近亲 `cartoon-stage`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:scifi-toon",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#b0d0b0",
+      "#709070",
+      "#707050",
+      "#90b090",
+      "#90d0b0",
+      "#507050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "平行世界",
+      "双人反差",
+      "三连后连发",
+      "冷场反转",
+      "回扣收尾"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:scifi-toon（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Parallel worlds.",
+      "Duo contrast.",
+      "Rule of three → machine-gun.",
+      "The suspiciously normal world.",
+      "Dead-air reversal.",
+      "Hardware as junk.",
+      "Callback button."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-scifi-toon.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/scifi-toon.mp4",
+    "sample_sha256": "c764fa632fdc3b95f4f3075f2fe8654360c68528d66303a1905eb9623fadfd96",
+    "sample_bytes": 8110519,
+    "sample_duration_s": 57.5,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "scifi-toon",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/scifi-toon"
+  }
+}

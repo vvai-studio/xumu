@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-lidar-survey",
+  "name": "点云测绘",
+  "family": "I. 三维空间",
+  "kind": "style",
+  "look": "真实机载激光点云悬浮在暗处，扫描线或剖切面穿过后点云凝成侧光实体表面，再用发丝仪器测量",
+  "signature": "照片变点云、剥开树冠、点云凝固、剖面、一镜飞穿点云、再生",
+  "fits": "文化遗产、环境、场地勘测",
+  "implementation": "`opus:lidar-survey`（Three.js / WebGL 源码）；近亲 `3d-scene`；点云数据 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:lidar-survey",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#909070",
+      "#909090",
+      "#707070",
+      "#101010",
+      "#505050",
+      "#707050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "照片变点云",
+      "剥开树冠",
+      "点云凝固",
+      "剖面",
+      "一镜飞穿点云",
+      "再生"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:lidar-survey（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Photo to points.",
+      "The canopy peel.",
+      "Points condense.",
+      "The section.",
+      "The window.",
+      "The regrowth."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-lidar-survey.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/lidar-survey.mp4",
+    "sample_sha256": "078d2ca0065febc50a495cf1e078bfdc1508ca489fb7174bfda9cd236c582863",
+    "sample_bytes": 9263910,
+    "sample_duration_s": 40.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "lidar-survey",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/lidar-survey"
+  }
+}

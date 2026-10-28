@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-archive-lighttable",
+  "name": "档案灯台",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "冷色背光灯台上摊着真实档案：玻璃底片、幻灯片、信件、电报、剪报；干净现代，不加做旧滤镜",
+  "signature": "放大镜落下、底片在镜里转成正片、一行字亮起、照片打开纵深、两份记录并排对照",
+  "fits": "品牌史、档案故事、博物馆",
+  "implementation": "`opus:archive-lighttable`（Canvas / SVG 源码）；近亲 `documentary-archive`；档案扫描 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:archive-lighttable",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#303030",
+      "#505050",
+      "#f0f0f0",
+      "#d0d0d0",
+      "#b0b0b0",
+      "#505030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "放大镜落下",
+      "底片在镜里转成正片",
+      "一行字亮起",
+      "照片打开纵深",
+      "两份记录并排对照"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:archive-lighttable（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Negative to positive under the loupe.",
+      "The line lights up.",
+      "Into the photograph.",
+      "Measuring on the photograph.",
+      "Two records, held side by side.",
+      "The table becomes the index."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-archive-lighttable.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/archive-lighttable.mp4",
+    "sample_sha256": "1551f544b61610c7d7be218cedca25def8ebcb0c4c532cdc78544321e65a22d1",
+    "sample_bytes": 7653727,
+    "sample_duration_s": 40.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "archive-lighttable",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/archive-lighttable"
+  }
+}

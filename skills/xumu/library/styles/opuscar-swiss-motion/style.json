@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-swiss-motion",
+  "name": "瑞士动态排版",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "模块网格、一种字体、一种信号色，运动像印刷机一样精确",
+  "signature": "网格有含义、吸附即拍点、极端字号对比、一处例外、刀切、重新排版",
+  "fits": "品牌识别、活动、设计教育",
+  "implementation": "`opus:swiss-motion`（Canvas / SVG 源码）；近亲 `swiss-grid`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:swiss-motion",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0f0",
+      "#d0d0d0",
+      "#f01010",
+      "#101010"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "网格有含义",
+      "吸附即拍点",
+      "极端字号对比",
+      "一处例外",
+      "刀切",
+      "重新排版"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:swiss-motion（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The grid means something.",
+      "Snap = beat.",
+      "Programme.",
+      "Extreme scale contrast.",
+      "The exception.",
+      "Knife cut.",
+      "Re-flow."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-swiss-motion.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/swiss-motion.mp4",
+    "sample_sha256": "09639ce0cc856adceb177bacbe6d380d619fb25576b612402f0fcf1aa9a303ca",
+    "sample_bytes": 1803113,
+    "sample_duration_s": 44.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "swiss-motion",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/swiss-motion"
+  }
+}

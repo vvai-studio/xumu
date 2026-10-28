@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-shadow-puppet",
+  "name": "皮影戏",
+  "family": "H. 东方传统",
+  "kind": "style",
+  "look": "半透明染色兽皮偶，镂刻如蕾丝，贴在棉布幕上，油灯从后面照",
+  "signature": "光就是世界、离幕变大变虚、绕到幕后、手持操纵感、换件、条带揭起",
+  "fits": "神话民俗、非遗、节庆",
+  "implementation": "`opus:shadow-puppet`（Canvas / SVG 源码）；近亲 `guochao`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:shadow-puppet",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0f0",
+      "#f0f0d0",
+      "#b09050",
+      "#d0b070",
+      "#f0f0b0",
+      "#f0d090"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "光就是世界",
+      "离幕变大变虚",
+      "绕到幕后",
+      "手持操纵感",
+      "换件",
+      "条带揭起"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:shadow-puppet（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "The light is the world.",
+      "Off the screen = big and blurry.",
+      "Go behind the screen.",
+      "Carved and translucent.",
+      "Hand-held.",
+      "Piece swap.",
+      "Strip lift-off."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-shadow-puppet.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/shadow-puppet.mp4",
+    "sample_sha256": "b5c63168b11ed4468769326d057f3d8e9639cfeeb877f4b06d99b525ca7e7acd",
+    "sample_bytes": 9896981,
+    "sample_duration_s": 54.4,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "shadow-puppet",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/shadow-puppet"
+  }
+}

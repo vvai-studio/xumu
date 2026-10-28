@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-hologram-hud",
+  "name": "科幻全息界面",
+  "family": "C. 界面与产品",
+  "kind": "style",
+  "look": "物体被扫描成发光线框，目标框锁住部件，引线拉出，数字从乱码滚到真实数值",
+  "signature": "扫描生长、目标锁定、局部爆炸、数字滚动、最后亮成实体全息",
+  "fits": "参数讲解、发布视频、展会",
+  "implementation": "`opus:hologram-hud`（Canvas / SVG 源码）；近亲 `cyber-hud`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:hologram-hud",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101010",
+      "#103030",
+      "#101030",
+      "#307070",
+      "#105050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "扫描生长",
+      "目标锁定",
+      "局部爆炸",
+      "数字滚动",
+      "最后亮成实体全息"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:hologram-hud（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Scan growth = \"this is real data.\"",
+      "Target lock = \"look here now.\"",
+      "Local explode = \"why the number is true.\"",
+      "Rolling digits = the payoff beat.",
+      "Chip accumulation = reading time.",
+      "Loupe = two scales at once.",
+      "Solid hologram + beam = \"the whole is ready.\""
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-hologram-hud.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/hologram-hud.mp4",
+    "sample_sha256": "3eeca104c6b45576284c13370b045eebf9dd712d9db85dc764f3dbec398baf7d",
+    "sample_bytes": 7488113,
+    "sample_duration_s": 39.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "hologram-hud",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/hologram-hud"
+  }
+}

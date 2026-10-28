@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-dataviz",
+  "name": "数据叙事",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "米色纸上红蓝铅笔逐个画出真实数据点，手写批注钉在数字旁",
+  "signature": "一个标记一个事实、坐标轴随故事伸长、编码变形、尺度切换、留出空白的下一格",
+  "fits": "数据新闻、报告、气候与科学",
+  "implementation": "`opus:dataviz`（Canvas / SVG 源码）；近亲 `data-viz`；数据来自来源文件",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:dataviz",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#f0f0f0",
+      "#f0f0d0"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "一个标记一个事实",
+      "坐标轴随故事伸长",
+      "编码变形",
+      "尺度切换",
+      "留出空白的下一格"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:dataviz（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "One mark = one fact.",
+      "Axes grow with the story.",
+      "Pinned annotations.",
+      "Breaking the frame.",
+      "Encoding morph.",
+      "Scale switch.",
+      "The empty next cell."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-dataviz.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/dataviz.mp4",
+    "sample_sha256": "12dfd80558e521116de9bccd9629ec836b01aab856bdccf63adeccff93bd3cf2",
+    "sample_bytes": 5466108,
+    "sample_duration_s": 50.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "dataviz",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/dataviz"
+  }
+}

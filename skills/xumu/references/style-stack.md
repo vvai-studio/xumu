@@ -44,7 +44,7 @@
 
 ## 4. 风格目录
 
-67 种画面风格按十一类整理在 [风格目录](style-catalog.md)：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古年代、科技氛围、东方传统、三维空间、口播呈现与组合方式。每种写明观感、标志动作、适合内容和现成实现。镜头的 `style` 字段取目录里的 key。
+126 种画面风格（其中 59 种来自开源风格包 Lemo-Opuscar，key 以 `opuscar-` 开头）按十一类整理在 [风格目录](style-catalog.md)：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古年代、科技氛围、东方传统、三维空间、口播呈现与组合方式。每种写明观感、标志动作、适合内容和现成实现。镜头的 `style` 字段取目录里的 key。
 
 全片通常一个主风格，加至多一个辅助风格（例如 `clean-ui` 主体 + `kinetic-type` 章节标题）。段落之间换风格要有叙事理由，并保持色板、字体与动作强度连续。Shotcraft 配方适配时，皮肤（色板、字体、材质）统一到本片主风格。
 
@@ -122,3 +122,14 @@
 - **复用源码**：参考片页面暴露 `window.renderAt(t)`，与本 Skill 的 `window.seek(t)` 契约同义，截图脚本调用其一即可；仓库的 `harness/render.mjs` 是一份可参考的逐帧截图实现。复制进镜头目录的代码记入 assets.json（来源与 MIT 许可），按 [确定性渲染契约](mg-prompt-patterns.md#6-确定性渲染契约硬性) 做重复帧与乱序帧检查后再进主片。
 - **素材与依赖**：仓库不含字体文件，按其字体清单或本片已授权字体替换；照片与纹理为 CC0 或公有领域，仍逐项记录。`soft-3d` 需 Blender，属于新依赖，先取得同意。仓库的 `lib/audio` 可代码合成配乐，乐器采样需另取，用作本片 BGM 前按声音策略确认。
 - **评审**：仓库的 `rubric.md` 是一份严格的独立评审提示词（风格还原、概念、动作、排版、质感、声音、技术七项），可在 [独立终检](qa.md#独立审查) 时参考它的维度与"附时间码和具体改法"的要求。
+
+## 11. 开源风格包（Opuscar）
+
+[Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar)（LemoLab，规则与源码 MIT，成片与静帧 CC BY 4.0）为 59 种风格各写了一份完整规则（本质与不是什么、画面版式、剪辑语法、图形、调色、声音、原生动作、材质、引擎、常见坑、变化空间），并各做了一支 30 秒到 2 分多钟的样片，画面、配乐、音效都由代码生成。中文名、分类与原生动作索引由 [chaojifeng-video-design](https://github.com/mileson/chaojifeng-video-design) 整理。序幕把它们收成 `opuscar-<slug>` 风格：规范、代表帧、在线样片链接随包；规则全文与源码按固定版本 `413a6bd` 用 `motion_index.py fetch` 取到本机（`opus:<slug>`，只取文字与代码，约 30 MB）。
+
+- **选风格**：`opuscar-` 风格的代表帧是上游样片的真实截帧（`frame_kind=reference`），`style.json` 的 `gallery.sample_url` 是样片直链，看板画廊和 `recommend` 都会带上。用户想在本机看，`style_tools.py gallery sample <key…>` 先报大小，同意后加 `--yes` 下载并核对哈希。
+- **原生动作当菜单**：`motion_index.py show opus:<slug>` 列出原生动作（英文标题）与规则各节；`style.json` 的 `spec.native_moves` 是同一份。规则写明"一个菜单，用本片需要的几条"——选定后把选中的几条和对应规则段落写进镜头 brief，整片自检的"风格一致"按它们核对。`spec.signature_moves` 是中文摘要，供推荐和检查用。
+- **规则的哪些照搬、哪些按本片改**：材质、版式、剪辑语法、原生动作和"不是什么"照规则做；上游 demo 的故事、产品、台词、BPM、双语字幕、画幅、片长、固定开头结尾都只是那一支样片的选择，按本片的旁白、栏目和画幅改。规则里写的 1920×1080 版式坐标换到竖屏时按它"竖屏是另一种版式，不是裁切"的说明重排。
+- **复用源码**：demo 页面暴露 `window.render(t)`（加 `window.DUR`、`window.READY`，可选 `window.EV` 声音事件、`window.TEXTS` 可读性检查），与本 Skill 的 `window.seek(t)` 同义，截图脚本调用其一即可。先读本风格 `DEMO.md` 的 Engine 一节定位代码，复制进镜头目录、改资源路径，记进 assets.json（来源与 MIT 许可），按 [确定性渲染契约](mg-prompt-patterns.md#6-确定性渲染契约硬性) 检查后再进主片。不要直接跑上游的 `build.sh`：它依赖上游自己的 `core/` 工具链与 TTS、配乐流程，本 Skill 的声音走 [声音后端](backends.md)。
+- **素材**：拉下来的仓库不含视频、音频、图片、字体与模型。标"需素材"的风格（字幕新闻、视觉调查、卫星简报、显微叙事、点云测绘等）要真实素材，按 [素材来源](asset-sources.md) 找并记录许可；每支 demo 的 `CREDITS` 只说明上游样片用了什么，不代表本片可用。3D 风格（`Three.js / WebGL`）渲染慢，先出一帧给用户看。
+- **声音**：规则里的 Sound palette 是方向，不是曲目；上游样片的配乐不能拿来当本片 BGM。game-show、paper-lantern、news-package 三条样片的原声另有限制，只看画面。

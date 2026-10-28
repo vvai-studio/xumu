@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-spy-titles",
+  "name": "60s 间谍片头",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "剪纸感四色片头，剪影人物穿过由片头字幕本身搭成的场景",
+  "signature": "文字就是布景、字幕当节奏、图形匹配剪、斜向网格、剪影木偶、最后拼出片名",
+  "fits": "片头、活动开场、预告片",
+  "implementation": "`opus:spy-titles`（Canvas / SVG 源码）；近亲 `poster-colorblock`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:spy-titles",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#d03030",
+      "#101010",
+      "#301010",
+      "#b03010",
+      "#501010",
+      "#903030"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "文字就是布景",
+      "字幕当节奏",
+      "图形匹配剪",
+      "斜向网格",
+      "剪影木偶",
+      "最后拼出片名"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:spy-titles（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Type is the set.",
+      "Credits are rhythm.",
+      "Graphic match cuts.",
+      "The diagonal grid.",
+      "Silhouette puppets.",
+      "Stop-time gag.",
+      "The object of the chase is the title."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-spy-titles.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/spy-titles.mp4",
+    "sample_sha256": "36e832d72232d331060889c89e24d5dfc29e22b34cc26d9ba3bbe796ddb23e9e",
+    "sample_bytes": 6565918,
+    "sample_duration_s": 44.1,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "spy-titles",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/spy-titles"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-papercut-red",
+  "name": "红色窗花剪纸",
+  "family": "H. 东方传统",
+  "kind": "style",
+  "look": "纸底上的红色关节剪纸，剪就是画，镂空是透光的地方",
+  "signature": "折、剪、展开，镂空即光，对称复制，边角料还有用，镜像成对",
+  "fits": "春节、节庆祝福、民间故事",
+  "implementation": "`opus:papercut-red`（Canvas / SVG 源码）；近亲 `paper-cut`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:papercut-red",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#101030",
+      "#7070b0",
+      "#701030",
+      "#303070",
+      "#303050",
+      "#103050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "折",
+      "剪",
+      "展开，镂空即光，对称复制，边角料还有用，镜像成对"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:papercut-red（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Fold – cut – unfold.",
+      "Holes are light.",
+      "Symmetry replicates.",
+      "Scraps have a future.",
+      "Everything is one flat sheet.",
+      "Mirrored pair."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-papercut-red.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/papercut-red.mp4",
+    "sample_sha256": "2e6ce6b8fed550d584f54e5539646704102e9a6e6380b5571fee6be03cdea390",
+    "sample_bytes": 7752934,
+    "sample_duration_s": 49.0,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "papercut-red",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/papercut-red"
+  }
+}

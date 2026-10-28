@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-pictogram-motion",
+  "name": "象形运动图形",
+  "family": "D. 平面设计流派",
+  "kind": "style",
+  "look": "方格核心图形（圆、半圆、花纹小格成排滑动）、圆头粗线拼成的象形小人、粗体双语字",
+  "signature": "一卡一项、每章一个颜色、每项一个动词、计数砸出、图标墙；每次切换都在鼓点上",
+  "fits": "体育赛事、视觉识别、活动开场",
+  "implementation": "`opus:pictogram-motion`（Canvas / SVG 源码）；近亲 `kinetic-type`",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:pictogram-motion",
+  "needs_assets": false,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#109030",
+      "#109050",
+      "#107030",
+      "#10b050",
+      "#107050",
+      "#309050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "强",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "一卡一项",
+      "每章一个颜色",
+      "每项一个动词",
+      "计数砸出",
+      "图标墙；每次切换都在鼓点上"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:pictogram-motion（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "One card = one item.",
+      "Chapter = colour.",
+      "One verb per item.",
+      "Pace ladder run.",
+      "Long take down a track.",
+      "Count-up slam.",
+      "Icon wall."
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-pictogram-motion.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/pictogram-motion.mp4",
+    "sample_sha256": "5a5fd88c852bc8d408d1274c499cec0ffff73dac70177783dca26c15672cc1ac",
+    "sample_bytes": 22846413,
+    "sample_duration_s": 163.6,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "pictogram-motion",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/pictogram-motion"
+  }
+}

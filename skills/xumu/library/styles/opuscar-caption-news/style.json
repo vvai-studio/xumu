@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "key": "opuscar-caption-news",
+  "name": "字幕新闻",
+  "family": "B. 新闻纪实",
+  "kind": "style",
+  "look": "真实画面与原始文件铺底，超大中文字幕是主角，关键词压黄色块，角落挂来源标签与素材署名",
+  "signature": "第 4 帧砸出最大的数字、字幕分块砸入、原文件高亮后才报数字、定格提问、分账双栏、推近圈注",
+  "fits": "社交新闻、报告解读、数据短片；静音也能看懂",
+  "implementation": "`opus:caption-news`（素材合成 源码）；近亲 `visual-journalism`；真实素材 **需素材**",
+  "tags": [
+    "有参考片"
+  ],
+  "template": null,
+  "reference": "opus:caption-news",
+  "needs_assets": true,
+  "components": [],
+  "spec": {
+    "palette": [
+      "#303030",
+      "#503030",
+      "#101010",
+      "#505030",
+      "#303010",
+      "#505050"
+    ],
+    "fonts": {
+      "title": "",
+      "body": "",
+      "handwriting": ""
+    },
+    "strength_max": "中",
+    "max_chars_per_s": 4.0,
+    "min_dwell_s": 1.2,
+    "signature_moves": [
+      "第 4 帧砸出最大的数字",
+      "字幕分块砸入",
+      "原文件高亮后才报数字",
+      "定格提问",
+      "分账双栏",
+      "推近圈注"
+    ],
+    "forbidden": [],
+    "notes": "规则全文与 demo 源码：motion_index.py show opus:caption-news（先 fetch）；native_moves 是规则第 8 节\"Native moves\"的英文标题，选用哪几条写进镜头 brief。",
+    "palette_status": "draft",
+    "signature_moves_custom": true,
+    "native_moves": [
+      "Frame-4 hook",
+      "Chunk slam with one yellow keyword",
+      "Proportion by darkness",
+      "The document says it",
+      "Freeze and question",
+      "Ledger split",
+      "Lit grid",
+      "Punch and circle",
+      "Map to ground"
+    ]
+  },
+  "gallery": {
+    "frame": "assets/gallery/opuscar-caption-news.jpg",
+    "sample": "",
+    "frame_kind": "reference",
+    "sample_url": "https://github.com/lemomo-ai/lemo-opuscar/releases/download/web/caption-news.mp4",
+    "sample_sha256": "8146cfd754303b796961b388e0e241cc2427d93281855ef021a17a9e8624297e",
+    "sample_bytes": 7877297,
+    "sample_duration_s": 59.5,
+    "sample_audio": true,
+    "credit": "LemoLab · Lemo-Opuscar，CC BY 4.0"
+  },
+  "verified_in": [],
+  "source": {
+    "repository": "lemomo-ai/lemo-opuscar",
+    "revision": "413a6bd6d78ebd3bdd5abaec9538a26867f890df",
+    "slug": "caption-news",
+    "license": "MIT（规则与源码）；代表帧与样片 CC BY 4.0",
+    "adapted_by": "mileson/chaojifeng-video-design（中文名、分类、原生动作索引）",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar/tree/413a6bd6d78ebd3bdd5abaec9538a26867f890df/styles/caption-news"
+  }
+}
