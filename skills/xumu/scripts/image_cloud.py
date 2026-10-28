@@ -197,4 +197,6 @@ def main(argv=None, cfg=None, icfg=None, http=None):
 
 
 if __name__ == '__main__':
+    import key_setup
+    key_setup.load_user_env()   # a key saved after this terminal / Claude started
     sys.exit(main())

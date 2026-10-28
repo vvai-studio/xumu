@@ -1320,12 +1320,13 @@ def register(cfg, name, provider, voice_id=None, owner=None, consent=None, yes=F
     return entry
 
 
-KEY_HELP = '''还没有设置造物社密钥（环境变量 {env}）。请用户自己操作，密钥不要发到聊天里：
+KEY_HELP = '''还没有设置造物社密钥（环境变量 {env}）。密钥由用户自己填，不要发到聊天里：
   1. 登录造物社，在「管理密钥」页新建一把密钥（只显示一次，先复制下来）；
-  2. 在自己的终端里运行（把 sk-你的密钥 换成刚复制的）：
+  2. 推荐：后台运行 key_setup.py，会在浏览器打开一个本机网页，用户粘贴密钥、点保存，验证通过才保存；
+     会用终端的也可以自己运行（把 sk-你的密钥 换成刚复制的；重开终端后生效）：
        Windows：setx {env} "sk-你的密钥"
        macOS：  echo 'export {env}="sk-你的密钥"' >> ~/.zshrc
-  3. 关掉并重新打开终端 / Claude，让新变量生效；然后运行 audio_cloud.py doctor 检查。'''
+  3. 然后运行 audio_cloud.py doctor 检查（网页保存的密钥不用重启就能读到）。'''
 
 
 def check_models(cfg, image, pname, prov, out):
@@ -1600,4 +1601,7 @@ def main(argv=None, cfg=None, http=None):
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
+    import key_setup
+    key_setup.load_user_env()   # a key saved after this terminal / Claude started
     sys.exit(main())

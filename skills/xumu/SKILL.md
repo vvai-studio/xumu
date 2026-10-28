@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装或学习剪辑手法；只转录、润色文案或选题研究时不走完整流程。
 metadata:
-  version: "0.18.0"
+  version: "0.19.0"
 ---
 
 # 序幕
@@ -86,7 +86,7 @@ metadata:
 | Remotion · HyperFrames · HTML 逐帧 · Manim | 渲染引擎；HyperFrames 另可按需提供背后字幕、效果库条目、配乐音效 |
 | FFmpeg | 抠像、合成、混音、编码 |
 
-生图、合成旁白与配乐默认走造物社（用户说"配置 API"时按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用) 引导，密钥由用户自己设进环境变量）：生图默认 `gt-image-2.5-flare` 4K + high，配音海螺 speech-2.8（音色按声纹库 → 平台音色的顺序选），渠道均衡选、先报价。视频等其他外部服务按需获得授权后使用；音效本地合成。
+生图、合成旁白与配乐默认走造物社（用户说"配置 API"时按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用) 引导：后台运行 `key_setup.py` 打开本机网页让用户自己填密钥，第一次配置和换密钥都用它，Agent 不读密钥）：生图默认 `gt-image-2.5-flare` 4K + high，配音海螺 speech-2.8（音色按声纹库 → 平台音色的顺序选），渠道均衡选、先报价。视频等其他外部服务按需获得授权后使用；音效本地合成。
 
 ## 项目记录与工具
 
@@ -139,6 +139,7 @@ python <skill>/scripts/footage.py render --edit <edit> [--size 1080x1920] [--kee
 python <skill>/scripts/cue.py --edit <edit> sync <edit>/visual-plan.json --out <edit>/visual-plan.r2.json --revision r2
 python <skill>/scripts/transcribe_cloud.py estimate <素材…>    # 转录前：各引擎是否可用、是否上传、预估费用
 python <skill>/scripts/transcribe_cloud.py run --engine azure|funasr <素材> --edit <edit> --confirmed   # 用户同意后
+python <skill>/scripts/key_setup.py [--var VVAI_API_KEY]   # 后台运行：本机临时网页，用户粘贴密钥，验证通过才保存进环境变量
 python <skill>/scripts/audio_cloud.py setup [--yes]           # 写入造物社默认设置（生图 / 配音 / 配乐），不写密钥
 python <skill>/scripts/audio_cloud.py setup --smoke --out <目录> --confirmed   # 试跑一句配音 + 一张图
 python <skill>/scripts/audio_cloud.py doctor                  # 配置、密钥是否存在、连通、余额、各项渠道价格
