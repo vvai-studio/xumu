@@ -8,7 +8,7 @@
 
 ## v0.21.0 — 2026-10-30 · 音效接入 Freesound 选材
 
-PR 待开
+PR [#28](https://github.com/vvai-studio/xumu/pull/28)
 
 **新增**
 - 音效层分成两条来源：真实声音（拟音、环境、冲击、呼啸转场）从 Freesound 选材，走相邻 Video Shotcraft 的 `assets/scripts/sfx-source.py`（Python 标准库、无需密钥；默认只取 CC0，用户接受署名时可取 CC BY；下载到项目 `edit/audio/sfx/`，自动复核许可、写 `audio-manifest.json` 与 `FREESOUND-CREDITS.md`）；UI 提示音仍由 `sfx_synth.py` 本地合成并作兜底。配乐不变，仍走造物社 Suno 或用户授权的音乐。
