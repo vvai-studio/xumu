@@ -52,7 +52,7 @@
 
 ## 声音后端
 
-合成旁白和配乐走 `scripts/audio_cloud.py`，音效用本地的 `scripts/sfx_synth.py`。服务商、音色、预算都在用户自己的 `backends.local.json` 的 `audio` 段里（`setup` 会写好造物社的默认设置，其他服务商的格式见 `backends.local.example.json`），密钥只放在其中 `key_env` 指定的环境变量里。分发包不含任何人的音色或密钥。
+合成旁白和配乐走 `scripts/audio_cloud.py`；音效先从 Freesound 选真实声音（相邻 Shotcraft 的 `sfx-source.py`），UI 提示音用本地 `scripts/sfx_synth.py` 合成，见下文**音效**。服务商、音色、预算都在用户自己的 `backends.local.json` 的 `audio` 段里（`setup` 会写好造物社的默认设置，其他服务商的格式见 `backends.local.example.json`），密钥只放在其中 `key_env` 指定的环境变量里。分发包不含任何人的音色或密钥。
 
 **接入与检查**
 
@@ -84,11 +84,12 @@
 5. 两首候选各混一版给用户试听，选定后再进成片。
 6. 用户对音乐本身不满意（风格、乐器、情绪、节奏、太抢）时，回到第 2 步：先复述要改的点，按用户的意见改写 `--prompt` / `--style`（不想要的元素写进排除项），换一个新的 `--name`（如 `bgm2`、`bgm3`），免得覆盖上一轮的候选；按付费规则**重新报价**，再生成一轮，同样过人声检查、截取、各混一版试听。需求和名字都不改时命令会直接复用上一轮结果，不算重新生成。只是音量大小的意见用第 4 步的 `--duck-db` 本地重混，不重新生成、不花钱。连续几轮都不满意时，建议改用用户自己有授权的音乐，或这段不放配乐。
 
-**音效**（`scripts/sfx_synth.py`，本地合成，不花钱，也没有授权问题）
+**音效**（两条来源都不花钱：真实声音从 Freesound 选材，UI 提示音本地合成；配乐不受影响，仍按上面的流程）
 
-- 预设：`pop`（花字、贴纸弹出）、`click`（界面点击、逐字出现）、`ding`（重点、标签）、`sparkle`（闪光）、`whoosh`（转场）、`thud`（落地）。`--pitch`、`--length`、`--seed` 让相邻的同类音效听起来不完全一样。
-- 时间点取画面事件的 cue 时间（例如花字比语音晚 2 帧出现，音效就落在同一帧），写成 `events.json`，`sfx_synth.py track events.json --len <片长> --out sfx.wav` 合成一条音效轨；音效峰值一般比人声低 10～15 dB。
-- 音效轨先和旁白合在一起，再用 `music mix` 加配乐；在 `visual-plan.json` 里按镜头登记 `sfx` 条目时，`file` 用单个音效（`sfx_synth.py make`）。
+- **真实声音先选材**：拟音、环境、质感类（纸张、键盘、开门、雨、街道、冲击、呼啸转场）用相邻 `video-shotcraft/assets/scripts/sfx-source.py`（按[发现顺序](#发现顺序)找到 Shotcraft 目录；Python 标准库、无需密钥，`get` 与 `analyze` 需要 ffmpeg/ffprobe）。`search "<英文声源描述>" --max-duration <秒> --limit 5` 列候选，默认只要 CC0，用户接受署名时加 `--license by`；按声源匹配、时长、评分人数选，不只看下载量。`get fs:<id> … --out-dir <edit>/audio/sfx` 下载到本项目，自动复核许可，写 `audio-manifest.json`（来源、许可、SHA-256、能量峰 `energy_peak_seconds`）和 `FREESOUND-CREDITS.md`。下载的是 MP3 预览，不标成原始无损；CC BY 条目要进成片署名或发布页说明。一次只搜一个声源、最多 3 页，网站超时或限流就停止自动调用，给出素材页让用户人工下载。规则全文见 Shotcraft 的 `references/sfx-sourcing.md`。
+- **UI 提示音本地合成**：`sfx_synth.py` 六个预设 `pop`（花字、贴纸弹出）、`click`（界面点击、逐字出现）、`ding`（重点、标签）、`sparkle`（闪光）、`whoosh`（转场）、`thud`（落地）；`--pitch`、`--length`、`--seed` 让相邻的同类音效听起来不完全一样。没有网络或搜不到合适声音时也用它兜底。
+- **铺轨**：时间点取画面事件的 cue 时间（例如花字比语音晚 2 帧出现，音效就落在同一帧），写成 `events.json`：一条事件要么 `preset`，要么 `file`（下载的 MP3 或任意 WAV；`peak` 填 manifest 里的 `energy_peak_seconds`，让能量峰正好落在 `t`，`start` / `length` 可截段）。`sfx_synth.py track events.json --len <片长> --out sfx.wav` 合成一条音效轨；音效峰值一般比人声低 10～15 dB。
+- 音效轨先和旁白合在一起，再用 `music mix` 加配乐；在 `visual-plan.json` 里按镜头登记 `sfx` 条目时，`file` 指向单个音效文件（下载的 MP3 或 `sfx_synth.py make` 的 WAV），来源与许可记进 `assets.json`。
 
 **没有配置时**：明确告诉用户缺少配音或配乐接口，给出选项：按 [造物社 API](#造物社-api配置一次图片配音配乐共用) 配置、配音自己录音（走原声剪辑链）、或做无旁白的片子；配乐可以用用户自己有授权的音乐，或不放配乐。不悄悄改用其他免费引擎。
 

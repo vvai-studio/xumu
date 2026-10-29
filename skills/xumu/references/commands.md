@@ -71,7 +71,8 @@ python <skill>/scripts/audio_cloud.py music generate --edit <edit> --prompt … 
 python <skill>/scripts/audio_cloud.py music fit <曲> --len <秒> --out <wav> | music mix --music <wav> --video <片> --out <片>
 python <skill>/scripts/image_cloud.py estimate --prompt … [--aspect 16:9]   # 生图报价，免费
 python <skill>/scripts/image_cloud.py generate --edit <edit> --name <镜头名> --prompt … [--aspect 9:16] [--ref <图>] [--transparent] --confirmed
-python <skill>/scripts/sfx_synth.py make pop --out pop.wav | track events.json --len <秒> --out sfx.wav   # 本地合成音效
+python <shotcraft>/assets/scripts/sfx-source.py search "paper slide" --max-duration 1 --limit 5 | get fs:<id> --out-dir <edit>/audio/sfx | analyze <文件>   # Freesound 真实音效（<shotcraft> = 相邻 video-shotcraft 目录，默认 CC0）
+python <skill>/scripts/sfx_synth.py make pop --out pop.wav | track events.json --len <秒> --out sfx.wav   # 本地合成 UI 提示音；events 里的 file 事件把下载的音效按能量峰铺进同一条轨
 python <skill>/scripts/media_tools.py clips | cutpoint | level | measure | normalize | fontcheck ...
 python <skill>/scripts/hf_upgrade_check.py --work <空目录>     # 每月一次：HyperFrames 受控升级检查
 python <skill>/scripts/motion_index.py search 对比 | show gn:split-compare | show mg15:19-paperclip | show opus:caption-news | build --force

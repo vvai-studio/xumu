@@ -252,6 +252,10 @@ def report_optional() -> None:
     if scribe_file:
         note += " | video-use/.env holds ELEVENLABS_API_KEY: Video Use will pick paid Scribe over the local engine"
     results.append(("Transcription engine", bool(cloud), note))
+    sfx = Path(__file__).resolve().parents[2] / "video-shotcraft" / "assets" / "scripts" / "sfx-source.py"
+    results.append(("Shotcraft SFX sourcing", sfx.is_file(),
+                    "Freesound search/download next to xumu (CC0 by default; get/analyze need ffmpeg)" if sfx.is_file() else
+                    "video-shotcraft not found next to xumu: real sound effects fall back to sfx_synth.py presets"))
 
 
 def main() -> int:
@@ -272,7 +276,7 @@ def main() -> int:
     width = max(len(n) for n, _, _ in results)
     for name, ok, note in results:
         print(f"[{'OK' if ok else '!!'}] {name.ljust(width)}  {note}")
-    required_fail = [n for n, ok, _ in results if not ok and not n.startswith(("Node", "Remotion", "Local transcription", "Transcription engine"))]
+    required_fail = [n for n, ok, _ in results if not ok and not n.startswith(("Node", "Remotion", "Local transcription", "Transcription engine", "Shotcraft SFX"))]
     return 1 if required_fail else 0
 
 

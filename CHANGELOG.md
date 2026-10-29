@@ -6,6 +6,20 @@
 
 ---
 
+## v0.21.0 — 2026-10-30 · 音效接入 Freesound 选材
+
+PR 待开
+
+**新增**
+- 音效层分成两条来源：真实声音（拟音、环境、冲击、呼啸转场）从 Freesound 选材，走相邻 Video Shotcraft 的 `assets/scripts/sfx-source.py`（Python 标准库、无需密钥；默认只取 CC0，用户接受署名时可取 CC BY；下载到项目 `edit/audio/sfx/`，自动复核许可、写 `audio-manifest.json` 与 `FREESOUND-CREDITS.md`）；UI 提示音仍由 `sfx_synth.py` 本地合成并作兜底。配乐不变，仍走造物社 Suno 或用户授权的音乐。
+- `sfx_synth.py track` 新增 `file` 事件：下载的 MP3 或任意 WAV 可按 `peak`（manifest 的 `energy_peak_seconds`）对齐 cue 铺进同一条音效轨，支持 `start` / `length` 截段、负偏移自动去头；16-bit 48 kHz WAV 直接读，其他格式经 ffmpeg 解码。
+- `setup_env.py --check` 报告相邻 Shotcraft 的选材脚本在不在（缺了只是提示，不算失败）。
+
+**文档**
+- `backends.md` 声音后端、`asset-sources.md` §9、`style-stack.md`、`commands.md`、`agents/editor.md`、SKILL.md 按新的音效链改写；素材来源里补了三个只能人工挑选的免费音效站及其许可要点。
+
+---
+
 ## v0.20.1 — 2026-10-28 · 静态图片清点修复
 
 PR [#27](https://github.com/vvai-studio/xumu/pull/27)

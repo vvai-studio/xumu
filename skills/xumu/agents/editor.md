@@ -31,4 +31,4 @@
 
 ## 工具与出口
 
-口播剪辑用 `voice_edit.py`，剪素材用 `footage.py`，时间换算与同步用 `cue.py`，计划检查、指纹与差异用 `plan_tools.py`，合规检查用 `style_tools.py check`，素材与响度用 `media_tools.py`，配音、配乐、生图、数字人、音效分别用 `audio_cloud.py`、`image_cloud.py`、`avatar_cloud.py`、`sfx_synth.py`；用法见 [命令速查](../references/commands.md)。规则见 [制作路线与合成](../references/production.md)、[时间线契约](../references/timeline.md)、[验收与交付](../references/qa.md)。出口：成片、可继续修改的工程、`verify/` 里的验收证据。
+口播剪辑用 `voice_edit.py`，剪素材用 `footage.py`，时间换算与同步用 `cue.py`，计划检查、指纹与差异用 `plan_tools.py`，合规检查用 `style_tools.py check`，素材与响度用 `media_tools.py`，配音、配乐、生图、数字人分别用 `audio_cloud.py`、`image_cloud.py`、`avatar_cloud.py`，音效用相邻 Shotcraft 的 `sfx-source.py` 选真实声音、`sfx_synth.py` 合成提示音并铺轨；用法见 [命令速查](../references/commands.md)。规则见 [制作路线与合成](../references/production.md)、[时间线契约](../references/timeline.md)、[验收与交付](../references/qa.md)。出口：成片、可继续修改的工程、`verify/` 里的验收证据。
