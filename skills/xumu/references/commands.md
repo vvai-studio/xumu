@@ -9,7 +9,8 @@
 ## 命令
 
 ```text
-python <skill>/scripts/setup_env.py --check            # 只报告环境，不安装
+python <skill>/scripts/first_run.py [--check] [--no-key] [--smoke]   # 第一次用的总入口：环境自装 + 相邻 Skill + 动效索引 + 密钥网页 + 配置 + 免费体检
+python <skill>/scripts/setup_env.py [--check]          # 每次进实际制作前：自检自装免费依赖（--check 只报告）
 python <skill>/scripts/director.py init --workspace <工作区> --name <频道名> --platform <平台>   # 建频道档案（品牌层）
 python <skill>/scripts/director.py series add --channel <工作区>/channel --key <栏目> --title <名> [--spine narration|storyline|script|music|order] [--style <风格key>] [--copy-from <栏目>]
 python <skill>/scripts/director.py propose --edit <edit> --channel <工作区>/channel [--series <栏目>] [--inputs <素材…>] [--first-time]   # 决策书草稿

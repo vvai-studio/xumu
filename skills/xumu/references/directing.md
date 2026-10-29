@@ -44,7 +44,7 @@
 3. **配方能否准确表达关系？** 只需换素材、中文、色板、布局、实体数量且保留动作语法时，属于配方适配。中文内容和真实图片都可以适配。
 4. **缺口究竟是什么？** 独有因果链、随真实数据变化的图表、算法或流程规则、空间结构、行业专属示意，现有配方表达不了时定制；写明关系与所比较配方的不足。
 5. **能否混合？** 例如自绘流程节点解释机制，外层用配方运镜聚焦；标清借用的运动与原创的图解，同一时刻只有一个主动作。
-6. **定制怎么写？** 查找顺序固定：Shotcraft 镜头卡 → [解说语法](explainer-grammar.md) 与本地动效参考（`motion_index.py`）→（仅当用户点名的效果在前两者中没有时）HyperFrames 效果库搜一次，见 [后端发现](backends.md#hyperframes-按需接入) → 灵感索引与从零定制。不对每个段落都走遍所有来源。第 4 问的缺口成立后，读 [mg-prompt-patterns.md](mg-prompt-patterns.md)：按段落用途从 mg-inspiration-index.json 入围 2–4 条并看样片，选一个形式概念，写本镜 brief（锁定文案、视觉规范、分镜、动作规则、禁用清单、自检）。灵感条目多为无旁白炫技片，按该文件第 2 节翻译成口播节奏和本片风格强度。
+6. **定制怎么写？** 查找顺序固定：Shotcraft 镜头卡 → [解说语法](explainer-grammar.md) 与本地动效参考（`motion_index.py search`，每个动态段必跑，命中与否都记进选择表）→（仅当用户点名的效果在前两者中没有时）HyperFrames 效果库搜一次，见 [后端发现](backends.md#hyperframes-按需接入) → 灵感索引与从零定制。不对每个段落都走遍所有来源。第 4 问的缺口成立后，读 [mg-prompt-patterns.md](mg-prompt-patterns.md)：按段落用途从 mg-inspiration-index.json 入围 2–4 条并看样片，选一个形式概念，写本镜 brief（锁定文案、视觉规范、分镜、动作规则、禁用清单、自检）。灵感条目多为无旁白炫技片，按该文件第 2 节翻译成口播节奏和本片风格强度。
 
 `route` 记录设计来源（shotcraft、mg、illustration……），`engine` 记录渲染引擎，`style` 记录画面语言，三者相互独立。素材属性记在 assets.json。混合镜头按主要来源记 route，必要时拆成有意义的多个 shot_id。
 

@@ -11,6 +11,20 @@
 
 不猜测任何人电脑上的盘符、用户名或插件缓存路径。只检查本次路线需要的后端。路径存在只说明文件在；能否调用、账户是否登录、是否有余额与上传授权，以实际工具调用为准。`project.md` 记录实际使用的版本或文件哈希。
 
+## 首次自检
+
+第一次在一台电脑上用序幕（`backends.local.json` 没有 `first_run` 记录）时，后台运行总入口 `scripts/first_run.py`，它按顺序做完这些事并打印一张清单：
+
+1. **环境**：调用 `setup_env.py`，自检并自行装好缺的免费依赖：FFmpeg、Python 包、Node（winget / brew / apt）、Remotion npm 缓存、本地转录运行时、动效参考索引（约 155 MB，需要 git 与网络；早于 Opuscar 的索引自动重建）。不逐项征求同意。
+2. **相邻 Skill**：`video-use`、`video-shotcraft` 是否在同一个 `skills/` 目录，Shotcraft 是否带 Freesound 音效选材脚本。
+3. **造物社密钥**：环境变量没有 `VVAI_API_KEY` 时打开本机密钥网页（`key_setup.py`），等用户自己粘贴，最多等 10 分钟；密钥不经过你，也不经过聊天。告诉用户“网页已打开，贴完即可”。`--no-key` 跳过这一步。
+4. **声音与生图配置**：`audio_cloud.py setup --yes` 写入造物社默认值（已有的不动）。
+5. **免费体检**：有密钥时跑 `audio_cloud.py doctor`：连通、余额、价格、音色。
+6. **付费试跑**：只在 `--smoke` 时做，一句配音加一张图约 ¥0.14，先问用户。
+7. **记录**：把 `first_run`（版本、日期、各步结果）写进 `backends.local.json`，之后每次进实际制作前只跑秒级的 `setup_env.py`。
+
+退出码 0 表示环境齐了（密钥可以还没配，只影响付费生成），1 表示必需项没装上（清单里 `[!!]` 的行给出手动办法），2 表示密钥网页超时。`--check` 只看不动。跑完把清单原样汇报给用户，没装上的说明怎么手动装。
+
 ## 各后端
 
 - **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（自检并自行装好缺的免费依赖，`--check` 只报告）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
@@ -28,7 +42,7 @@
 - **本地转录的已知问题**：部分 Windows 电脑上 ctranslate2 4.7 / 4.8 一加载模型就崩溃（进程直接退出，Python 捕获不到）。`setup_env.py` 会在独立子进程里试加载模型，检测到崩溃时提示改装已验证可用的 ctranslate2 4.6.0。
 - **Video Shotcraft**：读取相邻 `video-shotcraft/SKILL.md`、`references/shots/`、`gallery/api/library.json` 及选定的准确 demo，按 [Shotcraft 选镜头](shotcraft-direction.md) 使用。分发包包含卡片和实现源码，不包含 Mixkit 第三方音频；需要声音时用接收方自己已获授权的素材。读卡不需要 `npm install`，依赖只装在使用它的镜头项目里。本地动态 MP4 样片可能缺席，按导演接入核对在线样片或自行短测，不能冒称已看过。上游 Skill 保持只读。
 - **定制 MG 灵感索引**：自带 `references/mg-inspiration-index.json`（32 条精选，只有链接与中文摘要），用 `scripts/mg_inspiration.py` 按用途筛选读取，不整份载入。样片与原提示词在线读取；不可访问时标"未验证动态参考"，不阻塞制作。它只提供写法与手法参考，不附带可复用代码或素材。
-- **动效参考库**（只读，可选）：gongnyang/awesome-ai-motion、bang-motion 与 HyperFrames registry 元数据，由 `motion_index.py fetch` 下载到参考库目录（环境变量 `XUMU_REFS`，或个人配置的 `refs`，默认与 `skills/` 同级的 `_refs/`），再 `motion_index.py build` 建索引后检索。许可见 [素材来源](asset-sources.md#7-动效与组件参考库本机只读)。没有下载时，解说语法与风格目录里的组件编号仍可作为线索，在线查阅原仓库。
+- **动效参考库**（只读，必备：`setup_env.py` 自动下载并建索引，导演做画面方案时每个动态段必查）：gongnyang/awesome-ai-motion、bang-motion 与 HyperFrames registry 元数据，由 `motion_index.py fetch` 下载到参考库目录（环境变量 `XUMU_REFS`，或个人配置的 `refs`，默认与 `skills/` 同级的 `_refs/`），再 `motion_index.py build` 建索引后检索。许可见 [素材来源](asset-sources.md#7-动效与组件参考库本机只读)。没有下载时，解说语法与风格目录里的组件编号仍可作为线索，在线查阅原仓库。
 - **手法库**：手法卡在本 Skill 的 `library/`；素材目录由环境变量 `XUMU_LIBRARY_MEDIA` 或个人配置的 `learning.media_root` 指定。见 [学习模式](learning.md)。个人配置里登记的其他只读参考库，同样只读检索。
 - **Remotion**：有可用的官方 Remotion Skill 时按当前安装版本读取 `remotion-best-practices`，按任务再加 `remotion-create`、`remotion-render`；没有时查官方文档并在项目内安装相容的 Remotion 包。工程依赖版本由项目 `package.json` 决定，与文档 Skill 版本无关；升级前先做兼容验证。
 - **HyperFrames**：加载 `hyperframes` 及相关子 Skill，按其规范编写与渲染；版本锁定在项目 `package.json`。作为主合成引擎的已验证版本与实测经验见 [制作路线与合成](production.md#hyperframes)；作为按需后端的用法见下文。

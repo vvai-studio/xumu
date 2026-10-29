@@ -159,14 +159,18 @@ def ensure_node(check: bool) -> None:
     if node_major() >= 18 and shutil.which("npm") and shutil.which("npx"):
         results.append(("Node.js >= 18 + npm", True, f"v{node_major()}"))
         return
+    installed = False
     if not check:
-        system_install("nodejs", "node" if os.name != "nt" else "OpenJS.NodeJS.LTS")
+        installed = system_install("nodejs", "node" if os.name != "nt" else "OpenJS.NodeJS.LTS")
         if shutil.which("apt-get") and not shutil.which("npm"):
             system_install("npm", "node")
     ok = node_major() >= 18 and bool(shutil.which("npm"))
     results.append(("Node.js >= 18 + npm", ok,
                     f"v{node_major()}" if ok else
-                    "missing/too old - install Node 20 LTS from https://nodejs.org (only needed for animation shots)"))
+                    "installed just now but not on this process's PATH yet: open a new terminal / agent session and rerun"
+                    if installed else
+                    "missing/too old - could not install automatically; install Node 20 LTS from https://nodejs.org "
+                    "(needed for Remotion and Shotcraft animation shots)"))
 
 
 def warm_remotion(check: bool) -> None:
@@ -175,7 +179,7 @@ def warm_remotion(check: bool) -> None:
     if check:
         results.append(("Remotion npm cache", True, "not checked (warmed on an install run; --no-remotion skips)"))
         return
-    ok = run(["npm", "cache", "add", "remotion", "@remotion/cli", "@remotion/bundler",
+    ok = run([shutil.which("npm") or "npm", "cache", "add", "remotion",   # Windows: npm is npm.cmd, which() finds it "@remotion/cli", "@remotion/bundler",
               "@remotion/renderer", "react", "react-dom"])
     results.append(("Remotion npm cache", ok, "warmed" if ok else "skipped (network?)"))
     # Chrome Headless Shell is fetched by Remotion on first render; Linux needs these libs.
@@ -322,8 +326,7 @@ def main() -> int:
     width = max(len(n) for n, _, _ in results)
     for name, ok, note in results:
         print(f"[{'OK' if ok else '!!'}] {name.ljust(width)}  {note}")
-    required_fail = [n for n, ok, _ in results if not ok and not n.startswith(("Node", "Remotion", "Local transcription", "Transcription engine", "Shotcraft SFX",
-                                                                  "Motion reference"))]
+    required_fail = [n for n, ok, _ in results if not ok and not n.startswith(("Local transcription", "Transcription engine", "Shotcraft SFX"))]
     return 1 if required_fail else 0
 
 

@@ -215,11 +215,12 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 | Azure Speech Key | 可选：Azure 快速转录 | 环境变量 `AZURE_SPEECH_KEY`，加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
 | 阿里云 Model Studio Key | 可选：Fun-ASR 转录（国际版） | 环境变量 `DASHSCOPE_API_KEY` |
 | 造物社 API 密钥 | 可选：生图、配音、配乐、数字人 | 环境变量 `VVAI_API_KEY`；对 Agent 说"配置 API"，它会打开本机网页让你粘贴密钥（不用终端，换密钥也一样），`audio_cloud.py setup` 写配置、`doctor` 检查。其他服务商见示例配置 |
-| 动效参考库 | 可选：解说语法与风格的组件检索 | `setup_env.py` 自动拉取并建索引（约 155MB，需要 git 与网络）；也可手动 `motion_index.py fetch` 后 `build` |
+| 动效参考库 | 必备：导演做画面方案时每段自动检索 | `setup_env.py` 自动拉取并建索引（约 155MB，需要 git 与网络）；也可手动 `motion_index.py fetch` 后 `build` |
 
-首次实际制作时 Agent 会自动运行环境自检并装好缺的免费依赖，装完告诉你装了什么；也可以手动：
+第一次用时 Agent 会后台运行总入口 `first_run.py`：装齐免费依赖、建动效索引、打开本机网页让你贴造物社密钥、写好配置、免费体检，跑完给你一张清单；之后每次制作前只跑秒级的 `setup_env.py`。也可以手动：
 
 ```bash
+python skills/xumu/scripts/first_run.py            # 第一次：总入口（--no-key 跳过密钥网页，--smoke 付费试跑）
 python skills/xumu/scripts/setup_env.py --check   # 只报告，不安装
 python skills/xumu/scripts/setup_env.py            # 缺什么装什么（含 Remotion 缓存与动效索引）
 python skills/xumu/scripts/setup_env.py --no-remotion --no-refs   # 跳过 Remotion 预取与动效索引

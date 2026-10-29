@@ -216,9 +216,10 @@ Update: `/plugin marketplace update vvai`
 | Alibaba Cloud Model Studio key | Optional: Fun-ASR transcription (international) | `DASHSCOPE_API_KEY` |
 | 造物社 (vvai) API key | Optional: images, narration, music, digital presenter | Environment variable `VVAI_API_KEY`; tell the agent "配置 API" and it opens a local page where you paste the key (no terminal needed; the same for changing keys; `audio_cloud.py setup` writes the config, `doctor` checks it). Other providers: see the example config |
 
-The agent runs the environment check automatically the first time it actually produces something, installs whatever free dependency is missing and then tells you what it installed; you can also run it by hand:
+The first time, the agent runs the `first_run.py` entry point in the background: it installs the free dependencies, builds the motion reference index, opens a local page for you to paste your 造物社 key, writes the config and runs the free check-up, then hands you the checklist; after that every production run only needs the quick `setup_env.py`. You can also run them by hand:
 
 ```bash
+python skills/xumu/scripts/first_run.py            # first time: the single entry point (--no-key skips the key page, --smoke runs the paid test)
 python skills/xumu/scripts/setup_env.py --check   # report only, install nothing
 python skills/xumu/scripts/setup_env.py            # install whatever is missing (incl. Remotion cache and motion index)
 python skills/xumu/scripts/setup_env.py --no-remotion --no-refs   # skip the Remotion pre-fetch and the motion index

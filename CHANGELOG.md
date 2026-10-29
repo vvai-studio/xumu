@@ -6,7 +6,7 @@
 
 ---
 
-## v0.21.0 — 2026-10-30 · 音效接入 Freesound 选材，环境自检自装
+## v0.21.0 — 2026-10-30 · 音效接入 Freesound 选材，首次自检总入口
 
 PR [#28](https://github.com/vvai-studio/xumu/pull/28)
 
@@ -15,6 +15,9 @@ PR [#28](https://github.com/vvai-studio/xumu/pull/28)
 - `sfx_synth.py track` 新增 `file` 事件：下载的 MP3 或任意 WAV 可按 `peak`（manifest 的 `energy_peak_seconds`）对齐 cue 铺进同一条音效轨，支持 `start` / `length` 截段、负偏移自动去头；16-bit 48 kHz WAV 直接读，其他格式经 ffmpeg 解码。
 - `setup_env.py --check` 报告相邻 Shotcraft 的选材脚本在不在（缺了只是提示，不算失败）。
 - **环境自检改成自行安装**：第一次进实际制作时 Agent 直接运行 `setup_env.py`，缺的免费依赖（FFmpeg、Python 包、Node、Remotion 缓存、本地转录运行时、动效参考索引）当场装好，不再逐项征求同意，装完汇报装了什么、哪项没装上。Remotion 缓存预热与动效索引拉取现在是默认动作（`--no-remotion`、`--no-refs` 可跳过）；索引是 Opuscar 之前建的会自动重建。付费服务与账号仍由用户自己配。原则 6 与 SKILL.md 启动第 4 条、`agents/system.md`、`backends.md`、README 同步改写。
+- **一次性总入口 `first_run.py`**：第一次在一台电脑上用时只跑它：环境自装 → 相邻 Skill 检查 → 动效索引 → 打开本机密钥网页等用户贴造物社密钥 → `audio_cloud.py setup --yes` 写默认配置 → `doctor` 免费体检 →（`--smoke` 时）付费试跑，最后把 `first_run`（版本、日期、各步结果）记进 `backends.local.json`，之后每次制作前只跑秒级的 `setup_env.py`。`--check` 只看不动，`--no-key` 跳过密钥网页。
+- **动效参考库从“可选、手动”改为必备、必查**：`setup_env.py` 自动下载并建索引；导演做画面方案时每个动态段都跑 `motion_index.py search`，命中的 gn / hf / mg15 / opus ID 与 Shotcraft 候选一起写进选择表，没命中也记录；编剧定故事线前查 gongnyang 成序列配方。`agents/director.md`、`agents/screenwriter.md`、`directing.md`、`backends.md` 同步。
+- **Node 与 Remotion 缓存归入必需项**：Node 由 `setup_env.py` 经 winget / brew / apt 自动装，刚装上但本进程 PATH 没刷新时会提示重开会话；修复 Windows 下 subprocess 找不到 `npm.cmd` 导致 Remotion 预热一直被“跳过”的问题。
 - 内置的 `skills/video-shotcraft` 从上游 43bd349 更新到 1266a3e（2026-10-30）：带上 Freesound 选材脚本与手册、声音设计手册重写、Workbench 的 Windows 修复；镜头卡仍 124 张；照旧不含任何音频文件。
 
 **文档**
