@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.20.1-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.21.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -113,7 +113,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - 🧱 **One master timeline**: `visual-plan.json` + `plan_tools.py` structural checks and hand-off manifest export
 - ♻️ **Change one thing, not the whole film**: each shot records a render fingerprint; after an edit, `plan_tools.py diff` lists which shots need re-rendering and which only moved and can be reused; word-synced moments inside a shot follow the cut
 - 🔌 **HyperFrames**: can be the main composition engine (e.g. the whiteboard one-take); otherwise used on demand for behind-subject captions, effects Shotcraft lacks, or music/SFX, always under Xumu's control
-- 🛠 **One-command setup**: `setup_env.py` detects and installs FFmpeg, Python deps and faster-whisper, and checks Node.js; it test-loads the transcription model in a separate process and repairs the ctranslate2 crash seen on some Windows PCs
+- 🛠 **One-command setup**: `setup_env.py` checks and installs on its own: FFmpeg, Python deps, faster-whisper, Node.js, the Remotion cache and the motion reference index, without asking item by item; it test-loads the transcription model in a separate process and repairs the ctranslate2 crash seen on some Windows PCs
 
 ## Good fit / not a fit
 
@@ -142,7 +142,7 @@ Full version (Chinese): **[docs/USAGE.md](./docs/USAGE.md)**.
 2. **Two confirmation points are mandatory**: the edit/narration strategy and the full visual plan. A vague "make a video" is not approval to cut.
 3. **Source footage is never overwritten**: all outputs go to `edit/` next to your footage, or `outputs/<project-name>/edit/`.
 4. **Permissions stay scoped**: publishing, voice cloning, uploading media and paid generation each need your separate approval; a digital presenter uses only your own photo (or one whose subject agreed) and is made only when you ask or confirm the brief's suggestion; API keys live only in environment variables, never in plans or logs.
-5. **Bring your own licensed audio**: this repo ships **no** third-party music or SFX. Use music you hold a licence for, or generate it through your own configured provider; sound effects are synthesised locally by default.
+5. **Bring your own licensed audio**: this repo ships **no** third-party music or SFX. Use music you hold a licence for, or generate it through your own configured provider; sound effects are sourced from Freesound (CC0 by default, via Shotcraft's sourcing script, provenance and licence recorded) and UI cues are synthesised locally.
 6. **Judge real renders**: a passing `plan_tools.py check` means the structure is valid, not that the video is good; a matching transcript doesn't mean the voice sounds smooth, so unheard audio is reported as "awaiting a listen".
 7. **No downgraded deliverables**: before final delivery the agent runs `media_tools.py deliver-check`; the video must not be smaller than the source footage (portrait 1080×1920 and up) or it is not delivered. Draft/preview renders carry "draft/preview" in the file name and are never shipped as the final video.
 
@@ -210,18 +210,19 @@ Update: `/plugin marketplace update vvai`
 | Python 3.10+ | Editing, transcription, plan checks | Install yourself |
 | FFmpeg / ffprobe | Media processing and compositing | Installed by `setup_env.py` |
 | faster-whisper | Free local transcription | Installed by `setup_env.py` |
-| Node.js 18+ | Remotion animation rendering | Install yourself; `setup_env.py --remotion` pre-fetches deps |
+| Node.js 18+ | Remotion animation rendering | Installed by `setup_env.py` (winget / brew / apt), which also pre-fetches the Remotion packages |
 | ElevenLabs API key | Optional: cloud transcription + speaker diarization | Set the `ELEVENLABS_API_KEY` environment variable |
 | Azure Speech key | Optional: Azure fast transcription | `AZURE_SPEECH_KEY` plus `AZURE_SPEECH_ENDPOINT` or `AZURE_SPEECH_REGION` |
 | Alibaba Cloud Model Studio key | Optional: Fun-ASR transcription (international) | `DASHSCOPE_API_KEY` |
 | 造物社 (vvai) API key | Optional: images, narration, music, digital presenter | Environment variable `VVAI_API_KEY`; tell the agent "配置 API" and it opens a local page where you paste the key (no terminal needed; the same for changing keys; `audio_cloud.py setup` writes the config, `doctor` checks it). Other providers: see the example config |
 
-The agent runs the environment check automatically the first time it actually produces something; you can also run it by hand:
+The first time, the agent runs the `first_run.py` entry point in the background: it installs the free dependencies, builds the motion reference index, opens a local page for you to paste your 造物社 key, writes the config and runs the free check-up, then hands you the checklist; after that every production run only needs the quick `setup_env.py`. You can also run them by hand:
 
 ```bash
+python skills/xumu/scripts/first_run.py            # first time: the single entry point (--no-key skips the key page, --smoke runs the paid test)
 python skills/xumu/scripts/setup_env.py --check   # report only, install nothing
-python skills/xumu/scripts/setup_env.py            # install whatever is missing
-python skills/xumu/scripts/setup_env.py --remotion # when Remotion animation is needed
+python skills/xumu/scripts/setup_env.py            # install whatever is missing (incl. Remotion cache and motion index)
+python skills/xumu/scripts/setup_env.py --no-remotion --no-refs   # skip the Remotion pre-fetch and the motion index
 ```
 
 ## Repository layout

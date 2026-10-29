@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """One-shot environment setup for the xumu (序幕) plugin.
 
-Checks and, where possible, installs everything the three skills need to actually cut a film:
-  - FFmpeg / ffprobe          (apt-get, dnf, apk or brew)
+Checks and installs, on its own, everything the three skills need to actually cut a film. Free local
+dependencies are installed without asking item by item (the agent reports afterwards what was installed);
+paid services and accounts (vvai keys etc.) are never touched here.
+  - FFmpeg / ffprobe          (winget, apt-get, dnf, apk or brew; static build as last resort)
   - Python deps for Video Use (requests librosa matplotlib pillow numpy + faster-whisper)
-  - Node.js >= 18 + npm       (for Remotion / Shotcraft animation shots)
-  - Optional: warm the npm cache with Remotion (--remotion) so project installs are fast
+  - Node.js >= 18 + npm       (winget / apt-get / dnf / apk / brew; for Remotion / Shotcraft animation shots)
+  - Remotion npm cache        (warmed by default so project installs are fast; --no-remotion skips it)
+  - Motion reference index    (gongnyang / HyperFrames registry / mg-styles-15 / Opuscar, ~155 MB, needs git;
+                               fetched and built by default, rebuilt when it predates Opuscar; --no-refs skips it)
   - Optional: pre-download the local whisper model (--whisper-model small|medium|large-v3)
   - Local transcription runtime probe: loads a whisper model in a separate process; ctranslate2 4.7/4.8
     crash on load on some Windows PCs, so a crash is repaired by pinning the verified ctranslate2 4.6.0
@@ -14,20 +18,28 @@ Idempotent: anything already present is skipped. Safe to run at the start of eve
 production session. Never writes into the plugin/skill directories.
 
 Usage:
-    python3 setup_env.py              # check + install missing
+    python3 setup_env.py              # check + install everything missing (the normal first-run call)
     python3 setup_env.py --check      # report only, change nothing
-    python3 setup_env.py --remotion --whisper-model small
+    python3 setup_env.py --no-remotion --no-refs --whisper-model small
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import os
 from pathlib import Path
 import platform
 import shutil
 import subprocess
 import sys
+
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
 
 PY_DEPS = {  # import name -> pip name
     "requests": "requests",
@@ -154,20 +166,27 @@ def ensure_node(check: bool) -> None:
     if node_major() >= 18 and shutil.which("npm") and shutil.which("npx"):
         results.append(("Node.js >= 18 + npm", True, f"v{node_major()}"))
         return
+    installed = False
     if not check:
-        system_install("nodejs", "node" if os.name != "nt" else "OpenJS.NodeJS.LTS")
+        installed = system_install("nodejs", "node" if os.name != "nt" else "OpenJS.NodeJS.LTS")
         if shutil.which("apt-get") and not shutil.which("npm"):
             system_install("npm", "node")
     ok = node_major() >= 18 and bool(shutil.which("npm"))
     results.append(("Node.js >= 18 + npm", ok,
                     f"v{node_major()}" if ok else
-                    "missing/too old - install Node 20 LTS from https://nodejs.org (only needed for animation shots)"))
+                    "installed just now but not on this process's PATH yet: open a new terminal / agent session and rerun"
+                    if installed else
+                    "missing/too old - could not install automatically; install Node 20 LTS from https://nodejs.org "
+                    "(needed for Remotion and Shotcraft animation shots)"))
 
 
 def warm_remotion(check: bool) -> None:
-    if check or node_major() < 18:
+    if node_major() < 18:
         return
-    ok = run(["npm", "cache", "add", "remotion", "@remotion/cli", "@remotion/bundler",
+    if check:
+        results.append(("Remotion npm cache", True, "not checked (warmed on an install run; --no-remotion skips)"))
+        return
+    ok = run([shutil.which("npm") or "npm", "cache", "add", "remotion",   # Windows: npm is npm.cmd, which() finds it "@remotion/cli", "@remotion/bundler",
               "@remotion/renderer", "react", "react-dom"])
     results.append(("Remotion npm cache", ok, "warmed" if ok else "skipped (network?)"))
     # Chrome Headless Shell is fetched by Remotion on first render; Linux needs these libs.
@@ -175,6 +194,40 @@ def warm_remotion(check: bool) -> None:
         libs = ("libnss3 libdbus-1-3 libatk1.0-0 libgbm1 libasound2 libxrandr2 libxkbcommon0 "
                 "libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2")
         run(sudo() + ["apt-get", "install", "-y", "-qq", *libs.split()])
+
+
+def ensure_motion_index(check: bool) -> None:
+    """Motion reference index (gongnyang / HyperFrames registry / mg-styles-15 / Opuscar): fetch + build when missing,
+    rebuild when it was built before the Opuscar source existed."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import motion_index
+    except Exception as exc:  # noqa: BLE001 - any import problem just downgrades to a report
+        results.append(("Motion reference index", False, f"motion_index.py not importable: {exc}"))
+        return
+    index = motion_index.default_index_path()
+    stale = False
+    if index.is_file():
+        try:
+            stale = "lemo-opuscar" not in json.loads(index.read_text(encoding="utf-8")).get("counts", {})
+        except (OSError, ValueError):
+            stale = True
+        if not stale:
+            results.append(("Motion reference index", True, f"present: {index}"))
+            return
+    what = "predates Opuscar, rebuild" if stale else "missing"
+    if check:
+        results.append(("Motion reference index", False,
+                        f"{what}: {index} (motion_index.py fetch + build, ~155 MB, needs git and network)"))
+        return
+    if not shutil.which("git"):
+        results.append(("Motion reference index", False, f"{what}, but git is not installed - install git, then rerun"))
+        return
+    script = str(Path(__file__).resolve().parent / "motion_index.py")
+    ok = run([sys.executable, script, "fetch"], quiet=False) and run([sys.executable, script, "build", "--force"], quiet=False)
+    ok = ok and index.is_file()
+    results.append(("Motion reference index", ok, f"built: {index}" if ok else
+                    "fetch/build failed (network or git?) - optional; rerun motion_index.py fetch + build --force later"))
 
 
 CT2_PIN = ["ctranslate2==4.6.0", "setuptools<81"]   # 4.6.0 still imports pkg_resources
@@ -252,27 +305,35 @@ def report_optional() -> None:
     if scribe_file:
         note += " | video-use/.env holds ELEVENLABS_API_KEY: Video Use will pick paid Scribe over the local engine"
     results.append(("Transcription engine", bool(cloud), note))
+    sfx = Path(__file__).resolve().parents[2] / "video-shotcraft" / "assets" / "scripts" / "sfx-source.py"
+    results.append(("Shotcraft SFX sourcing", sfx.is_file(),
+                    "Freesound search/download next to xumu (CC0 by default; get/analyze need ffmpeg)" if sfx.is_file() else
+                    "video-shotcraft not found next to xumu: real sound effects fall back to sfx_synth.py presets"))
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="report only, install nothing")
-    ap.add_argument("--remotion", action="store_true", help="pre-fetch Remotion packages + Linux render libs")
+    ap.add_argument("--remotion", action="store_true", help=argparse.SUPPRESS)   # old flag; warming is now the default
+    ap.add_argument("--no-remotion", action="store_true", help="skip warming the Remotion npm cache")
+    ap.add_argument("--no-refs", action="store_true", help="skip fetching/building the motion reference index")
     ap.add_argument("--whisper-model", default=None, help="pre-download a faster-whisper model (e.g. small)")
     a = ap.parse_args()
 
     ensure_ffmpeg(a.check)
     ensure_python(a.check)
     ensure_node(a.check)
-    if a.remotion:
+    if not a.no_remotion:
         warm_remotion(a.check)
     check_whisper_runtime(a.whisper_model, a.check)
+    if not a.no_refs:
+        ensure_motion_index(a.check)
     report_optional()
 
     width = max(len(n) for n, _, _ in results)
     for name, ok, note in results:
         print(f"[{'OK' if ok else '!!'}] {name.ljust(width)}  {note}")
-    required_fail = [n for n, ok, _ in results if not ok and not n.startswith(("Node", "Remotion", "Local transcription", "Transcription engine"))]
+    required_fail = [n for n, ok, _ in results if not ok and not n.startswith(("Local transcription", "Transcription engine", "Shotcraft SFX"))]
     return 1 if required_fail else 0
 
 

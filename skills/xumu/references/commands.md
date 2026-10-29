@@ -9,7 +9,8 @@
 ## 命令
 
 ```text
-python <skill>/scripts/setup_env.py --check            # 只报告环境，不安装
+python <skill>/scripts/first_run.py [--check] [--no-key] [--smoke]   # 第一次用的总入口：环境自装 + 相邻 Skill + 动效索引 + 密钥网页 + 配置 + 免费体检
+python <skill>/scripts/setup_env.py [--check]          # 每次进实际制作前：自检自装免费依赖（--check 只报告）
 python <skill>/scripts/director.py init --workspace <工作区> --name <频道名> --platform <平台>   # 建频道档案（品牌层）
 python <skill>/scripts/director.py series add --channel <工作区>/channel --key <栏目> --title <名> [--spine narration|storyline|script|music|order] [--style <风格key>] [--copy-from <栏目>]
 python <skill>/scripts/director.py propose --edit <edit> --channel <工作区>/channel [--series <栏目>] [--inputs <素材…>] [--first-time]   # 决策书草稿
@@ -71,7 +72,8 @@ python <skill>/scripts/audio_cloud.py music generate --edit <edit> --prompt … 
 python <skill>/scripts/audio_cloud.py music fit <曲> --len <秒> --out <wav> | music mix --music <wav> --video <片> --out <片>
 python <skill>/scripts/image_cloud.py estimate --prompt … [--aspect 16:9]   # 生图报价，免费
 python <skill>/scripts/image_cloud.py generate --edit <edit> --name <镜头名> --prompt … [--aspect 9:16] [--ref <图>] [--transparent] --confirmed
-python <skill>/scripts/sfx_synth.py make pop --out pop.wav | track events.json --len <秒> --out sfx.wav   # 本地合成音效
+python <shotcraft>/assets/scripts/sfx-source.py search "paper slide" --max-duration 1 --limit 5 | get fs:<id> --out-dir <edit>/audio/sfx | analyze <文件>   # Freesound 真实音效（<shotcraft> = 相邻 video-shotcraft 目录，默认 CC0）
+python <skill>/scripts/sfx_synth.py make pop --out pop.wav | track events.json --len <秒> --out sfx.wav   # 本地合成 UI 提示音；events 里的 file 事件把下载的音效按能量峰铺进同一条轨
 python <skill>/scripts/media_tools.py clips | cutpoint | level | measure | normalize | fontcheck ...
 python <skill>/scripts/hf_upgrade_check.py --work <空目录>     # 每月一次：HyperFrames 受控升级检查
 python <skill>/scripts/motion_index.py search 对比 | show gn:split-compare | show mg15:19-paperclip | show opus:caption-news | build --force

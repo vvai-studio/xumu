@@ -27,6 +27,13 @@ import subprocess
 import sys
 import urllib.request
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 
 PURPOSES = {'주목 끌기': '吸引注意', '설명': '解释', '비교': '对比', '순서·흐름': '顺序流程', '강조': '强调',

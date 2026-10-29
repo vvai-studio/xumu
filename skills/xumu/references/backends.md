@@ -11,9 +11,23 @@
 
 不猜测任何人电脑上的盘符、用户名或插件缓存路径。只检查本次路线需要的后端。路径存在只说明文件在；能否调用、账户是否登录、是否有余额与上传授权，以实际工具调用为准。`project.md` 记录实际使用的版本或文件哈希。
 
+## 首次自检
+
+第一次在一台电脑上用序幕（`backends.local.json` 没有 `first_run` 记录）时，后台运行总入口 `scripts/first_run.py`，它按顺序做完这些事并打印一张清单：
+
+1. **环境**：调用 `setup_env.py`，自检并自行装好缺的免费依赖：FFmpeg、Python 包、Node（winget / brew / apt）、Remotion npm 缓存、本地转录运行时、动效参考索引（约 155 MB，需要 git 与网络；早于 Opuscar 的索引自动重建）。不逐项征求同意。
+2. **相邻 Skill**：`video-use`、`video-shotcraft` 是否在同一个 `skills/` 目录，Shotcraft 是否带 Freesound 音效选材脚本。
+3. **造物社密钥**：环境变量没有 `VVAI_API_KEY` 时打开本机密钥网页（`key_setup.py`），等用户自己粘贴，最多等 10 分钟；密钥不经过你，也不经过聊天。告诉用户“网页已打开，贴完即可”。`--no-key` 跳过这一步。
+4. **声音与生图配置**：`audio_cloud.py setup --yes` 写入造物社默认值（已有的不动）。
+5. **免费体检**：有密钥时跑 `audio_cloud.py doctor`：连通、余额、价格、音色。
+6. **付费试跑**：只在 `--smoke` 时做，一句配音加一张图约 ¥0.14，先问用户。
+7. **记录**：把 `first_run`（版本、日期、各步结果）写进 `backends.local.json`，之后每次进实际制作前只跑秒级的 `setup_env.py`。
+
+退出码 0 表示环境齐了（密钥可以还没配，只影响付费生成），1 表示必需项没装上（清单里 `[!!]` 的行给出手动办法），2 表示密钥网页超时。`--check` 只看不动。跑完把清单原样汇报给用户，没装上的说明怎么手动装。
+
 ## 各后端
 
-- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（先 `--check`，经用户同意再安装）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
+- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（自检并自行装好缺的免费依赖，`--check` 只报告）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
 - **转录引擎与费用（先确认再跑）**：转录前运行 `transcribe_cloud.py estimate <素材…>`，把表格给用户看：总时长、各引擎是否可用、是否上传音频、预估费用。用户选定引擎并同意上传与费用后才运行；用户没表态时只用本地引擎。
 
   | 引擎 | 怎么跑 | 特点 |
@@ -28,7 +42,7 @@
 - **本地转录的已知问题**：部分 Windows 电脑上 ctranslate2 4.7 / 4.8 一加载模型就崩溃（进程直接退出，Python 捕获不到）。`setup_env.py` 会在独立子进程里试加载模型，检测到崩溃时提示改装已验证可用的 ctranslate2 4.6.0。
 - **Video Shotcraft**：读取相邻 `video-shotcraft/SKILL.md`、`references/shots/`、`gallery/api/library.json` 及选定的准确 demo，按 [Shotcraft 选镜头](shotcraft-direction.md) 使用。分发包包含卡片和实现源码，不包含 Mixkit 第三方音频；需要声音时用接收方自己已获授权的素材。读卡不需要 `npm install`，依赖只装在使用它的镜头项目里。本地动态 MP4 样片可能缺席，按导演接入核对在线样片或自行短测，不能冒称已看过。上游 Skill 保持只读。
 - **定制 MG 灵感索引**：自带 `references/mg-inspiration-index.json`（32 条精选，只有链接与中文摘要），用 `scripts/mg_inspiration.py` 按用途筛选读取，不整份载入。样片与原提示词在线读取；不可访问时标"未验证动态参考"，不阻塞制作。它只提供写法与手法参考，不附带可复用代码或素材。
-- **动效参考库**（只读，可选）：gongnyang/awesome-ai-motion、bang-motion 与 HyperFrames registry 元数据，由 `motion_index.py fetch` 下载到参考库目录（环境变量 `XUMU_REFS`，或个人配置的 `refs`，默认与 `skills/` 同级的 `_refs/`），再 `motion_index.py build` 建索引后检索。许可见 [素材来源](asset-sources.md#7-动效与组件参考库本机只读)。没有下载时，解说语法与风格目录里的组件编号仍可作为线索，在线查阅原仓库。
+- **动效参考库**（只读，必备：`setup_env.py` 自动下载并建索引，导演做画面方案时每个动态段必查）：gongnyang/awesome-ai-motion、bang-motion 与 HyperFrames registry 元数据，由 `motion_index.py fetch` 下载到参考库目录（环境变量 `XUMU_REFS`，或个人配置的 `refs`，默认与 `skills/` 同级的 `_refs/`），再 `motion_index.py build` 建索引后检索。许可见 [素材来源](asset-sources.md#7-动效与组件参考库本机只读)。没有下载时，解说语法与风格目录里的组件编号仍可作为线索，在线查阅原仓库。
 - **手法库**：手法卡在本 Skill 的 `library/`；素材目录由环境变量 `XUMU_LIBRARY_MEDIA` 或个人配置的 `learning.media_root` 指定。见 [学习模式](learning.md)。个人配置里登记的其他只读参考库，同样只读检索。
 - **Remotion**：有可用的官方 Remotion Skill 时按当前安装版本读取 `remotion-best-practices`，按任务再加 `remotion-create`、`remotion-render`；没有时查官方文档并在项目内安装相容的 Remotion 包。工程依赖版本由项目 `package.json` 决定，与文档 Skill 版本无关；升级前先做兼容验证。
 - **HyperFrames**：加载 `hyperframes` 及相关子 Skill，按其规范编写与渲染；版本锁定在项目 `package.json`。作为主合成引擎的已验证版本与实测经验见 [制作路线与合成](production.md#hyperframes)；作为按需后端的用法见下文。
@@ -52,7 +66,7 @@
 
 ## 声音后端
 
-合成旁白和配乐走 `scripts/audio_cloud.py`，音效用本地的 `scripts/sfx_synth.py`。服务商、音色、预算都在用户自己的 `backends.local.json` 的 `audio` 段里（`setup` 会写好造物社的默认设置，其他服务商的格式见 `backends.local.example.json`），密钥只放在其中 `key_env` 指定的环境变量里。分发包不含任何人的音色或密钥。
+合成旁白和配乐走 `scripts/audio_cloud.py`；音效先从 Freesound 选真实声音（相邻 Shotcraft 的 `sfx-source.py`），UI 提示音用本地 `scripts/sfx_synth.py` 合成，见下文**音效**。服务商、音色、预算都在用户自己的 `backends.local.json` 的 `audio` 段里（`setup` 会写好造物社的默认设置，其他服务商的格式见 `backends.local.example.json`），密钥只放在其中 `key_env` 指定的环境变量里。分发包不含任何人的音色或密钥。
 
 **接入与检查**
 
@@ -84,11 +98,12 @@
 5. 两首候选各混一版给用户试听，选定后再进成片。
 6. 用户对音乐本身不满意（风格、乐器、情绪、节奏、太抢）时，回到第 2 步：先复述要改的点，按用户的意见改写 `--prompt` / `--style`（不想要的元素写进排除项），换一个新的 `--name`（如 `bgm2`、`bgm3`），免得覆盖上一轮的候选；按付费规则**重新报价**，再生成一轮，同样过人声检查、截取、各混一版试听。需求和名字都不改时命令会直接复用上一轮结果，不算重新生成。只是音量大小的意见用第 4 步的 `--duck-db` 本地重混，不重新生成、不花钱。连续几轮都不满意时，建议改用用户自己有授权的音乐，或这段不放配乐。
 
-**音效**（`scripts/sfx_synth.py`，本地合成，不花钱，也没有授权问题）
+**音效**（两条来源都不花钱：真实声音从 Freesound 选材，UI 提示音本地合成；配乐不受影响，仍按上面的流程）
 
-- 预设：`pop`（花字、贴纸弹出）、`click`（界面点击、逐字出现）、`ding`（重点、标签）、`sparkle`（闪光）、`whoosh`（转场）、`thud`（落地）。`--pitch`、`--length`、`--seed` 让相邻的同类音效听起来不完全一样。
-- 时间点取画面事件的 cue 时间（例如花字比语音晚 2 帧出现，音效就落在同一帧），写成 `events.json`，`sfx_synth.py track events.json --len <片长> --out sfx.wav` 合成一条音效轨；音效峰值一般比人声低 10～15 dB。
-- 音效轨先和旁白合在一起，再用 `music mix` 加配乐；在 `visual-plan.json` 里按镜头登记 `sfx` 条目时，`file` 用单个音效（`sfx_synth.py make`）。
+- **真实声音先选材**：拟音、环境、质感类（纸张、键盘、开门、雨、街道、冲击、呼啸转场）用相邻 `video-shotcraft/assets/scripts/sfx-source.py`（按[发现顺序](#发现顺序)找到 Shotcraft 目录；Python 标准库、无需密钥，`get` 与 `analyze` 需要 ffmpeg/ffprobe）。`search "<英文声源描述>" --max-duration <秒> --limit 5` 列候选，默认只要 CC0，用户接受署名时加 `--license by`；按声源匹配、时长、评分人数选，不只看下载量。`get fs:<id> … --out-dir <edit>/audio/sfx` 下载到本项目，自动复核许可，写 `audio-manifest.json`（来源、许可、SHA-256、能量峰 `energy_peak_seconds`）和 `FREESOUND-CREDITS.md`。下载的是 MP3 预览，不标成原始无损；CC BY 条目要进成片署名或发布页说明。一次只搜一个声源、最多 3 页，网站超时或限流就停止自动调用，给出素材页让用户人工下载。规则全文见 Shotcraft 的 `references/sfx-sourcing.md`。
+- **UI 提示音本地合成**：`sfx_synth.py` 六个预设 `pop`（花字、贴纸弹出）、`click`（界面点击、逐字出现）、`ding`（重点、标签）、`sparkle`（闪光）、`whoosh`（转场）、`thud`（落地）；`--pitch`、`--length`、`--seed` 让相邻的同类音效听起来不完全一样。没有网络或搜不到合适声音时也用它兜底。
+- **铺轨**：时间点取画面事件的 cue 时间（例如花字比语音晚 2 帧出现，音效就落在同一帧），写成 `events.json`：一条事件要么 `preset`，要么 `file`（下载的 MP3 或任意 WAV；`peak` 填 manifest 里的 `energy_peak_seconds`，让能量峰正好落在 `t`，`start` / `length` 可截段）。`sfx_synth.py track events.json --len <片长> --out sfx.wav` 合成一条音效轨；音效峰值一般比人声低 10～15 dB。
+- 音效轨先和旁白合在一起，再用 `music mix` 加配乐；在 `visual-plan.json` 里按镜头登记 `sfx` 条目时，`file` 指向单个音效文件（下载的 MP3 或 `sfx_synth.py make` 的 WAV），来源与许可记进 `assets.json`。
 
 **没有配置时**：明确告诉用户缺少配音或配乐接口，给出选项：按 [造物社 API](#造物社-api配置一次图片配音配乐共用) 配置、配音自己录音（走原声剪辑链）、或做无旁白的片子；配乐可以用用户自己有授权的音乐，或不放配乐。不悄悄改用其他免费引擎。
 
@@ -128,7 +143,7 @@ HyperFrames 是另行安装的独立插件，不随本包分发。除了被选�
 - **工程位置**：每项在 `edit/shots/<shot_id>/hyperframes/` 独立建工程，不写进用户原素材目录或本 Skill 目录。
 - **时间与记录**：时长和起点以 visual-plan.json 为准。效果库镜头记 `route=mg`，并在 assets.json 记条目名和"HyperFrames Registry"；背后字幕人物段记 `route=real`，注明字幕由 embedded-captions 生成；配乐音效在 assets.json 记来源与授权条款。
 - **不用的部分**：它的 faceless-explainer、talking-head-recut、product-launch-video、general-video 与本 Skill 功能重叠，本 Skill 主导的项目不调用。
-- **权限**：首次运行可能安装 npm 依赖、下载抠像与转录模型，media-use 需要 HeyGen 账户登录；这些都先告知用户再做。不自动运行 `skills update`，不自动发送 `hyperframes feedback` 缺口报告（会把查询发到外部），需要时先问用户。
+- **权限**：首次运行可能安装 npm 依赖、下载抠像与转录模型，这些免费项直接做、做完汇报；media-use 需要 HeyGen 账户登录，先告知用户再做。不自动运行 `skills update`，不自动发送 `hyperframes feedback` 缺口报告（会把查询发到外部），需要时先问用户。
 
 ### 背后字幕的衔接
 

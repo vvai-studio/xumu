@@ -10,6 +10,10 @@ thud (landing). --pitch scales frequency, --length scales duration, --seed varie
 
 events.json: [{"t": 2.13, "preset": "pop", "gain": -8, "pitch": 1.1, "seed": 4}, ...] in programme seconds; `track`
 lays them on one silent track of --len seconds (48 kHz mono, 16-bit) that the composition mixes as its SFX layer.
+A file event {"t": 5.0, "file": "audio/sfx/fs-648387.mp3", "gain": -10, "peak": 0.335} lays a downloaded sound
+(Freesound via Shotcraft's sfx-source.py, or any WAV/MP3) so that its energy peak ("peak", seconds from the file
+start, e.g. the manifest's energy_peak_seconds) lands on t; optional "start"/"length" trim the file in seconds.
+16-bit 48 kHz WAV is read directly, anything else is decoded through ffmpeg.
 Keep effects about 10-15 dB under the voice; vary pitch or seed between neighbours so repeats do not sound stamped.
 """
 import argparse
@@ -17,6 +21,7 @@ import json
 import math
 from pathlib import Path
 import random
+import subprocess
 import sys
 import wave
 
@@ -124,13 +129,55 @@ def write_wav(path, samples):
         w.writeframes(pcm.tobytes())
 
 
+def load_audio(path, start=0.0, length=None):
+    """Mono float samples at SR from an audio file: 16-bit 48 kHz WAV directly, anything else through ffmpeg."""
+    np = _np()
+    path = Path(path)
+    data = None
+    if path.suffix.lower() == '.wav':
+        try:
+            with wave.open(str(path)) as w:
+                if w.getsampwidth() == 2 and w.getframerate() == SR:
+                    raw = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(float) / 32768
+                    data = raw.reshape(-1, w.getnchannels()).mean(axis=1)
+        except (wave.Error, EOFError):
+            data = None
+    if data is None:
+        cmd = ['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-']
+        try:
+            pcm = subprocess.run(cmd, capture_output=True, check=True).stdout
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise SystemExit(f'cannot decode {path}: {exc} (ffmpeg is needed for non-WAV files)')
+        data = np.frombuffer(pcm, dtype='<f4').astype(float)
+    a = int(round(start * SR))
+    b = len(data) if length is None else a + int(round(length * SR))
+    return data[a:b]
+
+
+def event_samples(e):
+    """One event -> (samples, start sample on the track). Preset events start at t; file events put their peak on t."""
+    np = _np()
+    if 'file' in e:
+        start = float(e.get('start', 0.0))
+        s = load_audio(e['file'], start, e.get('length'))
+        if not len(s):
+            raise SystemExit(f"{e['file']}: no audio in the selected range")
+        peak = float(np.abs(s).max()) or 1.0
+        s = s / peak * 10 ** (e.get('gain', -10.0) / 20)
+        lead = max(0.0, float(e.get('peak', start)) - start)   # seconds from the cut start to the energy peak
+        return s, int(round((e['t'] - lead) * SR))
+    s = make(e['preset'], e.get('pitch', 1.0), e.get('length', 1.0), e.get('seed', 0), e.get('gain', -8.0))
+    return s, int(round(e['t'] * SR))
+
+
 def track(events, length):
     np = _np()
     out = np.zeros(int(SR * length))
     for e in events:
-        s = make(e['preset'], e.get('pitch', 1.0), e.get('length', 1.0), e.get('seed', 0), e.get('gain', -8.0))
-        at = int(round(e['t'] * SR))
-        if at >= len(out):
+        s, at = event_samples(e)
+        if at < 0:   # peak alignment pulled the start before 0: drop the head
+            s, at = s[-at:], 0
+        if at >= len(out) or not len(s):
             continue
         m = min(len(s), len(out) - at)
         out[at:at + m] += s[:m]

@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.20.1-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.21.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -113,7 +113,7 @@ flowchart LR
 - 🧱 **唯一主时间线**：`visual-plan.json` + `plan_tools.py` 结构检查与交接清单导出
 - ♻️ **改一处不重做整片**：每个镜头记录渲染指纹，修改后 `plan_tools.py diff` 列出哪些镜头要重渲、哪些只挪位置可复用；剪辑后镜头内部跟字的时刻自动顺延
 - 🔌 **HyperFrames**：可作主合成引擎（如白板一镜到底）；另在「背后字幕 / Shotcraft 缺的效果 / 配乐音效」三种情况下按需调用，始终由序幕总控
-- 🛠 **一键环境**：`setup_env.py` 自动检测并安装 FFmpeg、Python 依赖、faster-whisper，检查 Node.js；在独立进程里试加载转录模型，遇到部分 Windows 电脑上的 ctranslate2 崩溃会自动改装可用版本
+- 🛠 **一键环境**：`setup_env.py` 自检自装：FFmpeg、Python 依赖、faster-whisper、Node.js、Remotion 缓存、动效参考索引，缺什么装什么、不逐项询问；在独立进程里试加载转录模型，遇到部分 Windows 电脑上的 ctranslate2 崩溃会自动改装可用版本
 
 ## 适合 / 不适合
 
@@ -142,7 +142,7 @@ flowchart LR
 2. **两个确认点必须过**：剪辑/旁白策略确认、整片画面方案确认。笼统的「做个视频」不等于批准删改。
 3. **素材不会被覆盖**：所有产物写在素材目录下的 `edit/`，或 `outputs/<项目名>/edit/`。
 4. **授权不越界**：发布、克隆声音、上传素材、付费生成都需要你单独同意；数字人只用本人照片（或已取得本人同意的照片），只在你要求或决策书建议并经你确认时生成；API Key 只放环境变量，不写进计划和日志。
-5. **音频自备授权**：本仓库**不包含**任何第三方音乐/音效文件。配乐用你自己有授权的音乐，或经你自己配置的服务商生成；音效默认本地合成。
+5. **音频自备授权**：本仓库**不包含**任何第三方音乐/音效文件。配乐用你自己有授权的音乐，或经你自己配置的服务商生成；音效先从 Freesound 选 CC0 真实声音（经 Shotcraft 的选材脚本，自动记来源与许可），UI 提示音本地合成。
 6. **验收看真实渲染**：`plan_tools.py check` 通过只代表结构正确，不代表成片质量通过；转录对得上也不代表口播听起来顺，没试听过的声音标为「待试听确认」。
 7. **交付不降规格**：正式交付前跑 `media_tools.py deliver-check`，成片分辨率不得低于原素材（竖屏 1080×1920 起），不通过不交付；草稿/预览渲染文件名带「草稿/预览」字样，不当成片交付。
 
@@ -210,19 +210,20 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 | Python 3.10+ | 剪辑、转录、计划检查 | 自行安装 |
 | FFmpeg / ffprobe | 媒体处理与合成 | `setup_env.py` 自动安装 |
 | faster-whisper | 本地免费转录 | `setup_env.py` 自动安装 |
-| Node.js 18+ | Remotion 动画渲染 | 自行安装；`setup_env.py --remotion` 预取依赖 |
+| Node.js 18+ | Remotion 动画渲染 | `setup_env.py` 自动安装（winget / brew / apt），并预取 Remotion 依赖 |
 | ElevenLabs API Key | 可选：云端转录 + 说话人区分 | 设置环境变量 `ELEVENLABS_API_KEY` |
 | Azure Speech Key | 可选：Azure 快速转录 | 环境变量 `AZURE_SPEECH_KEY`，加 `AZURE_SPEECH_ENDPOINT` 或 `AZURE_SPEECH_REGION` |
 | 阿里云 Model Studio Key | 可选：Fun-ASR 转录（国际版） | 环境变量 `DASHSCOPE_API_KEY` |
 | 造物社 API 密钥 | 可选：生图、配音、配乐、数字人 | 环境变量 `VVAI_API_KEY`；对 Agent 说"配置 API"，它会打开本机网页让你粘贴密钥（不用终端，换密钥也一样），`audio_cloud.py setup` 写配置、`doctor` 检查。其他服务商见示例配置 |
-| 动效参考库 | 可选：解说语法与风格的组件检索 | `python skills/xumu/scripts/motion_index.py fetch` 后 `build`（约 155MB，需要 git 与网络） |
+| 动效参考库 | 必备：导演做画面方案时每段自动检索 | `setup_env.py` 自动拉取并建索引（约 155MB，需要 git 与网络）；也可手动 `motion_index.py fetch` 后 `build` |
 
-首次实际制作时 Agent 会自动运行环境检查；也可以手动：
+第一次用时 Agent 会后台运行总入口 `first_run.py`：装齐免费依赖、建动效索引、打开本机网页让你贴造物社密钥、写好配置、免费体检，跑完给你一张清单；之后每次制作前只跑秒级的 `setup_env.py`。也可以手动：
 
 ```bash
+python skills/xumu/scripts/first_run.py            # 第一次：总入口（--no-key 跳过密钥网页，--smoke 付费试跑）
 python skills/xumu/scripts/setup_env.py --check   # 只报告，不安装
-python skills/xumu/scripts/setup_env.py            # 缺什么装什么
-python skills/xumu/scripts/setup_env.py --remotion # 需要 Remotion 动画时
+python skills/xumu/scripts/setup_env.py            # 缺什么装什么（含 Remotion 缓存与动效索引）
+python skills/xumu/scripts/setup_env.py --no-remotion --no-refs   # 跳过 Remotion 预取与动效索引
 ```
 
 ## 仓库结构

@@ -40,4 +40,4 @@
 
 ## 工具与出口
 
-清点、归属打分、参考登记、决策书更新用 `director.py`（propose / inventory / classify / reference / update），配方用 `craft.py`（suggest / apply）；用法见 [命令速查](../references/commands.md)，格的字段定义见 [创作板块](../references/director.md#编剧页)。第 0～5 格填完，交给导演。
+清点、归属打分、参考登记、决策书更新用 `director.py`（propose / inventory / classify / reference / update），配方用 `craft.py`（suggest / apply），故事线定型前再用 `motion_index.py search <主题或结构词> --source gn` 看 gongnyang 的成序列配方，合适的写进第 4 格，不等用户提示；用法见 [命令速查](../references/commands.md)，格的字段定义见 [创作板块](../references/director.md#编剧页)。第 0～5 格填完，交给导演。
