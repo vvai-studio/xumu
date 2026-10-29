@@ -6,7 +6,7 @@
 
 ---
 
-## v0.21.0 — 2026-10-30 · 音效接入 Freesound 选材
+## v0.21.0 — 2026-10-30 · 音效接入 Freesound 选材，环境自检自装
 
 PR [#28](https://github.com/vvai-studio/xumu/pull/28)
 
@@ -14,6 +14,7 @@ PR [#28](https://github.com/vvai-studio/xumu/pull/28)
 - 音效层分成两条来源：真实声音（拟音、环境、冲击、呼啸转场）从 Freesound 选材，走相邻 Video Shotcraft 的 `assets/scripts/sfx-source.py`（Python 标准库、无需密钥；默认只取 CC0，用户接受署名时可取 CC BY；下载到项目 `edit/audio/sfx/`，自动复核许可、写 `audio-manifest.json` 与 `FREESOUND-CREDITS.md`）；UI 提示音仍由 `sfx_synth.py` 本地合成并作兜底。配乐不变，仍走造物社 Suno 或用户授权的音乐。
 - `sfx_synth.py track` 新增 `file` 事件：下载的 MP3 或任意 WAV 可按 `peak`（manifest 的 `energy_peak_seconds`）对齐 cue 铺进同一条音效轨，支持 `start` / `length` 截段、负偏移自动去头；16-bit 48 kHz WAV 直接读，其他格式经 ffmpeg 解码。
 - `setup_env.py --check` 报告相邻 Shotcraft 的选材脚本在不在（缺了只是提示，不算失败）。
+- **环境自检改成自行安装**：第一次进实际制作时 Agent 直接运行 `setup_env.py`，缺的免费依赖（FFmpeg、Python 包、Node、Remotion 缓存、本地转录运行时、动效参考索引）当场装好，不再逐项征求同意，装完汇报装了什么、哪项没装上。Remotion 缓存预热与动效索引拉取现在是默认动作（`--no-remotion`、`--no-refs` 可跳过）；索引是 Opuscar 之前建的会自动重建。付费服务与账号仍由用户自己配。原则 6 与 SKILL.md 启动第 4 条、`agents/system.md`、`backends.md`、README 同步改写。
 - 内置的 `skills/video-shotcraft` 从上游 43bd349 更新到 1266a3e（2026-10-30）：带上 Freesound 选材脚本与手册、声音设计手册重写、Workbench 的 Windows 修复；镜头卡仍 124 张；照旧不含任何音频文件。
 
 **文档**

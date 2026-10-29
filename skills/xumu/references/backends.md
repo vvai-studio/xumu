@@ -13,7 +13,7 @@
 
 ## 各后端
 
-- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（先 `--check`，经用户同意再安装）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
+- **Video Use**：读取相邻 `video-use/SKILL.md` 与任务相关的 helper。剪辑和转录前运行 `scripts/setup_env.py`（自检并自行装好缺的免费依赖，`--check` 只报告）。若安装器创建了 `video-use/.venv`，用对应平台的 Python 解释器运行 helper；否则验证当前 Python 环境。检查密钥只判断变量是否存在，不输出密钥或整份 `.env`。
 - **转录引擎与费用（先确认再跑）**：转录前运行 `transcribe_cloud.py estimate <素材…>`，把表格给用户看：总时长、各引擎是否可用、是否上传音频、预估费用。用户选定引擎并同意上传与费用后才运行；用户没表态时只用本地引擎。
 
   | 引擎 | 怎么跑 | 特点 |
@@ -129,7 +129,7 @@ HyperFrames 是另行安装的独立插件，不随本包分发。除了被选�
 - **工程位置**：每项在 `edit/shots/<shot_id>/hyperframes/` 独立建工程，不写进用户原素材目录或本 Skill 目录。
 - **时间与记录**：时长和起点以 visual-plan.json 为准。效果库镜头记 `route=mg`，并在 assets.json 记条目名和"HyperFrames Registry"；背后字幕人物段记 `route=real`，注明字幕由 embedded-captions 生成；配乐音效在 assets.json 记来源与授权条款。
 - **不用的部分**：它的 faceless-explainer、talking-head-recut、product-launch-video、general-video 与本 Skill 功能重叠，本 Skill 主导的项目不调用。
-- **权限**：首次运行可能安装 npm 依赖、下载抠像与转录模型，media-use 需要 HeyGen 账户登录；这些都先告知用户再做。不自动运行 `skills update`，不自动发送 `hyperframes feedback` 缺口报告（会把查询发到外部），需要时先问用户。
+- **权限**：首次运行可能安装 npm 依赖、下载抠像与转录模型，这些免费项直接做、做完汇报；media-use 需要 HeyGen 账户登录，先告知用户再做。不自动运行 `skills update`，不自动发送 `hyperframes feedback` 缺口报告（会把查询发到外部），需要时先问用户。
 
 ### 背后字幕的衔接
 
