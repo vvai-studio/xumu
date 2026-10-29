@@ -8,6 +8,13 @@ from pathlib import Path
 import re
 import sys
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 KINDS = ('structure', 'edit', 'motion', 'style', 'type', 'sound', 'workflow')

@@ -18,6 +18,7 @@ PR [#28](https://github.com/vvai-studio/xumu/pull/28)
 - **一次性总入口 `first_run.py`**：第一次在一台电脑上用时只跑它：环境自装 → 相邻 Skill 检查 → 动效索引 → 打开本机密钥网页等用户贴造物社密钥 → `audio_cloud.py setup --yes` 写默认配置 → `doctor` 免费体检 →（`--smoke` 时）付费试跑，最后把 `first_run`（版本、日期、各步结果）记进 `backends.local.json`，之后每次制作前只跑秒级的 `setup_env.py`。`--check` 只看不动，`--no-key` 跳过密钥网页。
 - **动效参考库从“可选、手动”改为必备、必查**：`setup_env.py` 自动下载并建索引；导演做画面方案时每个动态段都跑 `motion_index.py search`，命中的 gn / hf / mg15 / opus ID 与 Shotcraft 候选一起写进选择表，没命中也记录；编剧定故事线前查 gongnyang 成序列配方。`agents/director.md`、`agents/screenwriter.md`、`directing.md`、`backends.md` 同步。
 - **Node 与 Remotion 缓存归入必需项**：Node 由 `setup_env.py` 经 winget / brew / apt 自动装，刚装上但本进程 PATH 没刷新时会提示重开会话；修复 Windows 下 subprocess 找不到 `npm.cmd` 导致 Remotion 预热一直被“跳过”的问题。
+- **修复 Windows 下中文输出崩溃**：`audio_cloud.py doctor` 等 12 个脚本在输出被管道接走（Agent 调用就是这样）时按 GBK 编码，遇到 ✓ ✗ 就抛 UnicodeEncodeError；现在所有会打印中文的脚本都把 stdout / stderr 固定为 UTF-8。
 - 内置的 `skills/video-shotcraft` 从上游 43bd349 更新到 1266a3e（2026-10-30）：带上 Freesound 选材脚本与手册、声音设计手册重写、Workbench 的 Windows 修复；镜头卡仍 124 张；照旧不含任何音频文件。
 
 **文档**

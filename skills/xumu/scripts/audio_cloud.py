@@ -65,6 +65,13 @@ import subprocess
 import sys
 import time
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = SKILL_ROOT / 'backends.local.json'
 PRESETS_PATH = SKILL_ROOT / 'references' / 'voice-presets.json'

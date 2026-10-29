@@ -55,8 +55,9 @@ def say(name: str, ok: bool, note: str) -> None:
 
 def run(args: list[str], timeout: int | None = None) -> int:
     """Run a sibling script with this interpreter, streaming its output; -1 on a crash or timeout."""
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}   # children print Chinese through pipes
     try:
-        return subprocess.run([sys.executable, *args], timeout=timeout).returncode
+        return subprocess.run([sys.executable, *args], timeout=timeout, env=env).returncode
     except subprocess.TimeoutExpired:
         return -1
     except OSError as exc:
@@ -85,12 +86,23 @@ def step_environment(check: bool) -> bool:
     return code == 0
 
 
+def skill_dirs() -> list[Path]:
+    """Where a neighbour skill may live: next to xumu, or in a host's skills dir (junction / symlink installs)."""
+    home = Path.home()
+    return [SKILLS, home / ".claude" / "skills", home / ".codex" / "skills", home / ".agents" / "skills"]
+
+
+def find_skill(name: str) -> Path | None:
+    return next((d / name for d in skill_dirs() if (d / name / "SKILL.md").is_file()), None)
+
+
 def step_neighbours() -> bool:
-    missing = [n for n in ("video-use", "video-shotcraft") if not (SKILLS / n / "SKILL.md").is_file()]
-    sfx = SKILLS / "video-shotcraft" / "assets" / "scripts" / "sfx-source.py"
+    found = {n: find_skill(n) for n in ("video-use", "video-shotcraft")}
+    missing = [n for n, p in found.items() if p is None]
     if missing:
-        say("相邻 Skill", False, f"{SKILLS} 下缺 {', '.join(missing)}：三个目录要放在同一个 skills/ 里")
+        say("相邻 Skill", False, f"找不到 {', '.join(missing)}（看过 {SKILLS} 和宿主的 skills 目录）：三个目录要放在同一个 skills/ 里")
         return False
+    sfx = found["video-shotcraft"] / "assets" / "scripts" / "sfx-source.py"
     say("相邻 Skill", True, "video-use、video-shotcraft 在" + ("，含 Freesound 音效选材" if sfx.is_file() else "；Shotcraft 版本较旧，没有 sfx-source.py"))
     return True
 

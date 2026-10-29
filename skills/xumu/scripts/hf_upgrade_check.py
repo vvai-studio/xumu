@@ -18,6 +18,13 @@ import subprocess
 import sys
 import time
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL_ROOT / 'assets' / 'templates' / 'whiteboard-world'
 DEFAULT_OLD = '0.8.181'   # the verified, pinned version; update together with references/production.md

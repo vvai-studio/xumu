@@ -31,6 +31,13 @@ import re
 import subprocess
 import sys
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 SR_ANALYSIS = 16000   # analysis rate for cut refinement; 10 ms RMS frames
 SR_OUT = 48000
 MIN_PIECE = 0.08      # a kept sliver shorter than this between drops is discarded (it would only click)

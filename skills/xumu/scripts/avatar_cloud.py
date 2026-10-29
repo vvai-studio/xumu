@@ -59,6 +59,13 @@ import subprocess
 import sys
 import time
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
 import audio_cloud as ac  # noqa: E402
 

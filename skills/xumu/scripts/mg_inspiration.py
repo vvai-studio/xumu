@@ -11,6 +11,13 @@ import json
 import sys
 from pathlib import Path
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 INDEX = Path(__file__).resolve().parent.parent / "references" / "mg-inspiration-index.json"
 ENERGY = ["克制", "中等", "强"]
 

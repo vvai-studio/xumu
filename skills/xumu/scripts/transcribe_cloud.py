@@ -32,6 +32,13 @@ import tempfile
 import time
 import wave
 
+for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
+    if hasattr(_stream, 'reconfigure'):
+        try:
+            _stream.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError):
+            pass
+
 AZURE_API_VERSION = '2025-10-15'
 DASHSCOPE_DEFAULT = 'https://dashscope-intl.aliyuncs.com'
 PUNCT = set('，。！？、；：,.!?;:…"\'“”‘’）)】」』》')
