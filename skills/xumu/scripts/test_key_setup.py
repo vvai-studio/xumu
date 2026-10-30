@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from urllib.parse import urlsplit, quote
 
 import key_setup as ks
@@ -58,6 +59,87 @@ class ShellFileTests(unittest.TestCase):
         self.assertEqual((loaded, env['VVAI_API_KEY']), (['VVAI_API_KEY'], KEY))
         self.assertNotIn('DASHSCOPE_API_KEY', env)
         self.assertEqual(ks.load_user_env(('VVAI_API_KEY',), env, platform='linux', home=self.home, shell='/bin/bash'), [])
+
+    def test_a_key_saved_under_another_shell_is_still_found(self):
+        ks.save('VVAI_API_KEY', KEY, platform='linux', home=self.home, shell='/bin/bash')
+        kw = {'platform': 'linux', 'home': self.home, 'shell': ''}
+        self.assertEqual(ks.key_state('VVAI_API_KEY', {}, **kw), 'saved')
+        env = {}
+        self.assertEqual(ks.load_user_env(('VVAI_API_KEY',), env, **kw), ['VVAI_API_KEY'])
+        self.assertEqual(env['VVAI_API_KEY'], KEY)
+
+    def test_another_shell_file_does_not_replace_an_inherited_key(self):
+        ks.save('VVAI_API_KEY', KEY, platform='linux', home=self.home, shell='/bin/bash')
+        env = {'VVAI_API_KEY': 'sk-inherited-111111'}
+        self.assertEqual(ks.load_user_env(('VVAI_API_KEY',), env, platform='linux', home=self.home, shell=''), [])
+        self.assertEqual(env['VVAI_API_KEY'], 'sk-inherited-111111')
+
+    def test_no_key_anywhere_is_not_configured(self):
+        self.assertIsNone(ks.key_state('VVAI_API_KEY', {}, platform='linux', home=self.home, shell='/bin/bash'))
+
+    def test_a_key_only_this_process_holds_is_not_called_saved(self):
+        state = ks.key_state('VVAI_API_KEY', {'VVAI_API_KEY': KEY}, platform='linux', home=self.home, shell='/bin/bash')
+        self.assertEqual(state, 'session')
+
+    def test_unwritable_start_file_folder_cannot_save(self):
+        with mock.patch.object(ks.os, 'access', lambda path, mode: False):
+            self.assertFalse(ks.can_save(platform='linux', home=self.home, shell='/bin/bash'))
+        self.assertTrue(ks.can_save(platform='linux', home=self.home, shell='/bin/bash'))
+
+
+class SandboxTests(unittest.TestCase):
+    """A sandbox can read the saved key but refuse to store one; Windows reports that when the key is opened for write."""
+    def fake_winreg(self, refuse):
+        def open_key(*a):
+            if refuse:
+                raise PermissionError(5, 'denied')
+            return mock.Mock()
+        return mock.Mock(HKEY_CURRENT_USER=0, KEY_SET_VALUE=2, OpenKey=open_key)
+
+    def test_windows_refusal_is_detected_before_the_page_opens(self):
+        with mock.patch.object(ks, '_winreg', lambda: self.fake_winreg(True)):
+            self.assertFalse(ks.can_save(platform='win32'))
+        with mock.patch.object(ks, '_winreg', lambda: self.fake_winreg(False)):
+            self.assertTrue(ks.can_save(platform='win32'))
+
+    def test_help_gives_a_command_to_run_outside_and_no_host_name(self):
+        text = ks.no_save_help('VVAI_API_KEY', platform='win32')
+        self.assertIn('--var VVAI_API_KEY --replace', text)
+        self.assertIn('key_setup.py', text)
+        self.assertNotIn('Claude', text)
+        self.assertNotIn('Codex', text)
+
+
+class AskOnceTests(unittest.TestCase):
+    def main(self, state, *argv, writable=True):
+        pages, out = [], []
+        with mock.patch.object(ks, 'key_state', lambda var: state), \
+                mock.patch.object(ks, 'can_save', lambda: writable), \
+                mock.patch.object(ks, 'run', lambda *a: pages.append(a) or 0), \
+                mock.patch('builtins.print', lambda *a: out.append(' '.join(map(str, a)))):
+            code = ks.main(list(argv))
+        return code, bool(pages), '\n'.join(out)
+
+    def test_status_reports_and_never_opens_the_page(self):
+        self.assertEqual(self.main('saved', '--status')[:2], (0, False))
+        self.assertEqual(self.main('session', '--status')[:2], (0, False))
+        self.assertEqual(self.main(None, '--status')[:2], (1, False))
+
+    def test_a_usable_key_is_not_asked_for_again(self):
+        for state in ('saved', 'session'):
+            code, opened, text = self.main(state)
+            self.assertEqual((code, opened), (0, False))
+            self.assertIn('--replace', text)
+
+    def test_the_page_opens_on_first_setup_and_on_a_key_change(self):
+        self.assertTrue(self.main(None)[1])
+        self.assertTrue(self.main('saved', '--replace')[1])
+
+    def test_a_sandbox_gets_the_way_out_instead_of_a_page_that_cannot_save(self):
+        for args in ((None,), ('saved', '--replace')):
+            code, opened, text = self.main(*args, writable=False)
+            self.assertEqual((code, opened), (4, False))
+            self.assertIn('--replace', text)
 
 
 class PageServerTests(unittest.TestCase):
@@ -120,6 +202,15 @@ class PageServerTests(unittest.TestCase):
         self.assertEqual(self.srv.result, {'var': 'VVAI_API_KEY', 'where': 'test-store', 'note': '余额 31.5 ⚡'})
         t.join(5)
         self.assertFalse(t.is_alive())
+
+    def test_a_refused_save_tells_the_user_what_to_do(self):
+        def refuse(var, key):
+            raise PermissionError(5, 'denied')
+        self.start(saver=refuse)
+        reply = self.post_key(KEY)[1]
+        self.assertFalse(reply['ok'])
+        self.assertIn('沙箱', reply['msg'])
+        self.assertNotIn(KEY, reply['msg'])
 
 
 if __name__ == '__main__':

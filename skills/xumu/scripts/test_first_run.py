@@ -78,6 +78,39 @@ class FirstRunTests(unittest.TestCase):
         self.assertIn(('key_setup.py', ('--var', fr.KEY_VAR, '--timeout', '60')), self.calls)
         self.assertNotIn('doctor', [a for _, args in self.calls for a in args])
 
+    def test_a_sandbox_that_refuses_the_save_is_reported_as_such(self):
+        import os
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(fr, 'CONFIG', Path(d) / 'backends.local.json'), \
+                mock.patch.object(fr, 'run', self.fake_run({'key_setup.py': 4})), \
+                mock.patch.dict('os.environ', {}, clear=False), \
+                mock.patch.object(fr, 'load_user_env', lambda: None):
+            os.environ.pop(fr.KEY_VAR, None)
+            code = fr.main([])
+        self.assertEqual(code, 0)
+        note = next(n for name, _, n in fr.steps if name == '造物社密钥')
+        self.assertIn('沙箱', note)
+
+    def test_unwritable_skill_folder_stops_before_anything_runs(self):
+        with mock.patch.object(fr, 'can_write_skill', lambda: False), \
+                mock.patch.object(fr, 'run', self.fake_run({})):
+            self.assertEqual(fr.main([]), 3)
+        self.assertEqual(self.calls, [])
+
+    def test_check_mode_still_reports_from_inside_a_sandbox(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(fr, 'CONFIG', Path(d) / 'backends.local.json'), \
+                mock.patch.object(fr, 'can_write_skill', lambda: False), \
+                mock.patch.object(fr, 'run', self.fake_run({})), \
+                mock.patch.object(fr, 'load_user_env', lambda: None):
+            self.assertIn(fr.main(['--check']), (0, 1))
+        self.assertEqual(self.calls, [('setup_env.py', ('--check',))])
+
+    def test_can_write_skill_leaves_nothing_behind(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(fr, 'CONFIG', Path(d) / 'backends.local.json'):
+            self.assertTrue(fr.can_write_skill())
+            self.assertEqual(list(Path(d).iterdir()), [])
+
 
 if __name__ == '__main__':
     unittest.main()

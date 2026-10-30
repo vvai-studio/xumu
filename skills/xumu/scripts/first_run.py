@@ -19,7 +19,8 @@ checklist, so the agent (or the user) calls this once instead of five scripts:
   python first_run.py --smoke         # also run the paid end-to-end test (needs the user's OK)
 
 Exit code: 0 when the environment is complete (the key may still be missing: that only disables paid generation),
-1 when a required environment item could not be installed, 2 when the key page timed out.
+1 when a required environment item could not be installed, 2 when the key page timed out, 3 when this process may not
+write the skill folder (an agent host's sandbox): nothing can be recorded there, so it stops before starting.
 """
 from __future__ import annotations
 
@@ -80,6 +81,17 @@ def load_user_env() -> None:
         pass
 
 
+def can_write_skill() -> bool:
+    """The config and the stamp live next to the skill. Unwritable there means every new window would start over."""
+    probe = CONFIG.parent / ".write_probe"
+    try:
+        probe.write_text("", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
 def step_environment(check: bool) -> bool:
     code = run([str(HERE / "setup_env.py"), *(["--check"] if check else [])])
     say("环境", code == 0, "齐了" if code == 0 else "有必需项没装上，看上面的 [!!] 行")
@@ -122,6 +134,9 @@ def step_key(check: bool, skip: bool, timeout: int) -> str:
     if code == 0 and os.environ.get(KEY_VAR):
         say("造物社密钥", True, "已保存并通过免费余额检查")
         return "present"
+    if code == 4:
+        say("造物社密钥", False, "AI 工具的沙箱不允许保存，按上面的提示在沙箱外运行 key_setup.py")
+        return "refused"
     if code == 2 or code == -1:
         say("造物社密钥", False, "密钥网页超时关闭：贴好后再跑一次 first_run.py，或对 Agent 说“配置 API”")
         return "timeout"
@@ -169,6 +184,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     print(f"序幕 {skill_version()} 首次自检{'（只看不动）' if a.check else ''}：{SKILL}", flush=True)
+    if not a.check and not can_write_skill():
+        print(f"这个 AI 工具的沙箱不允许写 {CONFIG.parent}，配置和首次记录都存不住，所以没有开始。\n"
+              f"二选一：让 Agent 申请在沙箱外运行 first_run.py，或在系统终端（不是 AI 工具里）运行：\n"
+              f"{'& ' if sys.platform == 'win32' else ''}\"{sys.executable}\" \"{Path(__file__).resolve()}\"")
+        return 3
     env_ok = step_environment(a.check)
     step_neighbours()
     key = step_key(a.check, a.no_key, a.key_timeout)
