@@ -6,11 +6,14 @@ terminal. First setup and key changes both go through it.
 
 The page listens on 127.0.0.1 only, behind a random one-time path; requests from another origin or host are refused.
 The key is checked (造物社: a free balance call) before it is saved, and the server exits by itself once it is saved
-or after --timeout seconds. Exit code 0 = saved, 2 = timed out, 3 = refused.
+or after --timeout seconds. Exit code 0 = saved, 2 = timed out, 3 = refused, 4 = this process may not save.
 
-A key is asked for once. --status answers whether one is configured (exit 0 yes, 1 no; offline, never the value), and
-without --replace the page does not open when one is: the script says so and exits 0. Agent hosts can start scripts
-without the user's variables, so check through this script, not through the shell's environment.
+A key is asked for once. --status answers whether one is saved (exit 0 usable, 1 not; offline, never the value), and
+without --replace the page does not open when one is usable: the script says so and exits 0. Agent hosts can start
+scripts without the user's variables, so check through this script, not through the shell's environment.
+
+An agent host's sandbox can read the saved key but refuse to store one, so the page checks first and exits 4 instead
+of taking a key it cannot keep. The command in the message has to run outside the sandbox.
 
 Where the key goes:
   Windows      the user environment variable (HKCU\\Environment, same as setx), then Windows is told it changed;
@@ -132,12 +135,42 @@ def find_saved(var, platform=sys.platform, home=None, shell=None):
     return next(filter(None, (read_rc(home / name, var) for name in SHELL_FILES)), None)
 
 
-def key_status(var, environ=os.environ, **kw):
-    """Is a key configured, whatever this process inherited? Offline; never returns the value."""
+def key_state(var, environ=os.environ, **kw):
+    """'saved', 'session' (only this process has it, so a new window will not) or None. Offline; never the value."""
     try:
-        return bool(environ.get(var) or find_saved(var, **kw))
+        saved = find_saved(var, **kw)
     except Exception:  # noqa: BLE001 - a missing registry or unreadable file just means nothing was found
-        return bool(environ.get(var))
+        saved = None
+    return 'saved' if saved else 'session' if environ.get(var) else None
+
+
+def can_save(platform=sys.platform, home=None, shell=None):
+    """False when this process may not store a key, as in an agent host's sandbox: better said before the user pastes."""
+    if platform == 'win32':
+        wr = _winreg()
+        try:
+            wr.OpenKey(wr.HKEY_CURRENT_USER, 'Environment', 0, wr.KEY_SET_VALUE).Close()
+            return True
+        except OSError:
+            return False
+    path = rc_file(home, shell, platform)
+    return os.access(path if path.exists() else path.parent, os.W_OK)
+
+
+def no_save_help(var, platform=sys.platform):
+    run = '& ' if platform == 'win32' else ''
+    return (f'这个 AI 工具的沙箱不允许保存 {var}，贴了也存不住，所以没有继续。二选一：\n'
+            '1. 让 Agent 申请在沙箱外运行 key_setup.py；\n'
+            '2. 在系统终端（不是 AI 工具里）运行下面这行，网页会打开：\n'
+            f'{run}"{sys.executable}" "{Path(__file__).resolve()}" --var {var} --replace\n'
+            '保存后所有新窗口都能读到。不要把密钥发到聊天里，也不要只设在当前会话。')
+
+
+STATE_TEXT = {
+    'saved': '{var}：已保存，不用再填',
+    'session': '{var}：只有当前会话能读到，没有存进这台电脑，新窗口可能读不到。要长期可用，运行 key_setup.py --replace',
+    None: '{var}：未配置，运行 key_setup.py 打开网页让用户填',
+}
 
 
 def load_user_env(names=tuple(KEYS), environ=os.environ, **kw):
@@ -268,6 +301,8 @@ def make_server(var, verify=None, saver=save, timeout=900, port=0):
                     return reply(False, f'验证没通过：{note}。没有保存，检查后再试')
             try:
                 where = saver(var, key)
+            except PermissionError:
+                return reply(False, no_save_help(var))
             except Exception as e:  # noqa: BLE001
                 return reply(False, f'保存失败（{type(e).__name__}），请把这句话告诉 Agent')
             self.server.result = {'var': var, 'where': where, 'note': note}
@@ -315,13 +350,16 @@ def main(argv=None):
     if not re.fullmatch(r'[A-Z][A-Z0-9_]*', a.var):
         print(f'变量名 {a.var} 不合法：只能是大写字母、数字和下划线')
         return 3
-    found = key_status(a.var)
+    state = key_state(a.var)
     if a.status:
-        print(f'{a.var}：已配置，不用再填' if found else f'{a.var}：未配置，运行 key_setup.py 打开网页让用户填')
-        return 0 if found else 1
-    if found and not a.replace:
-        print(f'{a.var} 已配置，没有打开网页，不用再填。要换密钥时加 --replace。')
+        print(STATE_TEXT[state].format(var=a.var))
+        return 0 if state else 1
+    if state and not a.replace:
+        print(STATE_TEXT[state].format(var=a.var) + '。没有打开网页；要换密钥时加 --replace。')
         return 0
+    if not can_save():
+        print(no_save_help(a.var))
+        return 4
     return run(a.var, not a.no_verify, not a.no_open, a.timeout)
 
 

@@ -68,7 +68,7 @@ metadata:
 | Remotion · HyperFrames · HTML 逐帧 · Manim | 渲染引擎；HyperFrames 另可按需提供背后字幕、效果库条目、配乐音效 |
 | FFmpeg | 抠像、合成、混音、编码 |
 
-生图、合成旁白与配乐默认走造物社（用户说"配置 API"时按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用) 引导：查密钥一律用 `key_setup.py --status`，不直接查环境变量；已配置就不再让用户填。没配置时后台运行 `key_setup.py` 打开本机网页让用户自己填，换密钥加 `--replace`，Agent 不读密钥）：生图默认 `gt-image-2.5-flare` 4K + high，配音海螺 speech-2.8（音色按声纹库 → 平台音色的顺序选），渠道均衡选、先报价。视频等其他外部服务按需获得授权后使用；音效先从 Freesound 选真实声音（相邻 Shotcraft 的选材脚本，默认 CC0、自动记来源），UI 提示音本地合成。
+生图、合成旁白与配乐默认走造物社（用户说"配置 API"时按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用) 引导：查密钥一律用 `key_setup.py --status`，不直接查环境变量；已保存就不再让用户填。没配置时后台运行 `key_setup.py` 打开本机网页让用户自己填，换密钥加 `--replace`，脚本说沙箱不让保存时照它的提示在沙箱外运行，Agent 不读密钥）：生图默认 `gt-image-2.5-flare` 4K + high，配音海螺 speech-2.8（音色按声纹库 → 平台音色的顺序选），渠道均衡选、先报价。视频等其他外部服务按需获得授权后使用；音效先从 Freesound 选真实声音（相邻 Shotcraft 的选材脚本，默认 CC0、自动记来源），UI 提示音本地合成。
 
 ## 项目记录与工具
 
