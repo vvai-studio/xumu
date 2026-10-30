@@ -81,8 +81,74 @@ def system_install(apt: str, brew: str, dnf: str | None = None, apk: str | None 
     if shutil.which("brew"):
         return run(["brew", "install", brew])
     if os.name == "nt" and shutil.which("winget"):
-        return run(["winget", "install", "-e", "--silent", "--id", brew])
+        return run(["winget", "install", "-e", "--silent", "--accept-source-agreements",
+                    "--accept-package-agreements", "--disable-interactivity", "--id", brew])
     return False
+
+
+def refresh_path() -> None:
+    """Windows installers write PATH to the registry; this process keeps the PATH it started with. Merge the
+    user + machine PATH and the WinGet / Node default dirs into os.environ so `which` sees what was just installed."""
+    if os.name != "nt":
+        return
+    import winreg
+    parts: list[str] = []
+    for hive, key in ((winreg.HKEY_CURRENT_USER, "Environment"),
+                      (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")):
+        try:
+            with winreg.OpenKey(hive, key) as h:
+                parts += os.path.expandvars(winreg.QueryValueEx(h, "Path")[0]).split(os.pathsep)
+        except OSError:
+            pass
+    parts.append(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links"))
+    parts.append(os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "nodejs"))
+    current = os.environ.get("PATH", "")
+    have = {p.lower().rstrip("\\") for p in current.split(os.pathsep)}
+    extra = [p for p in parts if p and p.lower().rstrip("\\") not in have and os.path.isdir(p)]
+    if extra:
+        os.environ["PATH"] = current + os.pathsep + os.pathsep.join(dict.fromkeys(extra))
+
+
+def find_binary(exe: str, roots: list[str], depth: int = 4) -> str | None:
+    """First `exe` found under any root, at most `depth` levels down (WinGet keeps portable packages in nested dirs)."""
+    for root in roots:
+        base = Path(root)
+        if not base.is_dir():
+            continue
+        for p in base.rglob(exe):
+            if len(p.relative_to(base).parts) <= depth and p.is_file():
+                return str(p)
+    return None
+
+
+def add_to_user_path(directory: str) -> bool:
+    """Put `directory` on PATH for this process and, on Windows, persist it in the user's PATH (registry +
+    WM_SETTINGCHANGE broadcast, like setx) so every later shell and agent session finds the tool too."""
+    current = os.environ.get("PATH", "")
+    if directory.lower() not in current.lower():
+        os.environ["PATH"] = directory + os.pathsep + current
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as h:
+            try:
+                old, kind = winreg.QueryValueEx(h, "Path")
+            except OSError:
+                old, kind = "", winreg.REG_EXPAND_SZ
+            entries = [e for e in old.split(os.pathsep) if e]
+            if directory.lower() not in {e.lower() for e in entries}:
+                winreg.SetValueEx(h, "Path", 0, kind, os.pathsep.join(entries + [directory]))
+        ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 5000, None)
+        return True
+    except OSError:
+        return False
+
+
+def winget_roots() -> list[str]:
+    local = os.environ.get("LOCALAPPDATA", "")
+    return [os.path.join(local, "Microsoft", "WinGet", "Packages"), os.path.join(local, "Microsoft", "WinGet", "Links")]
 
 
 def ensure_ffmpeg(check: bool) -> None:
@@ -92,23 +158,32 @@ def ensure_ffmpeg(check: bool) -> None:
     if check:
         results.append(("FFmpeg / ffprobe", False, "missing"))
         return
-    ok = system_install("ffmpeg", "ffmpeg" if os.name != "nt" else "Gyan.FFmpeg")
-    ok = ok and bool(shutil.which("ffmpeg"))
-    if not ok:  # last resort: static binary via pip, exposed on PATH through a shim dir
-        if run([sys.executable, "-m", "pip", "install", "-q", *pip_flags(), "static-ffmpeg"]):
+    system_install("ffmpeg", "ffmpeg" if os.name != "nt" else "Gyan.FFmpeg")
+    refresh_path()                       # the installer put it on the user PATH; this process did not know yet
+    how = "installed"
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")) and os.name == "nt":
+        exe = find_binary("ffmpeg.exe", winget_roots())   # installed but its dir is on no PATH at all
+        if exe:
+            add_to_user_path(os.path.dirname(exe))
+            how = f"installed, added to your user PATH: {os.path.dirname(exe)}"
+    ok = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+    if not ok:  # last resort: static binary via pip, then make its dir permanent on the user PATH
+        if pip_install(["static-ffmpeg"]):
             try:
                 import static_ffmpeg  # type: ignore
                 static_ffmpeg.add_paths()
-                ok = bool(shutil.which("ffmpeg"))
-                if ok:
-                    results.append(("FFmpeg / ffprobe", True,
-                                    f"installed static build: {os.path.dirname(shutil.which('ffmpeg'))} "
-                                    "(add to PATH, or run `python -m static_ffmpeg -version` once per shell)"))
-                    return
+                exe = shutil.which("ffmpeg")
+                if exe:
+                    persisted = add_to_user_path(os.path.dirname(exe))
+                    ok = True
+                    how = (f"installed static build: {os.path.dirname(exe)}"
+                           + (" (added to your user PATH)" if persisted else
+                              " (add it to PATH, or run `python -m static_ffmpeg -version` once per shell)"))
             except Exception:
                 pass
-    results.append(("FFmpeg / ffprobe", ok, "installed" if ok else
-                    "could not install automatically - install from https://ffmpeg.org/download.html"))
+    results.append(("FFmpeg / ffprobe", ok, how if ok else
+                    "could not install automatically (no winget/brew/apt, or no network) - install from "
+                    "https://ffmpeg.org/download.html and make sure `ffmpeg` is on PATH, then rerun"))
 
 
 def pip_flags() -> list[str]:
@@ -171,6 +246,12 @@ def ensure_node(check: bool) -> None:
         installed = system_install("nodejs", "node" if os.name != "nt" else "OpenJS.NodeJS.LTS")
         if shutil.which("apt-get") and not shutil.which("npm"):
             system_install("npm", "node")
+        refresh_path()
+        if os.name == "nt" and not shutil.which("node"):
+            exe = find_binary("node.exe", [os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "nodejs"),
+                                           *winget_roots()], depth=3)
+            if exe:
+                add_to_user_path(os.path.dirname(exe))
     ok = node_major() >= 18 and bool(shutil.which("npm"))
     results.append(("Node.js >= 18 + npm", ok,
                     f"v{node_major()}" if ok else
