@@ -8,7 +8,7 @@
 
 ## v0.21.2 — 2026-10-31 · Windows 上 FFmpeg / Node 真正装上并进 PATH
 
-PR [#](https://github.com/vvai-studio/xumu/pull/)
+PR [#30](https://github.com/vvai-studio/xumu/pull/30)
 
 **修复**
 - 用户机器上 `setup_env.py` 装完 FFmpeg 仍报“缺少 FFmpeg”。三个原因一起修：① winget 第一次运行会停在“是否同意源协议”的交互提示上，非交互子进程里直接失败，现在带 `--accept-source-agreements --accept-package-agreements --disable-interactivity`；② 安装器把新目录写进注册表里的用户 PATH，但正在运行的进程还是旧 PATH，`which` 找不到就被判成“装不上”，现在装完后从注册表重新合并用户与系统 PATH（含 WinGet Links 与 Node 默认目录）；③ 仍找不到时到 WinGet 的包目录里搜 `ffmpeg.exe` / `node.exe`，把所在目录写进用户 PATH（注册表 + 广播，等同 setx）。`static-ffmpeg` 兜底装好后同样写进用户 PATH，不再让用户自己加。
