@@ -2,11 +2,15 @@
 """Local key page: a one-time web page on this computer where the user pastes an API key, for people who don't use a
 terminal. First setup and key changes both go through it.
 
-  python key_setup.py [--var VVAI_API_KEY] [--no-open] [--no-verify] [--timeout 900]
+  python key_setup.py [--var VVAI_API_KEY] [--status] [--replace] [--no-open] [--no-verify] [--timeout 900]
 
 The page listens on 127.0.0.1 only, behind a random one-time path; requests from another origin or host are refused.
 The key is checked (造物社: a free balance call) before it is saved, and the server exits by itself once it is saved
 or after --timeout seconds. Exit code 0 = saved, 2 = timed out, 3 = refused.
+
+A key is asked for once. --status answers whether one is configured (exit 0 yes, 1 no; offline, never the value), and
+without --replace the page does not open when one is: the script says so and exits 0. Agent hosts can start scripts
+without the user's variables, so check through this script, not through the shell's environment.
 
 Where the key goes:
   Windows      the user environment variable (HKCU\\Environment, same as setx), then Windows is told it changed;
@@ -14,7 +18,7 @@ Where the key goes:
                bash, else ~/.profile), replacing an earlier line for the same variable.
 Nothing here prints, logs or stores the key anywhere else, and the agent never needs to see it.
 
-A Claude or terminal started before the change still holds the old environment. load_user_env() copies the saved
+An agent host or terminal started before the change still holds the old environment. load_user_env() copies the saved
 values into os.environ, so the cloud scripts (audio, image, avatar, transcribe) pick up a new key without a restart.
 """
 from __future__ import annotations
@@ -41,6 +45,7 @@ KEYS = {   # variable -> what the page says; verify names a free online check
     'DASHSCOPE_API_KEY': {'label': '阿里云百炼', 'where': '阿里云百炼控制台的 API-KEY 页', 'use': 'Fun-ASR 中文转录'},
     'AZURE_SPEECH_KEY': {'label': 'Azure 语音', 'where': 'Azure 门户里语音资源的「密钥和终结点」页', 'use': 'Azure 快速转录'},
 }
+SHELL_FILES = ('.zshrc', '.zprofile', '.zshenv', '.bashrc', '.bash_profile', '.profile')
 MARK = '# xumu key_setup'
 BAD_CHARS = set('\'"\\$`')
 
@@ -118,13 +123,30 @@ def saved_value(var, platform=sys.platform, home=None, shell=None):
     return read_rc(rc_file(home, shell, platform), var)
 
 
+def find_saved(var, platform=sys.platform, home=None, shell=None):
+    """The saved value wherever it lives: a host may run scripts with another SHELL, or none, than the one that saved it."""
+    value = saved_value(var, platform, home, shell)
+    if value or platform == 'win32':
+        return value
+    home = Path(home or Path.home())
+    return next(filter(None, (read_rc(home / name, var) for name in SHELL_FILES)), None)
+
+
+def key_status(var, environ=os.environ, **kw):
+    """Is a key configured, whatever this process inherited? Offline; never returns the value."""
+    try:
+        return bool(environ.get(var) or find_saved(var, **kw))
+    except Exception:  # noqa: BLE001 - a missing registry or unreadable file just means nothing was found
+        return bool(environ.get(var))
+
+
 def load_user_env(names=tuple(KEYS), environ=os.environ, **kw):
-    """Copy the user's saved keys into this process, so a key set or changed after Claude started is used without a
+    """Copy the user's saved keys into this process, so a key set or changed after the host started is used without a
     restart. The saved value wins over a stale inherited one. Returns the names loaded (never values)."""
     loaded = []
     for var in names:
         try:
-            value = saved_value(var, **kw)
+            value = saved_value(var, **kw) or (None if environ.get(var) else find_saved(var, **kw))
         except Exception:  # noqa: BLE001 - a missing registry or unreadable file just means nothing to load
             value = None
         if value and environ.get(var) != value:
@@ -284,6 +306,8 @@ def run(var, verify=True, open_browser=True, timeout=900, out=print):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--var', default='VVAI_API_KEY', help='environment variable to set (default VVAI_API_KEY)')
+    ap.add_argument('--status', action='store_true', help='say whether a key is configured, and open nothing')
+    ap.add_argument('--replace', action='store_true', help='open the page even though a key is configured (key change)')
     ap.add_argument('--no-open', action='store_true', help="print the address instead of opening the browser")
     ap.add_argument('--no-verify', action='store_true', help='save without the free online check')
     ap.add_argument('--timeout', type=int, default=900, help='seconds before the page closes unsaved')
@@ -291,6 +315,13 @@ def main(argv=None):
     if not re.fullmatch(r'[A-Z][A-Z0-9_]*', a.var):
         print(f'变量名 {a.var} 不合法：只能是大写字母、数字和下划线')
         return 3
+    found = key_status(a.var)
+    if a.status:
+        print(f'{a.var}：已配置，不用再填' if found else f'{a.var}：未配置，运行 key_setup.py 打开网页让用户填')
+        return 0 if found else 1
+    if found and not a.replace:
+        print(f'{a.var} 已配置，没有打开网页，不用再填。要换密钥时加 --replace。')
+        return 0
     return run(a.var, not a.no_verify, not a.no_open, a.timeout)
 
 

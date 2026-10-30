@@ -333,5 +333,5 @@ def main(argv=None):
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
     import key_setup
-    key_setup.load_user_env()   # a key saved after this terminal / Claude started
+    key_setup.load_user_env()   # a key saved after this terminal or agent host started
     sys.exit(main())

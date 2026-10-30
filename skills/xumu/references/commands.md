@@ -56,7 +56,8 @@ python <skill>/scripts/footage.py render --edit <edit> [--size 1080x1920] [--kee
 python <skill>/scripts/cue.py --edit <edit> sync <edit>/visual-plan.json --out <edit>/visual-plan.r2.json --revision r2
 python <skill>/scripts/transcribe_cloud.py estimate <素材…>    # 转录前：各引擎是否可用、是否上传、预估费用
 python <skill>/scripts/transcribe_cloud.py run --engine azure|funasr <素材> --edit <edit> --confirmed   # 用户同意后
-python <skill>/scripts/key_setup.py [--var VVAI_API_KEY]   # 后台运行：本机临时网页，用户粘贴密钥，验证通过才保存进环境变量
+python <skill>/scripts/key_setup.py --status [--var VVAI_API_KEY]   # 查密钥是否已配置（离线，不显示密钥）；0 已配置，1 未配置
+python <skill>/scripts/key_setup.py [--var VVAI_API_KEY] [--replace]   # 后台运行：未配置时开本机临时网页，用户粘贴密钥，验证通过才保存；换密钥加 --replace
 python <skill>/scripts/audio_cloud.py setup [--yes]           # 写入造物社默认设置（生图 / 配音 / 配乐），不写密钥
 python <skill>/scripts/audio_cloud.py setup --smoke --out <目录> --confirmed   # 试跑一句配音 + 一张图
 python <skill>/scripts/audio_cloud.py doctor                  # 配置、密钥是否存在、连通、余额、各项渠道价格

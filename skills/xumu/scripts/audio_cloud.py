@@ -156,7 +156,7 @@ def call(http, method, url, *, headers, sleep=time.sleep, tries=5, **kw):
 
 # Gateway error codes (造物社 API doc, 错误码) in words the user can act on.
 HINTS = {
-    'missing_api_key': '请求没带上密钥：确认环境变量已设置，并在设置后重开了终端 / Claude',
+    'missing_api_key': '请求没带上密钥：确认环境变量已设置，并在设置后重开了终端和 AI 工具',
     'invalid_api_key': '密钥不对或已删除：到造物社「管理密钥」页重新复制，再设置环境变量',
     'insufficient_funds': '余额不够这一单的预冻结额：充值后重跑（失败的任务不扣费）',
     'api_key_quota_exceeded': '这把密钥的总额度用完了：在「管理密钥」页提高额度或换一把密钥',
@@ -1610,5 +1610,5 @@ def main(argv=None, cfg=None, http=None):
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))   # also under python -I
     import key_setup
-    key_setup.load_user_env()   # a key saved after this terminal / Claude started
+    key_setup.load_user_env()   # a key saved after this terminal or agent host started
     sys.exit(main())

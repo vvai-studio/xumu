@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from urllib.parse import urlsplit, quote
 
 import key_setup as ks
@@ -58,6 +59,46 @@ class ShellFileTests(unittest.TestCase):
         self.assertEqual((loaded, env['VVAI_API_KEY']), (['VVAI_API_KEY'], KEY))
         self.assertNotIn('DASHSCOPE_API_KEY', env)
         self.assertEqual(ks.load_user_env(('VVAI_API_KEY',), env, platform='linux', home=self.home, shell='/bin/bash'), [])
+
+    def test_a_key_saved_under_another_shell_is_still_found(self):
+        ks.save('VVAI_API_KEY', KEY, platform='linux', home=self.home, shell='/bin/bash')
+        kw = {'platform': 'linux', 'home': self.home, 'shell': ''}
+        self.assertTrue(ks.key_status('VVAI_API_KEY', {}, **kw))
+        env = {}
+        self.assertEqual(ks.load_user_env(('VVAI_API_KEY',), env, **kw), ['VVAI_API_KEY'])
+        self.assertEqual(env['VVAI_API_KEY'], KEY)
+
+    def test_another_shell_file_does_not_replace_an_inherited_key(self):
+        ks.save('VVAI_API_KEY', KEY, platform='linux', home=self.home, shell='/bin/bash')
+        env = {'VVAI_API_KEY': 'sk-inherited-111111'}
+        self.assertEqual(ks.load_user_env(('VVAI_API_KEY',), env, platform='linux', home=self.home, shell=''), [])
+        self.assertEqual(env['VVAI_API_KEY'], 'sk-inherited-111111')
+
+    def test_no_key_anywhere_is_not_configured(self):
+        self.assertFalse(ks.key_status('VVAI_API_KEY', {}, platform='linux', home=self.home, shell='/bin/bash'))
+
+
+class AskOnceTests(unittest.TestCase):
+    def main(self, found, *argv):
+        pages, out = [], []
+        with mock.patch.object(ks, 'key_status', lambda var: found), \
+                mock.patch.object(ks, 'run', lambda *a: pages.append(a) or 0), \
+                mock.patch('builtins.print', lambda *a: out.append(' '.join(map(str, a)))):
+            code = ks.main(list(argv))
+        return code, bool(pages), '\n'.join(out)
+
+    def test_status_reports_and_never_opens_the_page(self):
+        self.assertEqual(self.main(True, '--status')[:2], (0, False))
+        self.assertEqual(self.main(False, '--status')[:2], (1, False))
+
+    def test_a_configured_key_is_not_asked_for_again(self):
+        code, opened, text = self.main(True)
+        self.assertEqual((code, opened), (0, False))
+        self.assertIn('--replace', text)
+
+    def test_the_page_opens_on_first_setup_and_on_a_key_change(self):
+        self.assertTrue(self.main(False)[1])
+        self.assertTrue(self.main(True, '--replace')[1])
 
 
 class PageServerTests(unittest.TestCase):
