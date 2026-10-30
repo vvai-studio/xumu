@@ -63,7 +63,7 @@ metadata:
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
 | 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；126 种风格目录（含 59 套 Opuscar 开源风格包） |
 | 组合配方与表达指导 | 18 类配方给故事线结构（决策书第 4 格），64 项表达给镜头局部手法的参数与检查（`craft.py`，来自 chaojifeng-video-design） |
-| 解说语法与动效参考库 | 句子作用 → 画面组织；gongnyang 637 张动效卡、HyperFrames 组件库、mg-styles-15 的 15 支风格参考片、Lemo-Opuscar 59 种风格的规则与源码（本机只读，`motion_index.py` 检索） |
+| 解说语法与动效参考库 | 句子作用 → 画面组织；gongnyang 动效卡、HyperFrames 组件库、mg-styles-15 参考片、Lemo-Opuscar 风格规则与源码（本机只读，`motion_index.py` 检索） |
 | 手法库 | 从用户发来的案例中学到的剪辑、动效、风格手法 |
 | Remotion · HyperFrames · HTML 逐帧 · Manim | 渲染引擎；HyperFrames 另可按需提供背后字幕、效果库条目、配乐音效 |
 | FFmpeg | 抠像、合成、混音、编码 |
