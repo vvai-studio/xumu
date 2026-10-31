@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.21.2-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.22.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -199,7 +199,9 @@ The example uses Claude's `~/.claude/skills/`; for GPT (Codex) use `~/.codex/ski
 /plugin install xumu@vvai
 ```
 
-Update: `/plugin marketplace update vvai`
+Update: `/plugin marketplace update vvai`, then `/plugin install xumu@vvai` again.
+
+**Update notice**: on every start Xumu compares its version with the published version list in the background (at most once per 10 minutes, 2 s timeout, nothing uploaded). When a newer version exists it adds one line with the version and the update command at the end of that reply, at most once a day, and never updates itself. Turn it off with the environment variable `XUMU_UPDATE_CHECK=off`. The free edition (without the learned technique cards and the Opuscar style packs) lives in the public repository [vvai-xumu-publicversion](https://github.com/vvai-studio/vvai-xumu-publicversion).
 
 > ⚠️ **All three skills must live in the same `skills/` directory.** The director skill finds video-use and video-shotcraft as siblings; it never relies on absolute paths from the author's machine.
 

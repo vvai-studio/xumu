@@ -25,10 +25,12 @@ class DataTests(unittest.TestCase):
         self.assertEqual((len(recipes), len(expressions)), (18, 64))
         ids = {e['id'] for e in expressions}
         styles = style_tools.all_specs()
+        has_opuscar = any(k.startswith('opuscar-') for k in styles)   # the free edition ships without the Opuscar packs
         for r in recipes:
             self.assertTrue(r['steps'], r['id'])
             self.assertFalse(set(r['expressions']) - ids, r['id'])
-            self.assertFalse(set(r['styles']) - set(styles), r['id'])
+            missing = {s for s in set(r['styles']) - set(styles) if has_opuscar or not s.startswith('opuscar-')}
+            self.assertFalse(missing, r['id'])
         self.assertEqual(len({e['layer'] for e in expressions}), 11)
         # 原库每条都带的两句通用免责不进序幕
         self.assertFalse(any('使用该模式不代表执行器已实现' in c for e in expressions for c in e['constraints']))

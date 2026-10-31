@@ -32,3 +32,6 @@ library-media/
 Thumbs.db
 .vscode/
 .idea/
+
+# Build output (free edition)
+dist/

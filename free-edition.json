@@ -1,0 +1,21 @@
+{
+  "_note": "Single source = this (complete) repository. tools/build_free.py generates the free edition from it: files matching `exclude` are dropped, `replace` rewrites text (each old string must occur exactly once in that file), `edition` is written into SKILL.md metadata. The build fails if a replacement does not match or if a free-edition Markdown file still links to an excluded file. Paths are repo-relative, forward slashes, fnmatch globs.",
+  "edition": "free",
+  "exclude": [
+    "tools/**",
+    "free-edition.json",
+    "skills/xumu/library/cards/**",
+    "skills/xumu/library/styles/opuscar-*/**",
+    "skills/xumu/assets/gallery/opuscar-*.jpg",
+    "skills/xumu/assets/learning/**"
+  ],
+  "replace": {
+    "skills/xumu/SKILL.md": [
+      [
+        "description: 序幕（剪辑成片助手）：",
+        "description: 序幕免费版（剪辑成片助手；装了完整版时以完整版为准）："
+      ]
+    ]
+  },
+  "_split": "首版划分：完整版独有 = 学到的手法卡（library/cards）、Opuscar 59 套风格包及其画廊帧、学习卡缩略图；配方/表达、数字人、看板暂留免费版，要收进完整版时加进 exclude 并补 replace 去掉对应链接。"
+}
