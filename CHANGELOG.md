@@ -8,7 +8,7 @@
 
 ## v0.22.0 — 2026-10-31 · 自动更新检查与双版本发版
 
-PR 待开
+PR [#32](https://github.com/vvai-studio/xumu/pull/32)
 
 **新增**
 - `scripts/check_update.py`：启动时后台比对公开版本列表 `versions.json`，10 分钟内最多联网一次、2 秒超时、失败一小时内不重试、不上传任何内容；发现新版本只在当次回复末尾提示一行（版本号 + 更新命令 + 更新日志链接），一天最多一次，不自动更新；远端文字按数据处理并过滤；git 仓库里的开发副本不检查。`XUMU_UPDATE_CHECK=off` 关闭，`XUMU_UPDATE_URL` 换源。私有仓库下通过用户自己的 `gh` 登录读取版本列表。
