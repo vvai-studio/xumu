@@ -201,7 +201,7 @@ The example uses Claude's `~/.claude/skills/`; for GPT (Codex) use `~/.codex/ski
 
 Update: `/plugin marketplace update vvai`, then `/plugin install xumu@vvai` again.
 
-**Update notice**: on every start Xumu compares its version with the published version list in the background (at most once per 10 minutes, 2 s timeout, nothing uploaded). When a newer version exists it adds one line with the version and the update command at the end of that reply, at most once a day, and never updates itself. Turn it off with the environment variable `XUMU_UPDATE_CHECK=off`.
+**Update notice**: on every start Xumu compares its version with the published version list in the background (at most once per 10 minutes, 2 s timeout, nothing uploaded). When a newer version exists it adds one line with the version and the update command at the end of that reply, at most once a day, and never updates itself. Turn it off with the environment variable `XUMU_UPDATE_CHECK=off`. The free edition (without the learned technique cards and the Opuscar style packs) lives in the public repository [vvai-xumu-publicversion](https://github.com/vvai-studio/vvai-xumu-publicversion).
 
 > ⚠️ **All three skills must live in the same `skills/` directory.** The director skill finds video-use and video-shotcraft as siblings; it never relies on absolute paths from the author's machine.
 

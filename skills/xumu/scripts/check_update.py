@@ -41,8 +41,8 @@ for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI c
             pass
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_URL = "https://raw.githubusercontent.com/vvai-studio/xumu/main/versions.json"
-GH_REPO = "vvai-studio/xumu"          # fallback for the private repo: `gh api` with the user's own GitHub login
+DEFAULT_URL = "https://raw.githubusercontent.com/vvai-studio/vvai-xumu-publicversion/main/versions.json"   # public free edition
+GH_REPO = "vvai-studio/xumu"          # fallback when the public list is unreachable: the private repo via the user's own `gh` login
 STATE = Path.home() / ".xumu" / "update-check.json"
 INTERVAL_S = 10 * 60                  # at most one network call per 10 minutes
 RETRY_AFTER_FAILURE_S = 60 * 60       # a failed check is not retried for an hour
@@ -80,16 +80,15 @@ def sanitize(text: str, limit: int = 160) -> str:
 
 
 def fetch_versions(url: str, timeout: float = TIMEOUT_S) -> dict:
-    """GET the version list; for a private repo fall back to `gh api` (the user's own login, nothing of ours)."""
+    """GET the public version list. If that fails and the default list is in use, fall back to the private repo through
+    the user's own `gh` login (invited users have it; nothing of ours is sent)."""
     req = urllib.request.Request(url, headers={"User-Agent": "xumu-check-update", "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code not in (401, 403, 404) or not shutil.which("gh") or url != DEFAULT_URL:
-            raise
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        raise RuntimeError(f"network: {exc}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:   # HTTPError is a URLError too
+        if url != DEFAULT_URL or not shutil.which("gh"):
+            raise RuntimeError(f"network: {exc}") from exc
     gh = subprocess.run([shutil.which("gh"), "api", f"repos/{GH_REPO}/contents/versions.json",
                          "-H", "Accept: application/vnd.github.raw+json"],
                         capture_output=True, text=True, timeout=timeout * 2, encoding="utf-8", errors="replace")
