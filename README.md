@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.21.2-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.22.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -199,7 +199,9 @@ Copy-Item -Recurse xumu\skills\* "$HOME\.claude\skills\"
 /plugin install xumu@vvai
 ```
 
-更新：`/plugin marketplace update vvai`
+更新：`/plugin marketplace update vvai` 后重新 `/plugin install xumu@vvai`。
+
+**更新提示**：序幕每次启动会在后台比对公开的版本列表（10 分钟内最多一次、2 秒超时、不上传任何内容），发现新版本只在当次回复末尾提示一行版本号与更新命令，一天最多一次，不会自动更新。关闭提示：环境变量 `XUMU_UPDATE_CHECK=off`。
 
 > ⚠️ **三个 skill 必须放在同一个 `skills/` 目录下**。总控 skill 通过「同级目录」找到 video-use 和 video-shotcraft，不依赖任何作者电脑上的绝对路径。
 

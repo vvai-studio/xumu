@@ -21,7 +21,7 @@
 2. **保持可移植**：不写死任何绝对路径、用户名或插件缓存路径；依赖通过「同级 `skills/` 目录」发现。
 3. **保持确定性**：定制 MG 示例必须遵守 `references/mg-prompt-patterns.md` 的确定性渲染契约（画面只由帧号决定，禁止实时计时、累积状态与无种子随机）。
 4. **不提交**：`.env`、API Key、个人素材、渲染成片、`node_modules/`、`.venv/`、无授权的音乐/音效/字体。
-5. **版本号**：功能变化时同步更新 `.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` 和 `SKILL.md` 中的 `version`。
+5. **版本号与发版**：版本号只有一个来源，用 `python tools/release.py --bump patch|minor|major --title "一句话"` 一次改齐 `SKILL.md`、两个插件清单、README 徽章、`versions.json`（完整版与免费版同号）并插入 CHANGELOG 骨架；PR 合并后在 main 上 `python tools/release.py --tag --release` 打标签、建 Release（同一版本号只发一次，标签已存在会拒绝）。免费版由本仓库单一源按 `free-edition.json` 生成：`python tools/release.py --free --free-repo <免费版克隆>`，两边用同一个版本号同时发。
 6. **自测**：
 
    ```bash

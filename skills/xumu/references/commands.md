@@ -9,6 +9,7 @@
 ## 命令
 
 ```text
+python <skill>/scripts/check_update.py [--force] [--json]   # 启动时后台跑：比对公开版本列表，只提示不更新
 python <skill>/scripts/first_run.py [--check] [--no-key] [--smoke]   # 第一次用的总入口：环境自装 + 相邻 Skill + 动效索引 + 密钥网页 + 配置 + 免费体检
 python <skill>/scripts/setup_env.py [--check]          # 每次进实际制作前：自检自装免费依赖（--check 只报告）
 python <skill>/scripts/director.py init --workspace <工作区> --name <频道名> --platform <平台>   # 建频道档案（品牌层）

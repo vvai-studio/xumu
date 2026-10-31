@@ -6,6 +6,19 @@
 
 ---
 
+## v0.22.0 — 2026-10-31 · 自动更新检查与双版本发版
+
+PR 待开
+
+**新增**
+- `scripts/check_update.py`：启动时后台比对公开版本列表 `versions.json`，10 分钟内最多联网一次、2 秒超时、失败一小时内不重试、不上传任何内容；发现新版本只在当次回复末尾提示一行（版本号 + 更新命令 + 更新日志链接），一天最多一次，不自动更新；远端文字按数据处理并过滤；git 仓库里的开发副本不检查。`XUMU_UPDATE_CHECK=off` 关闭，`XUMU_UPDATE_URL` 换源。私有仓库下通过用户自己的 `gh` 登录读取版本列表。
+- `versions.json`：公开版本列表，完整版（pro）与免费版（free）各一条，同一版本号。
+- `tools/release.py`：一条命令改齐五处版本号与 `versions.json` 并插入 CHANGELOG 骨架；`--tag --release` 打 `v<版本>` 标签并建 GitHub Release（同号只发一次）；`--free --free-repo` 生成免费版并镜像到免费版克隆。
+- `tools/build_free.py` 与 `free-edition.json`：免费版由本仓库单一源生成，排除清单 + 替换表，替换不匹配或免费版链接到被排除文件就构建失败；输出确定性（同输入同摘要）。首版清单把学到的手法卡、Opuscar 风格包、组合配方与表达、数字人划为完整版独有，可随时调整。
+- SKILL.md 启动第 1 条接入更新检查，细则在 `backends.md` 新增“更新检查”一节；README 说明更新提示与关闭方法；CONTRIBUTING 改为用 `tools/release.py` 发版。
+
+---
+
 ## v0.21.2 — 2026-10-31 · Windows 上 FFmpeg / Node 真正装上并进 PATH
 
 PR [#31](https://github.com/vvai-studio/xumu/pull/31)
