@@ -8,7 +8,7 @@
 
 ## v0.24.0 — 2026-11-03 · 风格库扩到 298 种，新增 171 种带文字参考和示意图的风格
 
-PR 待开
+PR [#35](https://github.com/vvai-studio/xumu/pull/35)
 
 **新增**
 - 新增 171 种画面风格，目录从 127 种扩到 298 种，方向参考了免费合集 [code-animation-prompts](https://github.com/XiaoyeCodes/code-animation-prompts)。合集里已有的、讲法类的和空条目没有重复收录。
