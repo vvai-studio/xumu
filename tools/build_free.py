@@ -6,10 +6,13 @@
   python tools/build_free.py --check         # build into a temp dir only: validate the manifest, write nothing to --out
   python tools/build_free.py --json
 
-Rules: files matching `exclude` are dropped; every `replace` old-string must occur exactly once in its file; SKILL.md
-gets `edition: <edition>` under metadata; afterwards every relative Markdown link in the free skill must resolve
-inside the free tree (no link may point at an excluded file). Any violation fails the build. Output is deterministic:
-same input, same files, same tree digest.
+Rules: files matching `exclude` are dropped; styles whose style.json has the `exclude_styles_with` field are dropped
+too, with their gallery frame and catalog rows (a catalog family left without rows goes as a whole); every `replace`
+old-string must occur exactly once in its file; `replace_all` pairs rewrite every listed file and must each match
+somewhere; `<!-- full-only -->` blocks are cut from every Markdown file; SKILL.md gets `edition: <edition>` under
+metadata; afterwards every relative Markdown link in the free skill must resolve inside the free tree (no link may
+point at an excluded file). Any violation fails the build. Output is deterministic: same input, same files, same
+tree digest.
 """
 from __future__ import annotations
 
@@ -35,6 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "free-edition.json"
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
+FULL_ONLY_LINES_RE = re.compile(r"^<!-- full-only -->\r?\n.*?^<!-- /full-only -->\r?\n?", re.DOTALL | re.MULTILINE)
+FULL_ONLY_INLINE_RE = re.compile(r"<!-- full-only -->.*?<!-- /full-only -->", re.DOTALL)
 
 
 def tracked_files(root: Path) -> list[str]:
@@ -59,6 +64,40 @@ def apply_replacements(text: str, pairs: list[list[str]], rel: str, problems: li
             continue
         text = text.replace(old, new)
     return text
+
+
+def marked_styles(files: list[str], root: Path, skill_rel: str, field: str) -> list[str]:
+    keys = []
+    for rel in files:
+        m = re.fullmatch(re.escape(skill_rel) + r"/library/styles/([^/]+)/style\.json", rel)
+        if m and field in json.loads((root / rel).read_text(encoding="utf-8")):
+            keys.append(m.group(1))
+    return keys
+
+
+def strip_catalog(text: str, keys: list[str], problems: list[str]) -> str:
+    """Drop the rows of excluded styles; a family section left without rows goes with its heading and table head."""
+    eol = "\r\n" if "\r\n" in text else "\n"
+    wanted = set(keys)
+    found = set()
+    sections = re.split(r"(?m)^(?=## )", text)
+    kept = sections[:1]
+    for section in sections[1:]:
+        lines = []
+        emptied = False
+        for line in section.split(eol):
+            key = re.match(r"\| `([^`]+)`", line)
+            if key and key.group(1) in wanted:
+                found.add(key.group(1))
+                emptied = True
+                continue
+            lines.append(line)
+        if emptied and not any(re.match(r"\| `", line) for line in lines):
+            continue
+        kept.append(eol.join(lines))
+    for key in sorted(wanted - found):
+        problems.append(f"style-catalog.md: no row for excluded style {key}")
+    return "".join(kept)
 
 
 def set_edition(text: str, edition: str, problems: list[str]) -> str:
@@ -105,6 +144,13 @@ def build(out: Path, manifest: dict, root: Path = ROOT) -> dict:
     edition = manifest.get("edition", "free")
     skill_rel = manifest.get("skill", "skills/xumu")
     files = tracked_files(root)
+    field = manifest.get("exclude_styles_with")
+    style_keys = marked_styles(files, root, skill_rel, field) if field else []
+    for key in style_keys:
+        exclude += [f"{skill_rel}/library/styles/{key}/**", f"{skill_rel}/assets/gallery/{key}.jpg"]
+    rewrite = manifest.get("replace_all", {"files": [], "pairs": []})
+    rewrite_hits = {old: 0 for old, _ in rewrite["pairs"]}
+    catalog = f"{skill_rel}/references/style-catalog.md"
     kept = [f for f in files if not excluded(f, exclude)]
     dropped = [f for f in files if f not in kept]
     unknown = [rel for rel in replace if rel not in kept]
@@ -116,10 +162,19 @@ def build(out: Path, manifest: dict, root: Path = ROOT) -> dict:
     digest = hashlib.sha256()
     for rel in kept:
         data = (root / rel).read_bytes()
-        if rel in replace or rel == f"{skill_rel}/SKILL.md":
+        has_blocks = rel.endswith(".md") and b"<!-- full-only -->" in data
+        if rel in replace or rel in rewrite["files"] or rel == f"{skill_rel}/SKILL.md" or has_blocks or rel == catalog:
             text = data.decode("utf-8")
             if rel in replace:
                 text = apply_replacements(text, replace[rel], rel, problems)
+            if has_blocks:
+                text = FULL_ONLY_INLINE_RE.sub("", FULL_ONLY_LINES_RE.sub("", text))
+            if rel == catalog and style_keys:
+                text = strip_catalog(text, style_keys, problems)
+            if rel in rewrite["files"]:
+                for old, new in rewrite["pairs"]:
+                    rewrite_hits[old] += text.count(old)
+                    text = text.replace(old, new)
             if rel == f"{skill_rel}/SKILL.md":
                 text = set_edition(text, edition, problems)
             data = text.encode("utf-8")
@@ -127,6 +182,9 @@ def build(out: Path, manifest: dict, root: Path = ROOT) -> dict:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
         digest.update(rel.encode("utf-8") + b"\0" + hashlib.sha256(data).digest())
+    for old, hits in rewrite_hits.items():
+        if not hits:
+            problems.append(f"replace_all matched nothing: {old!r}")
     checked = check_links(out, skill_rel, problems)
     return {"ok": not problems, "out": str(out), "kept": len(kept), "dropped": dropped, "links_checked": checked,
             "tree_sha256": digest.hexdigest(), "problems": problems, "edition": edition}

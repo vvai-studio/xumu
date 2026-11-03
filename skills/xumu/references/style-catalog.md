@@ -4,7 +4,7 @@
 
 每部片通常一个主风格加至多一个辅助风格。用户没指定时，从不同大类里挑 2–3 个拉开差别的方向，各配一张代表帧。需要新风格时，先在 project.md 写下 key、观感、标志动作与实现，再使用。
 
-标注说明：**已验证** = 在序幕实际成片中跑通；**有模板** = `assets/templates/` 下有可运行模板；**需素材** = 依赖生成图或授权图片，代码无法独立完成；**有参考片** = [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 有这种风格的 10 秒参考成片、完整提示词、确定性源码和可检验的标志特征（`mg15:` 编号，用法见 [风格与技术栈](style-stack.md#10-风格参考片mg15)），或 [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) 有这种风格的完整规则、原生动作菜单、一支 30 秒到 2 分多钟的样片和确定性源码（`opus:` 编号，key 以 `opuscar-` 开头，用法见 [风格与技术栈](style-stack.md#11-开源风格包opuscar)）。`opuscar-` 的 59 种和目录里原有的风格有些相近（"近亲"一栏写在实现里），它们是独立的风格：观感和标志动作以样片为准。有 171 种带完整文字参考和示意图（`style_tools.py show` 看 `spec.brief`，见 [风格与技术栈](style-stack.md#12-带文字参考的风格)）。其余风格目前只有目录条目与组件指引，首次实际使用时按 [风格与技术栈](style-stack.md#9-风格模板的沉淀) 沉淀模板。
+标注说明：**已验证** = 在序幕实际成片中跑通；**有模板** = `assets/templates/` 下有可运行模板；**需素材** = 依赖生成图或授权图片，代码无法独立完成；**有参考片** = [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 有这种风格的 10 秒参考成片、完整提示词、确定性源码和可检验的标志特征（`mg15:` 编号，用法见 [风格与技术栈](style-stack.md#10-风格参考片mg15)），或 [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) 有这种风格的完整规则、原生动作菜单、一支 30 秒到 2 分多钟的样片和确定性源码（`opus:` 编号，key 以 `opuscar-` 开头，用法见 [风格与技术栈](style-stack.md#11-开源风格包opuscar)）。`opuscar-` 的 59 种和目录里原有的风格有些相近（"近亲"一栏写在实现里），它们是独立的风格：观感和标志动作以样片为准。<!-- full-only -->有 171 种带完整文字参考和示意图（`style_tools.py show` 看 `spec.brief`，见 [风格与技术栈](style-stack.md#12-带文字参考的风格)）。<!-- /full-only -->其余风格目前只有目录条目与组件指引，首次实际使用时按 [风格与技术栈](style-stack.md#9-风格模板的沉淀) 沉淀模板。
 
 ## A. 教学解说
 

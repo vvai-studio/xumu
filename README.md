@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.24.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.24.1-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -102,7 +102,7 @@ flowchart LR
 - 💰 **付费调用有规矩**：每次先报价，在成功率达标的渠道里选最便宜的（不是盲选最低价），超出你设的额度才停下来问，失败不会自动换渠道重复扣费
 - ⏱ **时间写成"哪句话 + 偏移"**：画面事件跟着口播走，插入开场或改剪辑后自动顺延，不用逐处改秒数
 - 🎞 **内容选镜头**：124 张 Shotcraft 镜头配方卡（开场、运镜、转场、数据、排版、节奏…），先比较首选与备选再定案
-- 🎨 **298 种画面风格**：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古、科技、东方传统（水墨、剪纸、国潮）、三维、口播呈现（板式卡、情感金句、大字棚拍等）、综艺花字、贴纸科普等，每种写明观感、标志动作、适合内容和现成实现；其中 59 种来自 [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) 开源风格包（字幕新闻、视觉调查、档案灯台、卫星简报、皮影戏、纸雕灯影、HD-2D、积木玩具……，经 [超级峰](https://github.com/mileson/chaojifeng-video-design) 整理中文目录），每种有完整规则、原生动作菜单、一支样片和可复用的确定性源码；15 种可直接看 [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 的参考成片；另有 171 种带六段文字参考和示意图（诗意氛围、绘画与古典媒材、影像质感、结构手法等），方向参考 [code-animation-prompts](https://github.com/XiaoyeCodes/code-animation-prompts)，内容为重新创作
+- 🎨 **298 种画面风格**：教学解说、新闻纪实、界面产品、平面设计流派、插画手作、复古、科技、东方传统（水墨、剪纸、国潮）、三维、口播呈现（板式卡、情感金句、大字棚拍等）、综艺花字、贴纸科普等，每种写明观感、标志动作、适合内容和现成实现；其中 59 种来自 [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) 开源风格包（字幕新闻、视觉调查、档案灯台、卫星简报、皮影戏、纸雕灯影、HD-2D、积木玩具……，经 [超级峰](https://github.com/mileson/chaojifeng-video-design) 整理中文目录），每种有完整规则、原生动作菜单、一支样片和可复用的确定性源码；15 种可直接看 [mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15) 的参考成片<!-- full-only -->；另有 171 种带六段文字参考和示意图（诗意氛围、绘画与古典媒材、影像质感、结构手法等），方向参考 [code-animation-prompts](https://github.com/XiaoyeCodes/code-animation-prompts)，内容为重新创作<!-- /full-only -->
 - 🧱 **组合配方与表达指导**：18 类配方（证据板讲清资讯、逐层递进讲清抽象概念、发布片情绪弧……）给故事线分步结构，一条命令套进决策书第 4 格起草；64 项表达（共享形体过渡、先读后动、把注意留给主要声音……）给镜头局部手法的参数、禁区和检查问题
 - 🗣 **解说语法**：20 种句子作用 → 画面组织方式 + 去 PPT 感清单 + 手机可读字号
 - 🧩 **白板一镜到底模板**：世界坐标镜头、画笔手、手绘显示器衔接真实录屏、圆形人像，外加 7 套"讲到某个 Agent / 岗位就画出它在做什么"的动画配方；已在 7 分钟成片中验证（HyperFrames）
