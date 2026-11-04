@@ -388,3 +388,14 @@
 | `cosmic-zoom` 点到宇宙 | 黑场一点、层层尺度嵌套、角落读数、星点与灯光同构 | 黑屏一点展开成场景；连续拉远到地球再到星系；读数同步滚动；缩成一点推入新世界 | 尺度对比、规模感、系统全貌、小工具大影响 | WebGL 或 Three.js 嵌套贴图缩放；`hf:cinematic-zoom` `gn:rolling-digits` `gn:deep-parallax`；需素材；近亲 `opuscar-microscope` |
 | `break-frame` 破框 | 平面海报或画框、主体越过边界、真实投影、框内框外两种空间 | 主体撞出边框；纸边卷起碎片缓落；投影落到框外墙面；框内世界定住 | 观念转折、打破常规、跳出行业、产品亮相 | Canvas 2D 分层或 Three.js；`gn:depth-assemble` `gn:layer-separation`；主体需素材；近亲 `poster-colorblock` |
 | `movie-trailer` 电影预告片 | 2.39:1 遮幅、近黑暖褐天幕、漂浮尘埃、宽字距居中字卡、光晕呼吸 | 字卡从暗处亮起；经黑场换下一张；数字踩低频重音涌现；闪光后片名落定；淡出留日期 | 下期预告、频道宣传、产品预热、大事件开场 | HTML 逐帧或 WebGL 光晕；`gn:ambient-particle-drift` `hf:blur-in` `gn:film-grain`；音乐需授权；近亲 `cinematic-dark` |
+
+<!-- full-only -->
+
+## X. 用户新增
+
+用户学过的参考片落成的风格，规范在 `library/styles/<key>/style.json`，参考片特征只在本机媒体目录。
+
+| key | 观感 | 标志动作 | 适合内容 | 实现与素材 |
+|---|---|---|---|---|
+| `glow-oneshot-explainer` 暗场辉光一镜到底 | 近黑底上只有发光的点和细线：陆地是淡蓝白光点组成的地球或平面地图，人是暖金色光点，关键词由金色粒子或绿色草线拼成，字幕是带柔光的宋体 | 上一个画面的元素直接变成下一个；地球展开成平面地图再卷回去；同一时期几处同时亮起并连线；关键词本身就是画面主体；转折点推一下镜头 | 历史、文明演进、全球事件、传播与扩散、同一时期各地对比；无旁白字幕片 | Canvas 2D 逐帧确定性渲染，径向渐变光点贴图加 'lighter' 叠加；Natural Earth 陆地点在正交投影与等距圆柱投影间插值；手法卡 L0042–L0048；近亲 `particle-shapes` `star-network` `cosmic-zoom` |
+<!-- /full-only -->

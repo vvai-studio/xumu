@@ -7,7 +7,9 @@
     "skills/xumu/library/cards/**",
     "skills/xumu/library/styles/opuscar-*/**",
     "skills/xumu/assets/gallery/opuscar-*.jpg",
-    "skills/xumu/assets/learning/**"
+    "skills/xumu/assets/learning/**",
+    "skills/xumu/library/styles/glow-oneshot-explainer/**",
+    "skills/xumu/assets/gallery/glow-oneshot-explainer.jpg"
   ],
   "replace": {
     "skills/xumu/SKILL.md": [
@@ -23,7 +25,7 @@
       ]
     ]
   },
-  "_split": "首版划分：完整版独有 = 学到的手法卡（library/cards）、Opuscar 59 套风格包及其画廊帧、学习卡缩略图；配方/表达、数字人、看板暂留免费版，要收进完整版时加进 exclude 并补 replace 去掉对应链接。",
+  "_split": "首版划分：完整版独有 = 学到的手法卡（library/cards）、Opuscar 59 套风格包及其画廊帧、学习卡缩略图；配方/表达、数字人、看板暂留免费版，要收进完整版时加进 exclude 并补 replace 去掉对应链接。用户新增风格（目录「X. 用户新增」，如 glow-oneshot-explainer）依赖学到的手法卡，同样只在完整版：style.json 与代表帧在 exclude 里，目录一节用 full-only 包住。",
   "exclude_styles_with": "inspired_by",
   "replace_all": {
     "files": [
@@ -39,27 +41,27 @@
     ],
     "pairs": [
       [
-        "298 种",
+        "299 种",
         "127 种"
       ],
       [
-        "298 条",
+        "299 条",
         "127 条"
       ],
       [
-        "298-style",
+        "299-style",
         "127-style"
       ],
       [
-        "298 styles",
+        "299 styles",
         "127 styles"
       ],
       [
-        "298 visual styles",
+        "299 visual styles",
         "127 visual styles"
       ],
       [
-        "十五类",
+        "十六类",
         "十一类"
       ]
     ]
