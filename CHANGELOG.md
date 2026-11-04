@@ -8,7 +8,7 @@
 
 ## v0.27.0 — 2026-11-04 · 入围样片截帧必看，样片按需单条下载
 
-PR 待开
+PR [#39](https://github.com/vvai-studio/xumu/pull/39)
 
 **新增**
 - 样片截帧：`motion_index.py frames` 把入围的样片（Shotcraft、gongnyang 动效片段、mg-styles-15、Opuscar）各截成一行 6 帧，全片入围的拼成一张图（每张最多 6 行），一次看完。截帧每条不到 1 秒。
