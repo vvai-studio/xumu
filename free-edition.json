@@ -9,7 +9,8 @@
     "skills/xumu/assets/gallery/opuscar-*.jpg",
     "skills/xumu/assets/learning/**",
     "skills/xumu/library/styles/glow-oneshot-explainer/**",
-    "skills/xumu/assets/gallery/glow-oneshot-explainer.jpg"
+    "skills/xumu/assets/gallery/glow-oneshot-explainer.jpg",
+    "skills/xumu/references/character-asset/**"
   ],
   "replace": {
     "skills/xumu/SKILL.md": [
