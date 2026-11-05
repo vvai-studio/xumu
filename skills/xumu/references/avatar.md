@@ -24,28 +24,96 @@
 
 前两种是**模型自己说**：声音是模型照着参考音色说出来的，不是配音文件，所以：每段之间音色可能有差别、语速和配音不同；`finish` 用模型说的声音拼成片，再按文案重新对齐出逐字时间（`cue_chars.json`、`sections.json` 换成数字人实际说的版本），后面的字幕、`cue.py` 照常用。要求声音和配音文件完全一样时用 `kling-avatar`。
 
+## 谁来做
+
+[AI 视频制作员](../agents/ai-video.md) 负责下面整条链：
+- 宿主支持子 agent 时，总控把派活单交给子 agent；
+- 不支持时，总控自己以这个身份做。
+
+**中间不停下来问用户**：场景图、开场画面、配音、样段都不单独确认，一口气做到一段约 10 秒的测试视频，交给用户看，再按意见调整。付费仍受项目预算约束：报价超过免确认额度时，脚本拒绝，由总控去问用户。
+
+## 人物从真照片出发，只重画一次
+
+开场画面里的人必须从用户的真照片出发，**中间不能隔着任何生成的人像**。2026-11-06 实测：先生成三栏资产图，再拿资产图融合进场景，每重画一次脸就被修窄一点（提示词写了不改脸型也没用），H3 又照着开场画面做，视频里就变脸了。
+
+现在默认用**先合成首帧再驱动**：真照片和场景图一起交给生图模型，只生成一次，把人放进场景、把光线统一成场景的光，再让 H3 照这一帧说话。2026-11-05 对比了三种做法：
+- 抠像贴图：脸不变，但看得出是贴上去的，光偏冷；
+- 两张参考图直接交给 H3：场景丢了，椅背网眼里还透出原图的绿幕；
+- 先合成首帧：人坐在那个房间里，头发和肩膀有场景的轮廓光，融合得最好。
+
+合成首帧仍然是重画了一次人，所以每次出两张，和原照片并排放进对比图，挑脸最像的那张。两张都不像时，改用 `--mode paste` 抠像贴图：脸一定不变，代价是光线贴不上。
+
 ## 先要齐三样
 
-1. **照片**：近景、半身都行，画幅就是成片画幅（竖屏照片出竖屏）。嘴闭着、表情平静、双手在身前的接缝最干净。`check --image` 查尺寸和比例，长边超过 3840 自动缩小，短边不到 720px 提醒偏糊。**照片里的人必须是用户本人，或用户说明已取得本人同意**；不做名人、他人照片。
-2. **配音定稿**：数字人按文案和配音生成，配音一改，已生成的段全部作废、要重新付费。先做完配音让用户听过。
-3. **动作幅度**：小、中、大，开头问一次（后面才说要"大幅度"只能整条重跑）。没说用"中"。
+1. **人物照片**：用户本人的真照片，近景或半身，画幅就是成片画幅（竖屏照片出竖屏）。嘴闭着、表情平静的照片接缝最干净。**照片里的人必须是用户本人，或用户说明已取得本人同意**；不做名人、他人的照片。
+2. **配音定稿**：数字人按文案和配音生成，配音一改，已生成的段全部作废（`plan` 记了配音的指纹，配音改过之后 `generate` 会拒绝，要重新 `plan`）。
+3. **动作幅度**：小、中、大。用户没说时，看得到手的照片用"中"，看不到手的近景用"小"（不然模型会凭空画手）；看完测试视频再按意见改。
 
 ## 流程
 
 ```text
-python <skill>/scripts/avatar_cloud.py check --image <照片>
+真照片 ──┐
+场景图 ──┴─▶ 合成开场画面（2 张，挑脸像的）─▶ 测试视频（约 10 秒）─▶ 用户看 ─▶ 调整 ─▶ --all 全部段 ─▶ finish
+```
+
+**默认不换场景**：照片在原环境拍、用户没说要换时，跳过场景图和合成，`--image` 直接用原照片，不做任何修改（`generate` 只把它转成 jpg，长边超过 3840 像素时等比缩小，不动画面内容）。只有用户给了场景图，或说了要换成什么场景，才走下面的场景图和开场画面两步。
+
+### 场景图
+
+用户给了场景图就用用户的。用户只描述了想要的场景，就生成一张：画幅和成片一致，画面里不出现人，机位高度和照片接近（自拍是平视略俯），人物要坐在桌后时把桌子放在画面下方。提示词写成一段纯画面描述：
+
+```text
+An empty [场景，如：高楼办公室，浅色木桌，落地窗外是海港日落], eye-level, a clear spot in the centre for one person, [光线], realistic photo, no people, no text, no logos.
+```
+
+`image_cloud.py generate --edit <edit> --name avatar_scene --prompt-file <…> --aspect 9:16 --confirmed`
+
+### 开场画面
+
+```text
+python <skill>/scripts/avatar_cloud.py frame --edit <edit> --photo <真照片> --scene <场景图> [--light "窗外夕阳从人物后方打来"] --confirmed
+```
+
+- 默认 `--mode blend`：真照片在前、场景图在后，一起交给生图模型（多图融合），一次出 2 张（`--count`）。提示词由脚本生成，写明同一张脸、同样发型衣服、构图一致，光线统一成场景的光。`--light` 用一句话描述场景的光，不写就跟着场景图走。
+- 产物是 `images/avatar_frame_A.png`、`avatar_frame_B.png`，以及对比图 `avatar/frame_compare.jpg`（最左是原照片）。自己先看对比图：挑脸型、五官、发型最像原照片的那张当 `--image`。两张都明显不像，就重跑一次，或改用 `--mode paste`。
+- `--mode paste`：用 HyperFrames 的本地模型（`remove-background`，免费，一张不到一秒）把真照片里的人抠出来，贴到场景上，场景按照片画幅铺满并轻微虚化（`--blur`，默认 6）。产物是 `avatar/frame.jpg`。脸不会变，构图跟原照片一致，但光线不会跟着场景变。
+
+<!-- full-only -->
+### 角色资产图（可选，不进视频）
+
+用户要一张人物设定图（给海报、插画、其他镜头参考）时，照 [角色资产图规则](character-asset/guide.md) 和 [模板](character-asset/master-template.md) 做：三栏，16:9，背面全身、正面全身（不露头）、头肩特写。它是生成的人像，脸会偏离本人，**不能拿来合成开场画面，也不作为视频的长相参考**。
+
+`image_cloud.py generate --edit <edit> --name avatar_asset --prompt-file <提示词.txt> --ref <真照片> --aspect 16:9 --confirmed`
+<!-- /full-only -->
+
+### 测试视频与全片
+
+```text
+python <skill>/scripts/avatar_cloud.py check --image <开场画面>
 python <skill>/scripts/avatar_cloud.py plan --edit <edit> [--model minimax-h3|kling-v4|wan-3-0|kling-avatar]
 python <skill>/scripts/avatar_cloud.py estimate --edit <edit> [--resolution 768p]         # 免费报价
-python <skill>/scripts/avatar_cloud.py generate --edit <edit> --image <照片> --motion 中 --voice-ok "用户原话" --only <样段> --confirmed
-python <skill>/scripts/avatar_cloud.py generate --edit <edit> --image <照片> --motion 中 --confirmed [--max-cost N]   # 用户看过样段后全量
+python <skill>/scripts/avatar_cloud.py generate --edit <edit> --image <开场画面> --motion 中 --confirmed   # 测试视频
+python <skill>/scripts/avatar_cloud.py generate --edit <edit> --image <开场画面> --motion 中 --all --confirmed   # 用户说可以后
 python <skill>/scripts/avatar_cloud.py finish --edit <edit>
 ```
 
-- **分段**：H3、可灵 4.0、Wan 按文案段落分，H3 超过 13 秒、另两个超过 30 秒的段在句号处断开，每段请求的时长 = 这段配音长度 ×1.1 + 0.5 秒，取模型允许的最近一档（模型会自己控制语速，`finish` 裁掉说完后的静音）。kling-avatar 在配音的停顿中间切段，默认每段不超过 60 秒。
-- **配音确认写在命令里**：第一次 `generate` 必须带 `--voice-ok "用户的原话"`，记进 `avatar/voice_review.json`；配音改过就失效，要再请用户听。原话只能是用户真的说过的。
-- **先跑样段**：超过 3 段的项目，第一次只允许跑一段（`--only N`，挑一段有强调、有列举的），给用户看动作幅度和手势，用户说可以再全量；用户事先说过不用看样段时加 `--skip-sample`。
-- **提示词**只写台词、手、头、肩、身体和姿势（脚本按幅度生成，H3 用官方的六段英文结构，台词保留中文，`--extra` 可补一句），**不写脸、嘴和表情**（写了容易整段嘴不动；用户要"更多表情"时这样解释），不写照片里没有的物品，镜头固定、背景和衣服不变，不加字幕和背景音乐（字幕由序幕统一做）。
-- **拼接与质检**：`finish` 按顺序拼起来，检查每段长度（模型自己说的还看语速和配音比）、画面卡住、有声音但嘴几乎不动（需要 OpenCV），出接缝图 `avatar/seams.jpg` 和总览图 `avatar/contact.jpg`，异常时间段写进 `avatar/anomalies.json`；模型自己说的再跑逐字对齐，疑点在 `avatar/voice/align_report.md`。
+- **测试视频**：不带 `--all` 时，`generate` 只做最接近 10 秒的那一段（只有一段时就是全部），然后把路径打出来。用户提意见时，只重做有问题的那一步：
+  - 改场景或光线：换场景图或改 `--light`，重跑 `frame`；
+  - 脸不像：从对比图换另一张，或重跑 `frame`，还不行用 `--mode paste`；
+  - 改动作：换 `--motion` 或加 `--extra`。
+
+  改完再跑同一条命令，出新一版测试。输入没变时直接复用上一版，不再付费。用户说可以，再加 `--all`。
+- **分段**：H3、可灵 4.0、Wan 按文案段落分，H3 超过 13 秒、另两个超过 30 秒的段在句号处断开。每段请求的时长 = 这段配音长度 ×1.1 + 0.5 秒，取模型允许的最近一档（模型会自己控制语速，`finish` 裁掉说完后的静音）。kling-avatar 在配音的停顿中间切段，默认每段不超过 60 秒。
+- **提示词**：只写台词、手、头、肩、身体和姿势（脚本按幅度生成，H3 用官方的六段英文结构，台词保留中文，`--extra` 可补一句）。**不写脸、嘴和表情**：写了容易整段嘴不动，用户要"更多表情"时这样解释。不写开场画面里没有的物品；镜头固定，背景和衣服不变；不加字幕和背景音乐（字幕由序幕统一做）。
+
+### 拼接与质检
+
+`finish` 按顺序拼接，并检查：
+- 每段长度；模型自己说的段，还看语速和配音的比例；
+- 画面卡住；
+- 有声音但嘴几乎不动（需要 OpenCV）。
+
+它会出接缝图 `avatar/seams.jpg` 和总览图 `avatar/contact.jpg`，异常时间段写进 `avatar/anomalies.json`。模型自己说的段再跑逐字对齐，疑点写在 `avatar/voice/align_report.md`。
 
 ## 有问题先遮盖，再重跑
 
