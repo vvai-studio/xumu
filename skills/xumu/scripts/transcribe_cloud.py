@@ -218,12 +218,26 @@ def load_local_model(model):
     return WhisperModel(model, device='cpu', compute_type='int8')
 
 
-def call_local(wav, language, model, loader=load_local_model, out=print):
+def audio_samples(path):
+    """16 kHz mono float32 samples, decoded by ffmpeg. faster-whisper is given samples rather than a path: with a
+    path it opens the file through PyAV, and newer PyAV builds reject a keyword it passes (the run died with
+    "open() got an unexpected keyword argument 'metadata_errors'" before transcribing anything)."""
+    import numpy as np
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', '16000', '-f', 's16le', '-'],
+                         capture_output=True)
+    if out.returncode != 0 or not out.stdout:
+        raise RuntimeError(f'ffmpeg could not decode {path}: {out.stderr.decode("utf-8", "replace")[-300:]}')
+    return np.frombuffer(out.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+
+
+def call_local(wav, language, model, loader=load_local_model, out=print, decode=audio_samples):
     """faster-whisper on this machine: word timestamps, nothing uploaded. loader(model) -> object with
-    .transcribe(path, ...) -> (segments, info), the faster-whisper shape."""
+    .transcribe(samples, ...) -> (segments, info), the faster-whisper shape; decode(wav) -> the samples.
+    The built-in voice filter stays off: on Windows it has ended the process without any message."""
     engine = loader(model)
-    segments, info = engine.transcribe(str(wav), language=language, word_timestamps=True, beam_size=5,
-                                       vad_filter=True, vad_parameters={'min_silence_duration_ms': 400})
+    kw = {'initial_prompt': '以下是普通话的句子。'} if language in ('zh', 'zh-CN', 'yue') else {}
+    segments, info = engine.transcribe(decode(wav), language=language, word_timestamps=True, beam_size=5,
+                                       vad_filter=False, **kw)
     words, texts = [], []
     for seg in segments:
         texts.append(seg.text)

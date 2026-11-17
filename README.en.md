@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.31.1-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.32.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -107,6 +107,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - 🗣 **Explainer grammar**: 20 sentence functions mapped to visual organization, an anti-slideshow checklist and phone-readable type sizes
 - 🧩 **Whiteboard one-take template**: world-coordinate camera, drawing hand, hand-drawn monitor hand-offs into real screen recordings, circular talking head, plus 7 recipes that draw what each agent or role does as it is introduced; verified in a 7-minute film (HyperFrames)
 - ✨ **Custom MG**: 32 curated inspiration entries + brief template + a **frame-deterministic rendering contract** (every frame depends only on its frame number)
+- 🎯 **Benchmark mode**: send one reference video; it breaks it down on nine dimensions (format, hook, structure, copy, look, footage mix, captions, framing, transitions) into a local web page, then writes a brief: keep the form, replace the content with yours
 - 📚 **Learning mode**: send it editing examples, style references or tutorials; it distills them into technique cards that are reused when content matches; 35 learned cards ship with it (talking-head openers, text behind the speaker, word-by-word captions, seven talking-head layouts and more)
 - 🔎 **Motion reference search** (optional): one command downloads 637 effect cards and HyperFrames component metadata, searchable with Chinese or English keywords
 - 🎬 **Reference clip first**: for long films or a style new to the project, the first 60–90 s are made in the full style for your OK before the rest is built
@@ -131,6 +132,7 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 | Explaining data or processes | Compare Shotcraft data/typography recipes first; write a custom MG brief only if they fall short |
 | Long-form (10 min+) | Chaptered planning, each chapter with its own pacing and return-to-speaker beats |
 | A photo but no on-camera footage | The brief (grid 7) says why a digital presenter fits; after you confirm, one sample segment first to check gestures, then the rest; your cloned voice is the voice reference |
+| Break down a hit video and make your own version | Benchmark mode: nine-dimension breakdown page, pick keep / change / drop per item, get the matching skeleton, then hand it to the production flow |
 | Learn someone's editing and style | Learning mode: you confirm each technique card; styles go into the style library (frames taken from the video) and ship with the pack |
 | Revise an existing project | Point the agent at the project's `edit/` folder; only affected shots and captions are redone, unchanged sources are not re-transcribed |
 
