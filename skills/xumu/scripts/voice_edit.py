@@ -664,7 +664,12 @@ def whisper_transcriber(model_name=None):
     model = WhisperModel(model_name or os.environ.get('VV_WHISPER_MODEL', 'small'), device='cpu', compute_type='int8')
 
     def transcribe(wav):
-        segments, _ = model.transcribe(str(wav), beam_size=5, vad_filter=False)
+        # samples, not a path: with a path faster-whisper opens the file through PyAV, and newer PyAV builds fail there
+        import numpy as np
+        pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(wav), '-ac', '1', '-ar', '16000', '-f', 's16le', '-'],
+                             capture_output=True, check=True).stdout
+        samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        segments, _ = model.transcribe(samples, beam_size=5, vad_filter=False)
         return ''.join(s.text for s in segments)
     return transcribe
 

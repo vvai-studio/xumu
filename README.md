@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.31.1-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.32.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -107,6 +107,7 @@ flowchart LR
 - 🗣 **解说语法**：20 种句子作用 → 画面组织方式 + 去 PPT 感清单 + 手机可读字号
 - 🧩 **白板一镜到底模板**：世界坐标镜头、画笔手、手绘显示器衔接真实录屏、圆形人像，外加 7 套"讲到某个 Agent / 岗位就画出它在做什么"的动画配方；已在 7 分钟成片中验证（HyperFrames）
 - ✨ **定制 MG**：32 条精选灵感索引 + brief 模板 + **逐帧确定性渲染契约**（画面只由帧号决定）
+- 🎯 **对标模式**：发一条爆款或参考片，它按九项（表现形式、钩子、内容结构、文案、风格、素材配比、字幕、人物位置、转场）拆成一张本机网页，再出"对标单"：形式照参考片，内容换成你的
 - 📚 **学习模式**：把喜欢的剪辑视频、风格案例或教程发给它，归纳成"手法卡"，以后按内容自动调用；随包附带 45 张已学的手法卡（口播开场、字在人后、逐词字幕、七种口播板式等）
 - 🔎 **动效参考检索**（可选）：一条命令下载 637 张动效卡与 HyperFrames 组件说明，用中文关键词检索
 - 🎬 **先出参考片**：长片或第一次用的风格，先用完整风格做前 60–90 秒给你确认，再铺全片
@@ -131,6 +132,7 @@ flowchart LR
 | 讲数据、讲流程 | 先比较 Shotcraft 数据/排版类配方，不够再写定制 MG brief |
 | 长视频（10 分钟+） | 章节式规划，每章独立节奏与回归人物的节点 |
 | 只有照片、没有出镜素材 | 决策书第 7 格写明为什么适合数字人，你确认后先生成一段样片看手势，再全量；声音用你的克隆音色作参考 |
+| 拆一条爆款，照它做同款 | 对标模式：九项拆解网页，逐项选照用、改、不要，出同款骨架，再交给成片流程 |
 | 学别人的剪法和风格 | 学习模式：拆解后给你逐张确认手法卡，风格进风格库（代表帧从视频截取），随包共享 |
 | 修改已有项目 | 指向项目的 `edit/` 目录，只重做受影响的镜头和字幕，不重转录未变化的源文件 |
 

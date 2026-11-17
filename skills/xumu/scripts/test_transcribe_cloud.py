@@ -217,7 +217,10 @@ class FakeWhisper:
 class LocalEngineTests(unittest.TestCase):
     def test_local_payload_has_scribe_shape_and_uploads_nothing(self):
         FakeWhisper.calls.clear()
-        payload = tc.call_local('x.wav', None, 'small', loader=FakeWhisper, out=lambda *a, **k: None)
+        payload = tc.call_local('x.wav', None, 'small', loader=FakeWhisper, out=lambda *a, **k: None,
+                                decode=lambda wav: ['samples of', wav])
+        self.assertEqual(FakeWhisper.calls[0][0], ['samples of', 'x.wav'])   # decoded samples, never the path
+        self.assertFalse(FakeWhisper.calls[0][1]['vad_filter'])
         self.assertEqual(payload['engine'], 'faster-whisper:small')
         self.assertEqual(payload['language_code'], 'zh')
         self.assertEqual(payload['text'], '今天讲剪辑。先看口播。')
