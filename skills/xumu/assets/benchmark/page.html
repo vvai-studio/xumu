@@ -160,7 +160,7 @@ document.title = '对标拆解 · ' + D.title;
 $('title').textContent = '对标拆解 · ' + D.title;
 $('summary').textContent = D.summary;
 const facts = [['时长', fmt(S.duration)], ['画幅', (S.height > S.width ? '竖屏 ' : '横屏 ') + S.width + '×' + S.height], ['镜头', S.shots + ' 个'], ['不算文字卡，平均', S.body_avg + ' 秒一个镜头']];
-if (S.voice) facts.push(['旁白', S.voice.chars + ' 字，约每秒 ' + Math.round(S.voice.cps) + ' 字']);
+if (S.voice) facts.push(['口播', '约 ' + S.voice.chars + ' 字，约每秒 ' + S.voice.cps.toFixed(1) + ' 字（按转录估）']);
 $('facts').innerHTML = facts.map(([k,x]) => `<li>${k} <b>${esc(x)}</b></li>`).join('');
 
 // 视频：普通静态服务不支持跳转请求时，先整段读进内存再交给播放器；直接从磁盘打开就用原路径
@@ -192,13 +192,15 @@ const topPct = Math.max(...Object.values(TT).map(x => x.pct), 1);
 const ratioRows = () => `<div class="ratio">` + Object.keys(D.types).map(k => TT[k]
   ? `<span>${D.types[k]}</span><span class="b" style="width:${TT[k].pct / topPct * 100}%;background:${typeColor(k)}"></span><span class="v">${TT[k].pct}% · ${TT[k].n} 个</span>`
   : `<span>${D.types[k]}</span><span></span><span class="v">0</span>`).join('') + `</div>`;
-const swatches = () => D.palette.length ? `<div class="sw">` + D.palette.map(p => `<div style="background:${p.hex};flex:${p.pct}">${p.hex}</div>`).join('') + `</div>` : '';
+const swatches = () => D.palette.length ? `<div class="sw">` + D.palette.map(p => `<div style="background:${p.hex};flex:${Math.max(p.pct, 6)}" title="${p.pct}%">${p.hex}</div>`).join('') + `</div>` : '';
+const CUTN = {hard:'硬切', fade:'进出黑场', dissolve:'叠化', jump:'景别跳切'};
+const cutsLine = () => `<p>切点 ${D.shots.length - 1} 个：` + Object.keys(CUTN).filter(k => S.cuts[k]).map(k => `${CUTN[k]} ${S.cuts[k]}`).join('、') + `。</p>`;
 const figure = s => `<figure>${s.grid ? '<div class="thirds">' : ''}<img src="${s.src}" alt="${esc(s.cap)}" data-t="${s.t}">${s.grid ? '</div>' : ''}<figcaption>${esc(s.cap)}</figcaption></figure>`;
 const KEY = 'bm-picks-' + D.id;
 const picks = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) { return {}; } })();
 function card(key){
   const c = D.cards[key], pk = picks[key] || D.picks[0];
-  const extra = key === 'mix' ? ratioRows() : key === 'style' ? swatches() : '';
+  const extra = key === 'mix' ? ratioRows() : key === 'style' ? swatches() : key === 'transition' ? cutsLine() : '';
   const stills = c.stills.length ? `<div class="stills${c.stills.some(s => s.wide) ? ' wide' : ''}">${c.stills.map(figure).join('')}</div>` : '';
   return `<section class="card" id="c-${key}">
    <h3>${esc(c.name)}<span class="chipm">${esc(c.method)}</span></h3>
@@ -215,7 +217,7 @@ $('visual').innerHTML = D.card_order.slice(4).map(card).join('');
 
 // 同款骨架
 $('targetHead').textContent = `缩到 ${D.target_s} 秒`;
-$('skeleton').innerHTML = D.segs.map((s,i) => `<tr data-t="${s.s}"><td><b style="color:${SEGC[i % SEGC.length]}">■</b> ${i+1} ${esc(s.name)}</td><td class="num">${s.d.toFixed(1)} 秒 · ${s.pct}%</td><td class="num">${Math.max(1, Math.round(s.pct * D.target_s / 100))} 秒</td><td>${esc(s.does)}</td><td>${esc(s.need)}</td></tr>`).join('');
+$('skeleton').innerHTML = D.segs.map((s,i) => `<tr data-t="${s.s}"><td><b style="color:${SEGC[i % SEGC.length]}">■</b> ${i+1} ${esc(s.name)}</td><td class="num">${s.d.toFixed(1)} 秒 · ${s.pct}%</td><td class="num">${s.target} 秒</td><td>${esc(s.does)}</td><td>${esc(s.need)}</td></tr>`).join('');
 
 // 准确度
 const ACC = [['measured','量出来的'],['judged','看截帧判断的'],['issues','这次暴露的问题'],['skipped','没做的']];

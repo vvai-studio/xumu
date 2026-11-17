@@ -3,6 +3,7 @@
 
   scan  <视频> --dir <拆解目录>      清点、找切点候选、出联络表与小体积预览片，写 scan.json 和 breakdown.json 骨架
   build --dir <拆解目录>             检查 breakdown.json，截缩略图与示例帧，算配比、色板、语速，写 data.js 和 index.html
+  strip --dir <拆解目录> --at 秒…    某几个时间点前后各 1 秒、每秒 10 帧的细看条，用来定“待看”的切点
   brief --dir <拆解目录>             把九项的取舍和同款骨架写成 对标单.md，交给编剧页与导演页
   serve --dir <含多个拆解目录的根>   本机网页服务（支持跳转播放），只监听 127.0.0.1
 
@@ -137,6 +138,8 @@ def candidates(scores, gray):
                 merged[-1] = c
             continue
         merged.append(c)
+    for c in merged:
+        c['review'] = c['kind'] in ('weak', 'dissolve')      # 待看：没有预填进镜头表，要细看才能定
     return [c for c in merged if c['t'] > 0.15]
 
 
@@ -209,9 +212,31 @@ def cmd_scan(args):
     kinds = Counter(c['kind'] for c in cands)
     print(f'{src.name}：{clock(info["duration"])}，{info["width"]}×{info["height"]}，{info["fps"]} 帧')
     print(f'切点候选 {len(cands)} 个：硬切 {kinds["hard"]}、黑场 {kinds["fade"]}，已预填；'
-          f'待看 {kinds["weak"] + kinds["dissolve"]} 个没预填（可能是同机位跳切或叠化，也可能只是镜头在动，对着联络表定）')
+          f'待看 {kinds["weak"] + kinds["dissolve"]} 个没预填（scan.json 里 review 为 true 的）')
+    review = ' '.join(str(c['t']) for c in cands if c['review'])
+    if review:
+        print(f'待看的用细看条定：benchmark.py strip --dir {out} --at {review}')
     print(f'联络表 {len(sheets["files"])} 张（每格 {sheets["step_s"]} 秒）+ 开头 5 秒一张，在 {out / "sheets"}'
           + ('' if sheets['stamped'] else '；这台电脑没找到字体，联络表不带时间码，按格数算时间') + made)
+
+
+def cmd_strip(args):
+    need('ffmpeg')
+    out = Path(args.dir)
+    scan = load(out / 'scan.json')
+    src = Path(scan['source'])
+    (out / 'sheets').mkdir(exist_ok=True)
+    look = ':x=4:y=4:fontsize=16:fontcolor=yellow:box=1:boxcolor=black@0.6,'
+    for t in args.at:
+        start = max(0.0, t - 1.0)
+        dest = out / 'sheets' / f'strip_{t:07.2f}.jpg'
+        for text in ("drawtext=text='%{pts\\:hms}'" + font_arg() + look, "drawtext=text='%{pts\\:hms}'" + look, ''):
+            # -copyts 让烧上去的时间码是片子里的真实时间
+            r = run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-copyts', '-ss', f'{start:.2f}', '-t', '2', '-i', str(src),
+                     '-vf', f'fps=10,scale=160:-2,{text}tile=10x2', '-frames:v', '1', '-q:v', '4', str(dest)], timeout=120)
+            if r.returncode == 0 and dest.exists():
+                break
+        print(f'{dest}：{start:.1f}–{start + 2:.1f} 秒，上排是前 1 秒，下排是后 1 秒')
 
 
 # ---------------------------------------------------------------- build：检查、截图、算数、出网页
@@ -261,6 +286,8 @@ def check(bd, duration):
             v = c.get(f)
             if not (v if f != 'did' else isinstance(v, list) and v and all(str(x).strip() for x in v)):
                 bad.append(f'cards.{key}（{label}）没填 {f}')
+        if key in ('subtitle', 'position') and not c.get('stills'):
+            bad.append(f'cards.{key}（{label}）要配图：stills 至少一张')
         for j, st in enumerate(c.get('stills') or []):
             if not isinstance(st.get('t'), (int, float)) or not 0 <= st['t'] < duration or not st.get('cap'):
                 bad.append(f'cards.{key}.stills[{j}] 要有片长以内的 t 和说明 cap')
@@ -321,7 +348,7 @@ def cluster_colors(count, n=8, rounds=10):
     return groups
 
 
-def palette(src, shots, duration, n=8, step=16):
+def palette(src, shots, duration, step=16):
     """实拍画面的主要颜色和占比：每秒一帧（长片最多 300 帧）缩到 24×24，文字卡、录屏、图表不算。"""
     every = max(1, math.ceil(duration / 300))
     out = run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(src), '-an', '-vf', f'fps=1/{every},scale=24:24',
@@ -333,23 +360,42 @@ def palette(src, shots, duration, n=8, step=16):
         f = raw[i * size:(i + 1) * size]
         for p in range(0, size, 3):
             count[(f[p] // step * step + step // 2, f[p + 1] // step * step + step // 2, f[p + 2] // step * step + step // 2)] += 1
-    return [{'hex': '#%02x%02x%02x' % rgb, 'pct': round(share * 100, 1)} for rgb, share in cluster_colors(count, n) if share >= 0.03]
+    total = sum(count.values())
+    if not total:
+        return []
+    neutral = Counter({k: v for k, v in count.items() if max(k) - min(k) < 40})
+    out = []                                      # 有颜色的和灰黑白的分开分组，否则颜色会被平均成一片灰
+    for part, k, is_neutral in ((count - neutral, 5, False), (neutral, 3, True)):
+        weight = sum(part.values()) / total
+        for rgb, share in cluster_colors(part, k):
+            if share * weight >= 0.02:
+                out.append({'hex': '#%02x%02x%02x' % rgb, 'pct': round(share * weight * 100, 1), 'neutral': is_neutral})
+    return out
 
 
 def voice_stats(transcript, shots):
-    """旁白字数和语速，来自序幕的转录文件（words 列表）。转录漏掉的同期声不在里面。"""
+    """口播字数和语速的估计，来自序幕的转录文件（words 列表）：字数 ÷ 各个词的时长之和。
+    转录听到的都算，同期声也在内；转录漏掉的不在内。"""
     words = [w for w in transcript.get('words', []) if w.get('type', 'word') == 'word' and w.get('text')]
     if not words:
         return None
     chars = sum(len(re.sub(r'[^\u4e00-\u9fffA-Za-z0-9]', '', w['text'])) for w in words)
-    spans, start, end = [], words[0]['start'], words[0]['end']
-    for w in words[1:]:
-        if w['start'] - end > 0.6:
-            spans.append((start, end)); start = w['start']
-        end = max(end, w['end'])
-    spans.append((start, end))
-    sec = sum(b - a for a, b in spans)
+    sec = sum(max(0.0, w['end'] - w['start']) for w in words)
     return {'chars': chars, 'sec': round(sec, 1), 'cps': round(chars / sec, 1) if sec else 0}
+
+
+def scale_seconds(pcts, target):
+    """按占比把 target 秒分给各段：每段至少 1 秒，合计正好是 target。"""
+    raw = [p * target / 100 for p in pcts]
+    out = [max(1, int(r)) for r in raw]
+    order = sorted(range(len(raw)), key=lambda i: raw[i] - int(raw[i]), reverse=True)
+    i = 0
+    while sum(out) < target:
+        out[order[i % len(order)]] += 1
+        i += 1
+    while sum(out) > target and max(out) > 1:
+        out[out.index(max(out))] -= 1
+    return out
 
 
 def grab(src, t, dest, vf):
@@ -381,6 +427,8 @@ def cmd_build(args):
         e = bd['segments'][i + 1]['s'] if i + 1 < len(bd['segments']) else duration
         segs.append({**{k: s[k] for k in ('s', 'name', 'what', 'does', 'need')}, 'e': round(e, 2), 'd': round(e - s['s'], 2),
                      'pct': round((e - s['s']) / duration * 100, 1)})
+    for s, sec in zip(segs, scale_seconds([s['pct'] for s in segs], bd.get('target_s', 90))):
+        s['target'] = sec
     cards = {}
     for key, label in CARDS:
         c = dict(bd['cards'][key], name=label)
@@ -410,7 +458,7 @@ def cmd_build(args):
     (out / 'data.js').write_text('window.DATA = ' + json.dumps(data, ensure_ascii=False, indent=1) + ';\n', encoding='utf-8')
     shutil.copyfile(PAGE, out / 'index.html')
     print(f'{out / "index.html"}：{len(shots)} 个镜头，{len(segs)} 段，九张卡片；'
-          + (f'旁白 {stats["voice"]["chars"]} 字' if stats['voice'] else '没有转录文件，网页不显示字数和语速'))
+          + (f'口播约 {stats["voice"]["chars"]} 字' if stats['voice'] else '没有转录文件，网页不显示字数和语速'))
     if q > QUOTE_LIMIT:
         print(f'提醒：卡片里引了参考片原话约 {q} 字，超过 {QUOTE_LIMIT} 字。只留讲解要用的那几句，其余改成描述，原话让人点时间码去听。')
     print('看网页：benchmark.py serve --dir ' + str(out.parent) + f'，然后开 /{out.name}/index.html（直接双击 html 也能看）')
@@ -418,8 +466,9 @@ def cmd_build(args):
 
 # ---------------------------------------------------------------- brief：交给决策书
 
-def brief_text(data, picks):
+def brief_text(data, picks, about=''):
     lines = [f'# 对标单：{data["title"]}', '', data['summary'], '',
+             *(['## 本人的情况', '', about.strip(), ''] if about.strip() else []),
              '形式照参考片，内容换成本人的：词句、经历、观点都用本人的，不替本人编经历。', '',
              '## 九项取舍', '', '| 项 | 取舍 | 参考片的做法 | 进决策书哪一格 |', '|---|---|---|---|']
     grid = {'form': '第 2 格脊梁', 'hook': '第 4 格故事线的开头段', 'structure': '第 4 格故事线', 'copy': '第 4、5 格（文案与删留）',
@@ -431,25 +480,48 @@ def brief_text(data, picks):
     target = data['target_s']
     lines += ['', f'## 同款骨架（按 {target} 秒排）', '', '| 段 | 参考片 | 本片 | 它放了什么 | 本人要给什么 |', '|---|---|---|---|---|']
     for i, s in enumerate(data['segs']):
-        lines.append(f'| {i + 1} {s["name"]} | {s["d"]:.1f} 秒 · {s["pct"]}% | {max(1, round(s["pct"] * target / 100))} 秒 | {s["does"]} | {s["need"]} |')
+        lines.append(f'| {i + 1} {s["name"]} | {s["d"]:.1f} 秒 · {s["pct"]}% | {s["target"]} 秒 | {s["does"]} | {s["need"]} |')
     tt = data['type_totals']
     lines += ['', '## 素材配比', '', '、'.join(f'{data["types"][k]} {v["pct"]}%' for k, v in tt.items()) + '。', '',
-              '取舍是“改”的项先问本人想怎么改；是“不要”的项按频道档案来。逐段向本人要素材，一段问一个问题。']
+              '## 逐项怎么换', '']
+    for key in data['card_order']:
+        c, pick = data['cards'][key], picks.get(key, PICKS[0])
+        if pick != PICKS[2]:                          # “不要”的项不带参考片的做法
+            lines += [f'**{c["name"]}（{pick}）**：{c["mine"]}', '', f'> {c["ask"]}', '']
+    lines += ['取舍是“改”的项先问本人想怎么改；是“不要”的项按频道档案来。逐段向本人要素材，一段问一个问题。']
     return '\n'.join(lines) + '\n'
+
+
+def picks_from_text(text, data):
+    """网页“我的选择”那段话 → {项: 取舍}。按行首认取舍，再看这一行里出现了哪些项的名字
+    （不按顿号拆：有的项名字里自己带顿号）。"""
+    heads = (('照用', PICKS[0]), ('要改', PICKS[1]), ('不要', PICKS[2]))
+    picks = {}
+    for line in text.splitlines():
+        pick = next((v for h, v in heads if line.strip().startswith(h)), None)
+        if pick:
+            head, _, rest = line.partition('。')      # 只看第一句，后面是给序幕的嘱咐
+            for key in data['card_order']:
+                if data['cards'][key]['name'] in head:
+                    picks[key] = pick
+    return picks
 
 
 def cmd_brief(args):
     out = Path(args.dir)
     text = (out / 'data.js').read_text(encoding='utf-8')
     data = json.loads(text[text.index('{'):text.rindex('}') + 1])
-    picks = {}
+    picks = picks_from_text(args.from_text or '', data)
+    names = {data['cards'][k]['name']: k for k in data['card_order']}
     for item in args.pick or []:
         k, _, v = item.partition('=')
+        k = names.get(k, k)                           # 英文键和中文名都认
         if k not in data['cards'] or v not in PICKS:
-            raise SystemExit(f'--pick 写成 项=取舍，项是 {"、".join(data["card_order"])}，取舍是 {"、".join(PICKS)}')
+            raise SystemExit('--pick 写成 项=取舍。项：' + '、'.join(f'{k}（{data["cards"][k]["name"]}）' for k in data['card_order'])
+                             + f'；取舍：{"、".join(PICKS)}')
         picks[k] = v
     dest = out / '对标单.md'
-    dest.write_text(brief_text(data, picks), encoding='utf-8')
+    dest.write_text(brief_text(data, picks, args.about or ''), encoding='utf-8')
     print(f'{dest}：{sum(1 for k in data["card_order"] if picks.get(k, PICKS[0]) == PICKS[0])} 项照用，'
           f'{sum(1 for v in picks.values() if v == "改")} 项要改，{sum(1 for v in picks.values() if v == "不要")} 项不要')
 
@@ -540,8 +612,14 @@ def main(argv=None):
     p.add_argument('--transcript', help='序幕的转录文件；默认找 <dir>/transcript.json，再找 <dir>/transcripts/*.json')
     p.set_defaults(func=cmd_build)
     p = sub.add_parser('brief', help='九项取舍与同款骨架 → 对标单.md')
-    p.add_argument('--dir', required=True); p.add_argument('--pick', nargs='*', metavar='项=取舍')
+    p.add_argument('--dir', required=True)
+    p.add_argument('--pick', nargs='*', metavar='项=取舍', help='项写英文键或中文名，如 hook=改 素材配比=不要；没提到的按照用')
+    p.add_argument('--from-text', help='网页“我的选择”里复制出来的那段话，整段传进来')
+    p.add_argument('--about', help='快速定位问到的本人情况，写在对标单开头')
     p.set_defaults(func=cmd_brief)
+    p = sub.add_parser('strip', help='细看条：某几个时间点前后各 1 秒、每秒 10 帧')
+    p.add_argument('--dir', required=True); p.add_argument('--at', nargs='+', type=float, required=True, metavar='秒')
+    p.set_defaults(func=cmd_strip)
     p = sub.add_parser('serve', help='本机网页服务')
     p.add_argument('--dir', required=True); p.add_argument('--port', type=int, default=8766)
     p.set_defaults(func=cmd_serve)

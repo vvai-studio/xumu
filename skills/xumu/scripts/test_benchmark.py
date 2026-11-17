@@ -29,7 +29,7 @@ def breakdown(**kw):
           'segments': [{'s': 0, 'name': '钩子', 'what': '提问', 'does': '一句提问', 'need': '你的一句提问'},
                        {'s': 2.0, 'name': '主体', 'what': '演示', 'does': '一段演示', 'need': '你的演示'},
                        {'s': 4.0, 'name': '落版', 'what': '署名', 'does': '名字', 'need': '你的名字'}],
-          'cards': {k: card() for k, _ in bm.CARDS},
+          'cards': {k: card(stills=[{'t': 1.0, 'cap': '例'}] if k in ('subtitle', 'position') else []) for k, _ in bm.CARDS},
           'accuracy': {'measured': ['时长'], 'judged': ['方法归类'], 'issues': [], 'skipped': []}}
     bd.update(kw)
     return bd
@@ -93,6 +93,8 @@ class CheckTests(unittest.TestCase):
         self.assertIn('cards 缺 subtitle', bad)
         self.assertIn('cards.mix（素材配比）没填 did', bad)
         self.assertIn('cards.copy.stills[0].crop', bad)
+        bd['cards']['position']['stills'] = []
+        self.assertIn('cards.position（人物的摆放位置）要配图', '\n'.join(bm.check(bd, 6.0)))
 
     def test_long_quotes_are_counted(self):
         bd = breakdown()
@@ -115,11 +117,29 @@ class MathTests(unittest.TestCase):
         self.assertGreater(groups[0][0][0], 190)          # 两种红并成一组
         self.assertEqual(bm.cluster_colors(Counter()), [])
 
-    def test_voice_speed_ignores_long_pauses(self):
+    def test_voice_speed_uses_word_durations_not_the_gaps(self):
         words = [{'text': '今天', 'start': 0.0, 'end': 0.5, 'type': 'word'}, {'text': ' ', 'start': 0.5, 'end': 0.6, 'type': 'spacing'},
                  {'text': '讲剪辑。', 'start': 0.6, 'end': 1.5, 'type': 'word'}, {'text': '好', 'start': 9.0, 'end': 9.5, 'type': 'word'}]
-        self.assertEqual(bm.voice_stats({'words': words}, []), {'chars': 6, 'sec': 2.0, 'cps': 3.0})
+        self.assertEqual(bm.voice_stats({'words': words}, []), {'chars': 6, 'sec': 1.9, 'cps': 3.2})   # 6 字 ÷ 三个词的时长之和
         self.assertIsNone(bm.voice_stats({'words': []}, []))
+
+    def test_skeleton_seconds_add_up_to_the_target(self):
+        out = bm.scale_seconds([2.9, 1.5, 11.6, 19.4, 14.0, 20.9, 20.8, 8.9], 90)
+        self.assertEqual(sum(out), 90)
+        self.assertTrue(all(v >= 1 for v in out))
+        self.assertEqual(bm.scale_seconds([50, 50], 7), [4, 3])
+
+    def test_picks_are_read_from_the_pasted_paragraph(self):
+        data = {'card_order': [k for k, _ in bm.CARDS], 'cards': {k: {'name': n} for k, n in bm.CARDS}}
+        text = ('用对标拆解“示例”（r1）做我的片子，骨架照用，内容换成我的。\n照用：钩子、内容结构、文案形式、字幕样式、人物的摆放位置、转场和特效。\n'
+                '要改：表现形式、素材配比。这几项先问我想怎么改。\n不要：风格、色调、字体、观感。这几项按我的频道档案来。\n按同款骨架逐段问我要素材。')
+        picks = bm.picks_from_text(text, data)
+        self.assertEqual(picks['form'], '改'); self.assertEqual(picks['mix'], '改')
+        self.assertEqual(picks['style'], '不要'); self.assertEqual(picks['hook'], '照用')
+        self.assertEqual(len(picks), 9)
+
+    def test_a_single_colour_is_its_own_group(self):
+        self.assertEqual(bm.cluster_colors(Counter({(40, 200, 120): 5})), [((40, 200, 120), 1.0)])
 
     def test_range_header(self):
         self.assertEqual(bm.parse_range('bytes=0-99', 1000), (0, 99))
@@ -174,7 +194,8 @@ class ChainTests(unittest.TestCase):
             (out / 'breakdown.json').write_text(json.dumps(bd, ensure_ascii=False), encoding='utf-8')
             with contextlib.redirect_stdout(log):
                 bm.main(['build', '--dir', str(out)])
-                bm.main(['brief', '--dir', str(out), '--pick', 'hook=改', 'style=不要'])
+                bm.main(['strip', '--dir', str(out), '--at', '2.0'])
+                bm.main(['brief', '--dir', str(out), '--pick', 'hook=改', '风格、色调、字体、观感=不要', '--about', '做家装设计，想引流'])
             text = (out / 'data.js').read_text(encoding='utf-8')
             data = json.loads(text[text.index('{'):text.rindex('}') + 1])
             self.assertEqual([s['d'] for s in data['shots']], [2.0, 2.0, round(scan['duration'] - 4.0, 2)])
@@ -187,6 +208,10 @@ class ChainTests(unittest.TestCase):
             self.assertIn('| 钩子 | 改 |', brief)
             self.assertIn('| 风格、色调、字体、观感 | 不要 |', brief)
             self.assertIn('按 60 秒排', brief)
+            self.assertIn('## 本人的情况', brief); self.assertIn('做家装设计，想引流', brief)
+            self.assertIn('**钩子（改）**', brief); self.assertNotIn('**风格、色调、字体、观感（', brief)
+            self.assertEqual(sum(s['target'] for s in data['segs']), 60)
+            self.assertTrue(list((out / 'sheets').glob('strip_*.jpg')))
             with self.assertRaises(SystemExit):
                 bm.main(['brief', '--dir', str(out), '--pick', 'hook=随便'])
 

@@ -105,7 +105,8 @@ python <skill>/scripts/library_tools.py list | check
 ```text
 python <skill>/scripts/benchmark.py scan <参考片> --dir <工作区>/benchmark/<编号> [--force]   # 切点候选、联络表、预览片、breakdown.json 骨架
 python <skill>/scripts/benchmark.py build --dir <工作区>/benchmark/<编号> [--transcript <转录>]   # 检查 breakdown.json，出拆解网页
-python <skill>/scripts/benchmark.py brief --dir <工作区>/benchmark/<编号> [--pick hook=改 style=不要 …]   # 九项取舍与同款骨架 → 对标单.md
+python <skill>/scripts/benchmark.py strip --dir <工作区>/benchmark/<编号> --at 71.7 82.9   # 细看条：每个时间点前后各 1 秒、每秒 10 帧，定“待看”的切点
+python <skill>/scripts/benchmark.py brief --dir <工作区>/benchmark/<编号> [--from-text "<网页里复制的那段话>"] [--pick hook=改 素材配比=不要 …] [--about "<本人的情况>"]   # 九项取舍与同款骨架 → 对标单.md
 python <skill>/scripts/benchmark.py serve --dir <工作区>/benchmark [--port 8766]   # 本机网页服务，开 /<编号>/index.html
 ```
 
