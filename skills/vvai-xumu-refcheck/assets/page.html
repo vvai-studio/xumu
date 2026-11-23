@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参考片拆解</title>
+<style>
+/* 剪映式四区：左清单、中播放器、右属性、下时间轴。手机上属性变成底部抽屉 */
+:root{
+  --bg:#0e0e10; --panel:#18181b; --panel2:#212126; --line:#2c2c33; --ink:#ececf0; --muted:#8e8e99; --dim:#5f5f69;
+  --accent:#22d3e6; --accent-ink:#04252a; --accent-bg:#16343a;
+  --p-use:#3ecf8e; --p-chg:#f6b73c; --p-no:#6b6b76; --warn:#ff8a73;
+  --g-content:#ff7a59; --g-shoot:#5aa8ff; --g-edit:#b88cff;
+  --t-live:#2f97ad; --t-talk:#d9644f; --t-interview:#d9a21b; --t-empty:#7fa65a; --t-screen:#9a6bd0; --t-ai:#d0609a; --t-chart:#4a78d6; --t-photo:#a0703f; --t-text:#77777f;
+  --o-pip:#d9644f; --o-video:#36a3cc; --o-image:#a0703f; --o-text:#e3b341; --o-graphic:#7f8cf2;
+  --ui:"HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 var(--ui);
+  display:grid;grid-template-columns:320px minmax(0,1fr) 420px;grid-template-rows:52px minmax(0,1fr) 236px;
+  grid-template-areas:"top top top" "bin view insp" "tl tl tl";gap:6px;padding:0 6px 6px;overflow:hidden}
+button,input{font:inherit;color:inherit}
+a.tc{font-family:var(--mono);font-size:.86em;color:var(--accent);text-decoration:none;background:rgba(34,211,230,.1);border-radius:4px;padding:0 5px;white-space:nowrap}
+a.tc:hover{background:rgba(34,211,230,.25)}
+.pnl{background:var(--panel);border-radius:8px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 8px;border-bottom:1px solid var(--line);flex:none}
+.ph .lbl{font-size:12px;color:var(--muted);letter-spacing:.06em;margin-right:auto;padding-left:4px}
+
+/* 顶栏 */
+header{grid-area:top;display:flex;align-items:center;gap:16px;padding:0 6px;min-width:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;white-space:nowrap}
+.logo i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent),#7c5cff);display:inline-block;flex:none}
+.ttl{min-width:0;display:flex;align-items:baseline;gap:12px;overflow:hidden}
+.ttl b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.status{font-size:12px;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 9px;white-space:nowrap}
+.tally{margin-left:auto;display:flex;gap:10px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.tally b{font-family:var(--mono)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:7px;padding:7px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ghost{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+
+/* 左：清单 */
+#bin{grid-area:bin}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;flex:1;padding:5px 0}
+.tabs button{background:none;border:0;padding:4px 7px;border-radius:6px;cursor:pointer;color:var(--muted);font-size:13.5px}
+.tabs button.on{color:var(--ink);background:var(--panel2);font-weight:600}
+.tabs button.off{color:var(--dim)}
+.tabs button em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--dim);margin-left:2px}
+.tabs .sep{width:1px;background:var(--line);margin:4px 3px}
+.list{overflow:auto;padding:6px;flex:1}
+.lhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 8px 8px;font-size:12.5px;color:var(--muted)}
+.lhead button{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 8px;cursor:pointer;font-size:12px}
+.item{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:7px;padding:9px 8px;cursor:pointer}
+.item:hover{background:var(--panel2)}
+.item.on{background:var(--accent-bg);border-color:var(--accent)}
+.item .no{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.item .nm{font-weight:600;font-size:14.5px;line-height:1.3;min-width:0}
+.item .nm small{display:block;font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.item.drop .nm{opacity:.45}
+.pk{font-size:11.5px;border-radius:4px;padding:1px 7px;font-weight:600;white-space:nowrap}
+.pk.use{color:var(--p-use);background:rgba(62,207,142,.12)}
+.pk.chg{color:#1d1503;background:var(--p-chg)}
+.pk.no{color:var(--muted);background:#2a2a30;text-decoration:line-through}
+.pk.info{color:var(--accent);background:rgba(34,211,230,.1);font-family:var(--mono);font-weight:500}
+.segrow{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:7px;padding:8px;cursor:pointer}
+.segrow:hover{background:var(--panel2)} .segrow.on{background:var(--accent-bg);border-color:var(--accent)}
+.segrow i{height:30px;border-radius:3px}
+.segrow b{font-size:14.5px} .segrow small{display:block;color:var(--muted);font-size:12px;font-family:var(--mono)}
+.segrow .to{font-family:var(--mono);font-size:12px;color:var(--accent);white-space:nowrap}
+
+/* 中：播放器 */
+#view{grid-area:view;background:#000}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+video{height:100%;max-width:100%;aspect-ratio:9/16;border-radius:4px;background:#111;display:block}
+video.wide{width:100%;height:auto;max-height:100%;aspect-ratio:16/9}
+.now{flex:none;display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:13px;min-width:0}
+.now .t{font-family:var(--mono);color:var(--accent);white-space:nowrap}
+.now .s{font-weight:700;white-space:nowrap}
+.now .n{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 右：属性 */
+#insp{grid-area:insp}
+.ibody{overflow:auto;flex:1;padding:16px 18px 28px}
+.crumb{font-size:12px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em}
+.ibody h2{font-size:22px;margin:2px 0 6px;line-height:1.3}
+.method{display:inline-block;font-size:12.5px;color:var(--accent);border:1px solid rgba(34,211,230,.4);border-radius:5px;padding:1px 8px}
+.method.none{color:var(--muted);border-color:var(--line)}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel2);border-radius:8px;padding:3px;margin:16px 0 4px;gap:3px}
+.seg3 button{border:0;background:none;padding:7px 0;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg3 button.on.use{background:var(--p-use);color:#05281a}
+.seg3 button.on.chg{background:var(--p-chg);color:#2a1d02}
+.seg3 button.on.no{background:#4a4a54;color:#ddd}
+.chg-in{width:100%;margin-top:6px;background:#2a2410;border:1px solid #6a5418;border-radius:6px;padding:8px 10px;font-size:13.5px}
+.subtabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:18px 0 14px}
+.subtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 0;margin-bottom:-1px;cursor:pointer;color:var(--muted)}
+.subtabs button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.lead{font-size:16px;line-height:1.75;margin:0}
+.ul{margin:0;padding:0;list-style:none}
+.ul li{position:relative;padding:0 0 10px 16px;line-height:1.7}
+.ul li::before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:2px;background:var(--dim)}
+.box{margin-top:10px;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.box b.h{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.box p{margin:0}
+.auto{margin:0 0 12px}
+.mine{background:linear-gradient(180deg,rgba(34,211,230,.08),transparent);border:1px solid rgba(34,211,230,.25);border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.75}
+.mine b.h{display:block;font-size:12px;color:var(--accent);margin-bottom:2px}
+.rule{margin-top:12px;border-left:3px solid var(--p-chg);padding:2px 0 2px 10px;font-size:13.5px;color:#d8d2c0}
+.stills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.stills figure{margin:0;width:calc(33.3% - 6px)}
+.stills.wide figure{width:calc(50% - 4px)}
+.stills img{width:100%;border-radius:6px;display:block;cursor:pointer}
+.stills figcaption{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+.thirds{position:relative}
+.thirds::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+  background:linear-gradient(to right,transparent calc(33.33% - 1px),rgba(255,220,60,.9) 0 33.33%,transparent 0 calc(66.66% - 1px),rgba(255,220,60,.9) 0 66.66%,transparent 0),
+   linear-gradient(to bottom,transparent calc(33.33% - 1px),rgba(255,220,60,.9) 0 33.33%,transparent 0 calc(66.66% - 1px),rgba(255,220,60,.9) 0 66.66%,transparent 0)}
+.ratio{display:grid;grid-template-columns:76px 1fr 96px;gap:6px 10px;align-items:center;font-size:13px}
+.ratio .b{height:12px;border-radius:3px}
+.ratio .v{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.sw{display:flex;height:40px;border-radius:6px;overflow:hidden}
+.sw div{flex:1;min-width:0;overflow:hidden;font-size:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;color:#fff;text-shadow:0 0 3px #000;font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.num{font-family:var(--mono);white-space:nowrap}
+tbody tr[data-t]{cursor:pointer}
+tbody tr[data-t]:hover td{background:var(--panel)}
+.tablewrap{overflow-x:auto}
+.note li{margin-bottom:8px}
+
+/* 文案、拍摄单 */
+.docbar{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+.dseg{border-top:1px solid var(--line);padding:14px 0 6px}
+.dseg h3{margin:0 0 6px;font-size:16px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.dseg h3 small{font-weight:400;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.dseg .script{margin:0;font-size:16px;line-height:1.85;white-space:pre-wrap}
+.over{color:var(--warn);font-weight:700}
+.shot{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line);cursor:pointer}
+.shot:first-of-type{border-top:0}
+.shot input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:var(--accent)}
+.shot .h{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.shot .h b{font-family:var(--mono)}
+.shot .h small{color:var(--muted);font-family:var(--mono)}
+.shot .d{font-size:13.5px;color:var(--muted);margin-top:2px}
+.shot .d b{color:var(--ink);font-weight:600}
+.shot.done{opacity:.45}
+.shot.done .h b{text-decoration:line-through}
+.src{font-size:11.5px;border-radius:4px;padding:0 7px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.src.shoot{background:var(--p-chg);color:#2a1d02;border-color:var(--p-chg);font-weight:600}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:16px;color:var(--muted);margin-top:12px}
+pre.out{white-space:pre-wrap;font:14px/1.8 var(--ui);background:#0b0b0d;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0 0}
+
+/* 下：时间轴 */
+#tl{grid-area:tl}
+.tlbar{display:flex;align-items:center;gap:14px;height:36px;padding:0 10px;border-bottom:1px solid var(--line);flex:none;font-size:12px;color:var(--muted)}
+.tlbar .tcode{font-family:var(--mono);color:var(--ink);font-size:13px;white-space:nowrap}
+.tlbar input[type=range]{width:110px;accent-color:var(--accent)}
+.legend{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;line-height:1.3}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.tscroll{flex:1;overflow:auto;position:relative}
+.tracks{position:relative;min-width:100%}
+.row{display:flex;height:var(--h)}
+.row .lab{position:sticky;left:0;z-index:3;width:58px;flex:none;background:var(--panel);border-right:1px solid var(--line);font-size:11.5px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.lane{position:relative;flex:none;cursor:pointer}
+.r-ruler .lane{border-bottom:1px solid var(--line)}
+.tick{position:absolute;top:0;height:100%;border-left:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--dim);padding-left:3px;line-height:20px}
+.clip{position:absolute;top:3px;bottom:3px;border-radius:4px;overflow:hidden;cursor:pointer}
+.segclip{font-size:12px;font-weight:600;color:#fff;padding:0 6px;white-space:nowrap;line-height:24px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.segclip.on{box-shadow:inset 0 -3px 0 #fff}
+.shotclip{background-size:auto 100%;background-repeat:repeat-x;border-right:1px solid #000;border-bottom:3px solid;border-radius:2px;top:2px;bottom:2px}
+.shotclip.on{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}
+.overclip{top:4px;bottom:4px;border-radius:2px;opacity:.9}
+.mk{position:absolute;top:4px;width:20px;height:20px;margin-left:-10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);cursor:pointer;display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,0,0,.4)}
+.mk span{transform:rotate(45deg);font-family:var(--mono);font-size:9.5px;font-weight:700;color:#111}
+.mk.on{box-shadow:0 0 0 2px #fff;z-index:2}
+.head{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:4;pointer-events:none;margin-left:-1px}
+.head::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top:8px solid #fff}
+
+/* 导出取舍 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(680px,100%);max-height:90vh;overflow:auto;padding:20px 22px}
+.dlg h3{margin:0 0 4px;font-size:18px}
+.dlg p{color:var(--muted);margin:0 0 4px;font-size:13px}
+.dlg .row2{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.sheet-close{display:none}
+
+/* 中等宽度：笔记本、窄窗口。清单和属性收窄，播放器保底 */
+@media (max-width:1240px) and (min-width:821px){
+  body{grid-template-columns:250px minmax(220px,1fr) 340px}
+  .ttl span,.logo span{display:none}
+  .ibody{padding:14px 14px 24px}
+  .ibody h2{font-size:20px}
+  .legend{display:none}
+}
+@media (max-width:1000px) and (min-width:821px){
+  body{grid-template-columns:220px minmax(200px,1fr) 300px}
+  .tally{display:none}
+  .tabs button{padding:4px 5px;font-size:13px}
+}
+/* 手机 */
+@media (max-width:820px){
+  body{display:flex;flex-direction:column;overflow:auto;height:auto;padding:0 0 30px}
+  header{order:0;position:sticky;top:0;z-index:8;background:var(--bg);height:50px;flex:none;padding:0 12px;gap:10px}
+  .logo span,.tally,.ttl span,.status{display:none}
+  .ttl b{font-size:15px}
+  .btn-export{margin-left:auto;padding:6px 12px}
+  #view{order:1;border-radius:0;flex:none}
+  .stage{flex:none;height:46vh;padding:6px}
+  video{width:auto}
+  video.wide{width:100%;height:auto}
+  #tl{order:2;height:190px;flex:none;margin:6px 0;border-radius:0}
+  .legend{display:none}
+  #bin{order:3;border-radius:0;flex:none}
+  .list{overflow:visible}
+  #insp{position:fixed;left:0;right:0;bottom:0;height:84vh;z-index:15;border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+  #insp.open{transform:none}
+  .sheet-close{display:block;background:var(--panel2);border:0;border-radius:6px;padding:3px 14px;cursor:pointer}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i><span>参考片拆解</span></div>
+  <div class="ttl"><b id="title"></b><span id="facts"></span></div>
+  <span class="status" id="status" hidden></span>
+  <div class="tally" id="tally"></div>
+  <button class="btn btn-export" id="openExport">导出取舍</button>
+</header>
+
+<section class="pnl" id="bin">
+  <div class="ph"><div class="tabs" id="tabs"></div></div>
+  <div class="list" id="list"></div>
+</section>
+
+<section class="pnl" id="view">
+  <div class="stage"><video id="v" controls playsinline preload="metadata"></video></div>
+  <div class="now"><span class="t" id="nowT">0:00</span><span class="s" id="nowS"></span><span class="n" id="nowN"></span></div>
+</section>
+
+<section class="pnl" id="insp">
+  <div class="ph"><span class="lbl" id="inspLbl">属性</span><button class="sheet-close" id="closeSheet">收起</button></div>
+  <div class="ibody" id="ibody"></div>
+</section>
+
+<section class="pnl" id="tl">
+  <div class="tlbar"><span class="tcode" id="tc">0:00 / 0:00</span><span>缩放</span><input type="range" id="zoom" min="1" max="14" step=".5" value="4"><div class="legend" id="legend"></div></div>
+  <div class="tscroll" id="tscroll"><div class="tracks" id="tracks"></div></div>
+</section>
+
+<div class="modal" id="modal"><div class="dlg">
+  <h3>导出取舍：复制这段话，发回对话框</h3>
+  <p id="pickedNote">改了哪项、想怎么改，都在里面。</p>
+  <pre class="out" id="mine"></pre>
+  <div class="row2"><button class="ghost" id="closeExport">关闭</button><button class="btn" id="copyMine">复制</button></div>
+</div></div>
+
+<script src="data.js"></script>
+<script src="plan.js"></script>
+<script>
+const D = window.DATA, P = window.PLAN || null, PK = window.PICKED || null, S = D.stats, v = document.getElementById('v');
+const $ = id => document.getElementById(id);
+const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 文字里两种标记：[[t:12.5]] 变成可点的时间码，**词** 变成加粗
+const rich = s => esc(s).replace(/\[\[t:([0-9.]+)\]\]/g, (_, t) => `<a href="#" class="tc" data-t="${t}">${fmt(+t)}</a>`).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set(k, x) { try { localStorage.setItem(k, JSON.stringify(x)); } catch (e) {} } };
+const SEGC = ['#e5533d', '#9a948a', '#e0a21b', '#2f97ad', '#4a78d6', '#7a63d8', '#2fa58a', '#6fae4a', '#c0577f', '#a0703f', '#6b675f', '#9a6bd0'];
+const GROUPS = Object.keys(D.groups);
+const keysOf = g => D.card_order.filter(k => D.cards[k].group === g);
+const idx = k => D.card_order.indexOf(k) + 1;
+const timesOf = k => [...new Set([...JSON.stringify(D.cards[k]).matchAll(/\[\[t:([0-9.]+)\]\]/g)].map(m => +m[1]).concat((D.cards[k].stills || []).map(s => s.t)))].sort((a, b) => a - b);
+const segAt = t => Math.max(0, D.segs.findIndex(s => t >= s.s && t < s.e));
+const shotAt = t => Math.max(0, D.shots.findIndex(s => t >= s.s && t < s.e));
+const overName = s => s.over.map(k => D.overs[k]).join('、') + (s.box ? `（${s.box}）` : '');
+const SAYS = { camera: '出镜说', record: '录音', both: '出镜 + 录音', tts: '配音', none: '无台词' };
+const CLS = { [D.picks[0]]: 'use', [D.picks[1]]: 'chg', [D.picks[2]]: 'no' };
+
+// 取舍：蓝图里记下的比这台设备上存的新，就以蓝图为准
+const KEY = 'refcheck-' + D.id;
+let picks = store.get(KEY + '-picks', {}), changes = store.get(KEY + '-changes', {});
+if (PK && store.get(KEY + '-rev', 0) !== PK.revision) { picks = {}; changes = {}; for (const k in PK.picks) { picks[k] = PK.picks[k].pick; changes[k] = PK.picks[k].change; } store.set(KEY + '-rev', PK.revision); }
+D.card_order.forEach(k => { if (!D.picks.includes(picks[k])) picks[k] = D.picks[0]; changes[k] = changes[k] || ''; });
+const done = store.get(KEY + '-done', {});
+function savePicks() { store.set(KEY + '-picks', picks); store.set(KEY + '-changes', changes); }
+savePicks();
+function mineText() {
+  const lines = [`对标取舍（${D.id} · ${D.title}）`];
+  D.card_order.forEach(k => {
+    const note = (changes[k] || '').trim().replace(/[｜|\n]/g, ' ');
+    if (picks[k] === D.picks[1]) lines.push(`改｜${D.cards[k].name}` + (note ? `｜${note}` : ''));
+    if (picks[k] === D.picks[2]) lines.push(`不要｜${D.cards[k].name}`);
+  });
+  lines.push(lines.length === 1 ? '全部照用' : '其余照用');
+  return lines.join('\n');
+}
+
+// 视频：普通静态服务不支持跳转请求时，先整段读进内存再交给播放器；直接从磁盘打开就用原路径
+let pending = null;
+const seek = t => { if (v.readyState < 1) { pending = t; return; } v.currentTime = t + 0.05; v.play().catch(() => {}); };
+v.addEventListener('loadedmetadata', () => { if (pending !== null) { const t = pending; pending = null; seek(t); } });
+if (location.protocol.startsWith('http')) fetch(D.video).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { v.src = URL.createObjectURL(b); }).catch(() => { v.src = D.video; });
+else v.src = D.video;
+if (S.width > S.height) v.classList.add('wide');
+const poster = Object.values(D.cards).flatMap(c => c.stills || []).find(s => s.t < 10) || D.shots[0];
+v.poster = poster.src || poster.thumb;
+
+// 顶栏
+document.title = '参考片拆解 · ' + D.title;
+$('title').textContent = D.title;
+$('facts').textContent = [fmt(S.duration), (S.height > S.width ? '竖屏 ' : '横屏 ') + S.width + '×' + S.height, S.shots + ' 个镜头', '每分钟切 ' + S.cuts_per_min + ' 次', '平均 ' + S.body_avg + ' 秒一个镜头']
+  .concat(S.voice ? ['口播每秒约 ' + S.voice.cps.toFixed(1) + ' 字'] : []).join(' · ');
+if (P) { $('status').hidden = false; $('status').textContent = P.status; }
+function tally() {
+  const c = { [D.picks[0]]: 0, [D.picks[1]]: 0, [D.picks[2]]: 0 }; D.card_order.forEach(k => c[picks[k]]++);
+  $('tally').innerHTML = `<span>照用 <b style="color:var(--p-use)">${c[D.picks[0]]}</b></span><span>改 <b style="color:var(--p-chg)">${c[D.picks[1]]}</b></span><span>不要 <b>${c[D.picks[2]]}</b></span>`;
+}
+
+// 卡片上自动带出来的数字
+const TT = D.type_totals;
+const bars = (table, labels, color, all) => { const top = Math.max(...Object.values(table).map(x => x.pct), 1);
+  return `<div class="ratio">` + (all ? Object.keys(labels) : Object.keys(table)).map(k => table[k]
+    ? `<span>${labels[k]}</span><span class="b" style="width:${table[k].pct / top * 100}%;background:${color(k)}"></span><span class="v">${table[k].pct}% · ${table[k].n} 个</span>`
+    : `<span>${labels[k]}</span><span></span><span class="v">0</span>`).join('') + `</div>`; };
+const overLine = () => Object.keys(S.overs).length ? `<p style="margin-top:6px">叠加层占全片：` + Object.keys(S.overs).map(k => `${D.overs[k]} ${S.overs[k].pct}%（${S.overs[k].n} 处）`).join('、') + `。</p>` : `<p style="margin-top:6px">全片没有叠加层。</p>`;
+const CUTN = { hard: '硬切', fade: '进出黑场', dissolve: '叠化', jump: '景别跳切' };
+const autos = {
+  mix: () => bars(TT, D.types, k => `var(--t-${k})`, true) + overLine(),
+  pip: () => overLine(),
+  style: () => D.palette.length ? `<div class="sw">` + D.palette.map(p => `<div style="background:${p.hex};flex:${Math.max(p.pct, 6)}" title="${p.pct}%">${p.hex}</div>`).join('') + `</div>` : '',
+  transition: () => `<p>切点 ${D.shots.length - 1} 个：` + Object.keys(CUTN).filter(k => S.cuts[k]).map(k => `${CUTN[k]} ${S.cuts[k]}`).join('、') + `。</p>`,
+  position: () => Object.keys(S.sizes).length ? bars(S.sizes, D.sizes, () => 'var(--accent)') : '',
+  angle: () => Object.keys(S.moves).length ? `<p>运镜：` + Object.keys(S.moves).map(k => `${D.moves[k]} ${S.moves[k].n} 个镜头`).join('、') + `。</p>` : '',
+  rhythm: () => `<p>全片每分钟切 ${S.cuts_per_min} 次` + (S.voice ? `，口播约每秒 ${S.voice.cps.toFixed(1)} 字` : '') + `。</p><div class="tablewrap"><table><thead><tr><th>段</th><th>秒</th><th>镜头</th><th>每镜</th><th>字数</th><th>字/秒</th></tr></thead><tbody>`
+    + D.segs.map(s => `<tr data-t="${s.s}"><td>${esc(s.name)}</td><td class="num">${s.d.toFixed(1)}</td><td class="num">${s.shots}</td><td class="num">${s.shot_avg}</td><td class="num">${s.chars == null ? '—' : s.chars}</td><td class="num">${s.cps == null ? '—' : s.cps}</td></tr>`).join('') + `</tbody></table></div>`,
+  sound: () => { const a = S.audio; if (!a) return '<p>这条片子没有声音。</p>'; if (a.silent) return '<p>有音轨，但全程几乎没有声音。</p>';
+    const bed = a.bed === null ? '口播几乎没有停顿，量不出间隙里响不响' : a.bed ? `人声间隙里一直有声音（间隙约 ${a.gap_db} dB，人声约 ${a.speech_db} dB），多半有 BGM 或环境声` : `人声间隙基本安静（间隙约 ${a.gap_db} dB，人声约 ${a.speech_db} dB），多半没有 BGM`;
+    return `<p><b>粗量，没有听：</b>${bed}。声音从 ${fmt(a.head_s)} 到 ${fmt(a.tail_s)}。${a.cuts} 个切点里有 ${a.cut_hits.length} 个正好有一下突然变响`
+      + (a.cut_hits.length ? '：' + a.cut_hits.slice(0, 16).map(t => `<a href="#" class="tc" data-t="${Math.max(0, t - 0.5)}">${fmt(t)}</a>`).join(' ') : '') + `。` + (a.unheard_s ? `有 ${a.unheard_s} 秒是有人说话但转录没认出来的，没有算进间隙。` : '') + `是什么音乐、什么音效，请自己听一遍确认。</p>`; },
+};
+
+// 左：页签与清单
+const HEADS = { content: '学它怎么讲', shoot: '学它怎么拍（看截帧判断的）', edit: '学它怎么剪' };
+const TABS = [...GROUPS.map(g => [g, D.groups[g], keysOf(g).length]), ['skel', '骨架', ''], '|', ['script', '文案', ''], ['shots', '拍摄单', '']];
+let tab = location.hash === '#shots' && P ? 'shots' : store.get(KEY + '-tab', P ? 'script' : 'content');
+if (!TABS.some(x => x[0] === tab)) tab = 'content';
+let sel = null, sub = 'sum';
+const defaultSel = t => GROUPS.includes(t) ? { kind: 'card', k: keysOf(t)[0] } : t === 'skel' ? { kind: 'seg', i: 0 } : { kind: 'doc', seg: null };
+
+function renderTabs() {
+  $('tabs').innerHTML = TABS.map(x => x === '|' ? '<span class="sep"></span>'
+    : `<button data-tab="${x[0]}" class="${x[0] === tab ? 'on' : ''}${!P && (x[0] === 'script' || x[0] === 'shots') ? ' off' : ''}">${x[1]}${x[2] ? `<em>${x[2]}</em>` : ''}</button>`).join('');
+}
+function renderList() {
+  let h = '';
+  if (GROUPS.includes(tab)) {
+    h = `<div class="lhead">${HEADS[tab]}。默认全部照用 <button data-all="${D.picks[0]}">全部照用</button><button data-all="${D.picks[2]}">全部不要</button></div>` + keysOf(tab).map(k => {
+      const c = D.cards[k];
+      return `<button class="item${sel.kind === 'card' && sel.k === k ? ' on' : ''}${picks[k] === D.picks[2] ? ' drop' : ''}" data-k="${k}"><span class="no">${String(idx(k)).padStart(2, '0')}</span><span class="nm">${esc(c.name)}<small>${esc(c.absent ? '参考片没有这一项' : c.method)}</small></span><span class="pk ${CLS[picks[k]]}">${picks[k]}</span></button>`;
+    }).join('');
+  } else if (tab === 'skel') {
+    h = `<div class="lhead">原片 ${fmt(S.duration)} → 你的 ${D.target_s} 秒。骨架照用，内容换成你的</div>` + D.segs.map((s, i) =>
+      `<button class="segrow${sel.kind === 'seg' && sel.i === i ? ' on' : ''}" data-seg="${i}"><i style="background:${SEGC[i % SEGC.length]}"></i><span><b>${i + 1} ${esc(s.name)}</b><small>${fmt(s.s)} · ${s.d.toFixed(1)} 秒 · ${s.pct}%</small></span><span class="to">→ ${s.target} 秒</span></button>`).join('')
+      + `<button class="item${sel.kind === 'acc' ? ' on' : ''}" data-acc="1"><span class="no">✓</span><span class="nm">这份拆解有多准<small>哪些是量出来的，哪些是看图判断的</small></span><span></span></button>`;
+  } else if (!P) {
+    h = `<div class="lhead">还没出。先点右上角“导出取舍”，复制发回对话框，回答完要你补充的问题，这一页就有了。</div>`;
+  } else {
+    const isShots = tab === 'shots';
+    h = `<div class="lhead">${isShots ? '拍完一个勾一个，勾选只记在这台设备上' : `全片 ${P.target_s} 秒 · 台词约 ${P.totals.chars} 字`}。点一段跳过去看</div>` + P.segments.map((s, i) => {
+      const rows = shotRows(s), n = rows.filter(r => done[r.id]).length;
+      return `<button class="segrow${sel.seg === s.id ? ' on' : ''}" data-doc="${s.id}"><i style="background:${SEGC[i % SEGC.length]}"></i><span><b>${esc(s.id)} ${esc(s.name)}</b><small>${s.target_s} 秒 · ${isShots ? rows.length + ' 个画面' : s.chars + ' 字'}</small></span><span class="pk ${isShots ? (n === rows.length && n ? 'use' : 'info') : (s.chars > s.limit * 1.15 ? 'chg' : 'info')}">${isShots ? n + '/' + rows.length : (s.chars > s.limit * 1.15 ? '超字数' : SAYS[s.say] || P.says[s.say])}</span></button>`;
+    }).join('');
+  }
+  $('list').innerHTML = h;
+}
+
+// 右：属性
+const figure = s => `<figure>${s.grid ? '<div class="thirds">' : ''}<img src="${s.src}" alt="${esc(s.cap)}" data-t="${s.t}">${s.grid ? '</div>' : ''}<figcaption>${esc(s.cap)}</figcaption></figure>`;
+function shotRows(s) {
+  return s.shots.flatMap(sh => [...(sh.source === 'edit' ? [] : [{ ...sh, layer: '底层 · ' + P.types[sh.base] }]),
+    ...sh.over.filter(o => o.source !== 'edit').map(o => ({ ...o, line: '', layer: '叠加 · ' + P.overs[o.kind] + (o.box ? `（${o.box}）` : '') }))]);
+}
+function renderInsp() {
+  let h = '';
+  $('inspLbl').textContent = sel.kind === 'card' ? '属性' : sel.kind === 'doc' ? (tab === 'shots' ? '拍摄单' : '口播文案') : '骨架';
+  if (sel.kind === 'card') {
+    const k = sel.k, c = D.cards[k], p = picks[k], auto = autos[k] ? autos[k]() : '';
+    const stills = c.stills && c.stills.length ? `<div class="stills${c.stills.some(s => s.wide) ? ' wide' : ''}">${c.stills.map(figure).join('')}</div>` : '';
+    const tabs = c.absent ? [['mine', '换成你的']] : [['sum', '要点'], ['did', '它怎么做的'], ['mine', '换成你的']];
+    const cur = tabs.some(t => t[0] === sub) ? sub : tabs[0][0];
+    const body = {
+      sum: `<p class="lead">${rich(c.what)}</p>${stills}`,
+      did: `${auto ? `<div class="box auto"><b class="h">量出来的</b>${auto}</div>` : ''}<ul class="ul">${c.did.map(x => `<li>${rich(x)}</li>`).join('')}</ul>${c.look ? `<div class="box"><b class="h">自己看的时候注意</b><p>${rich(c.look)}</p></div>` : ''}${cur === 'did' && !c.what ? stills : ''}`,
+      mine: `<div class="mine">${rich(c.mine)}</div>${c.rule ? `<div class="rule"><b>照着做：</b>${rich(c.rule)}</div>` : ''}${c.absent ? stills : ''}`,
+    }[cur];
+    h = `<div class="crumb">${D.groups[c.group]} · 第 ${idx(k)} 项 / ${D.card_order.length}</div><h2>${esc(c.name)}</h2><span class="method${c.absent ? ' none' : ''}">${esc(c.absent ? '参考片没有这一项' : c.method)}</span>
+      <div class="seg3">${D.picks.map(x => `<button class="${CLS[x]}${x === p ? ' on' : ''}" data-pick="${x}">${x}</button>`).join('')}</div>
+      ${p === D.picks[1] ? `<input class="chg-in" id="chgIn" placeholder="想怎么改，一句话" value="${esc(changes[k])}">` : ''}
+      <div class="subtabs">${tabs.map(([x, l]) => `<button data-sub="${x}" class="${x === cur ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
+  } else if (sel.kind === 'seg') {
+    const s = D.segs[sel.i];
+    h = `<div class="crumb">骨架 · 第 ${sel.i + 1} 段 / ${D.segs.length} · <a href="#" class="tc" data-t="${s.s}">${fmt(s.s)}</a></div><h2>${esc(s.name)}</h2><span class="method">原片 ${s.d.toFixed(1)} 秒 → 你的 ${s.target} 秒</span>
+      <p class="lead" style="margin-top:16px">${esc(s.what)}</p>
+      <div class="box"><b class="h">它放了什么</b><p>${esc(s.does)}</p></div>
+      <div class="mine" style="margin-top:12px"><b class="h">你要准备什么</b>${esc(s.need)}</div>
+      <div class="box"><b class="h">数字</b><p>${s.shots} 个镜头，平均 ${s.shot_avg} 秒一个${s.chars == null ? '' : `；${s.chars} 字，每秒 ${s.cps} 字`}。</p></div>`;
+  } else if (sel.kind === 'acc') {
+    const ACC = [['measured', '量出来的'], ['judged', '看截帧判断的'], ['issues', '这次暴露的问题'], ['skipped', '没做的']];
+    h = `<div class="crumb">骨架 · 准确度</div><h2>这份拆解有多准</h2><ul class="ul note" style="margin-top:14px">${ACC.filter(([k]) => (D.accuracy[k] || []).length).map(([k, l]) => `<li><b>${l}：</b>${D.accuracy[k].map(esc).join('；')}</li>`).join('')}</ul>`;
+  } else if (!P) {
+    h = `<h2>${tab === 'shots' ? '拍摄单' : '口播文案'}</h2><div class="empty">还没出。先点右上角“导出取舍”，复制那段话发回对话框，回答完要你补充的问题，这一页就有了。</div>`;
+  } else if (tab === 'script') {
+    h = `<div class="crumb">口播文案 · ${esc(P.status)}</div><h2>口播文案</h2><span class="method">声音：${esc(P.voice_label)} · 全片 ${P.target_s} 秒 · 台词约 ${P.totals.chars} 字</span>
+      ${P.voice.note ? `<div class="box"><p>${esc(P.voice.note)}</p></div>` : ''}<div class="docbar"><button class="ghost" id="copyScript">复制全文</button></div>`
+      + P.segments.map(s => `<div class="dseg" id="d-${s.id}"><h3>${esc(s.id)} ${esc(s.name)}<small>${s.target_s} 秒 · <span class="${s.chars > s.limit * 1.15 ? 'over' : ''}">${s.chars} 字</span> / 约 ${s.limit} 字以内 · ${esc(P.says[s.say])}</small></h3><p class="script">${esc(s.script) || '（这一段没有台词）'}</p></div>`).join('');
+  } else {
+    const by = P.totals.by_source;
+    h = `<div class="crumb">拍摄单 · ${esc(P.status)}</div><h2>拍摄单</h2>
+      <div class="box"><p><b>要准备的画面：</b>${Object.keys(by).filter(k => by[k]).map(k => `${P.sources[k]} ${by[k]} 个`).join('、')}。标“AI 生成”的不用拍。`
+      + (P.props.length ? `<br><b>要准备的东西：</b>${P.props.map(esc).join('、')}。` : '') + (P.record_note ? `<br><b>${esc(P.record_note)}</b>` : '') + `</p></div>`
+      + P.segments.map(s => `<div class="dseg" id="d-${s.id}"><h3>${esc(s.id)} ${esc(s.name)}<small>${s.target_s} 秒 · ${esc(P.says[s.say])}</small></h3>`
+        + shotRows(s).map(r => `<label class="shot${done[r.id] ? ' done' : ''}"><input type="checkbox" data-done="${r.id}" ${done[r.id] ? 'checked' : ''}><div>`
+          + `<div class="h"><b>${r.id}</b><span>${esc(r.layer)}</span><span class="src ${r.source}">${P.sources[r.source]}${r.evidence ? ' · 证据' : ''}</span><small>${r.dur_s} 秒</small></div>`
+          + `<div class="d"><b>拍什么：</b>${esc(r.what)}</div>` + (r.how ? `<div class="d"><b>怎么拍：</b>${esc(r.how)}</div>` : '') + (r.line ? `<div class="d"><b>台词或动作：</b>${esc(r.line)}</div>` : '')
+          + `</div></label>`).join('') + `</div>`).join('')
+      + `<div class="mine" style="margin-top:16px"><b class="h">拍完以后：把素材放进下面的文件夹，再把这句话发回对话框</b><pre class="out">${esc(P.footage)}\n${esc(P.next_line)}</pre><div class="docbar"><button class="ghost" data-copy="${esc(P.next_line)}">复制这句话</button></div></div>`;
+  }
+  $('ibody').innerHTML = h;
+  if (sel.kind === 'doc' && sel.seg) { const e = $('d-' + sel.seg); if (e) $('ibody').scrollTop = e.offsetTop - $('ibody').offsetTop - 8; }
+  else $('ibody').scrollTop = 0;
+}
+
+// 下：时间轴
+let pps = Math.max(1, Math.min(14, Math.round(1600 / S.duration * 2) / 2)); const LW = 58;
+$('zoom').value = pps;
+const TRK = [['ruler', '', 22], ['seg', '段落', 30], ['shot', '画面', 58], ['over', '叠加', 22], ['mk', '标记', 30]];
+function renderTL() {
+  const W = Math.ceil(S.duration * pps), x = t => (t * pps).toFixed(1) + 'px';
+  const step = pps >= 8 ? 5 : pps >= 3 ? 10 : pps >= 1.5 ? 30 : 60;
+  const lanes = {
+    ruler: Array.from({ length: Math.floor(S.duration / step) + 1 }, (_, i) => `<span class="tick" style="left:${x(i * step)}">${(i * step) % (step * 3) === 0 ? fmt(i * step) : ''}</span>`).join(''),
+    seg: D.segs.map((s, i) => `<div class="clip segclip" data-t="${s.s}" style="left:${x(s.s)};width:${x(s.d)};background:${SEGC[i % SEGC.length]}" title="${esc(s.name)} ${fmt(s.s)}">${esc(s.name)}</div>`).join(''),
+    shot: D.shots.map((s, i) => `<div class="clip shotclip" data-t="${s.s}" data-shot="${i}" style="left:${x(s.s)};width:${x(s.d)};background-image:url('${s.thumb}');border-bottom-color:var(--t-${s.t})" title="${fmt(s.s)} ${esc(D.types[s.t])} · ${esc(s.note)}"></div>`).join(''),
+    over: D.shots.filter(s => s.over.length).map(s => `<div class="clip overclip" data-t="${s.s}" style="left:${x(s.s)};width:${x(s.d)};background:var(--o-${s.over[0]})" title="${fmt(s.s)} ${esc(overName(s))}"></div>`).join(''),
+    mk: D.card_order.flatMap(k => timesOf(k).map(t => `<div class="mk${sel.kind === 'card' && sel.k === k ? ' on' : ''}" data-mk="${k}" data-t="${t}" style="left:${x(t)};background:var(--g-${D.cards[k].group})" title="${esc(D.cards[k].name)} ${fmt(t)}"><span>${idx(k)}</span></div>`)).join(''),
+  };
+  $('tracks').style.width = (W + LW + 20) + 'px';
+  $('tracks').innerHTML = TRK.map(([k, l, h]) => `<div class="row r-${k}" style="--h:${h}px"><div class="lab">${l}</div><div class="lane" style="width:${W + 20}px" data-lane>${lanes[k]}</div></div>`).join('') + `<div class="head" id="head"></div>`;
+  lastShot = -1; tick();
+}
+$('legend').innerHTML = Object.keys(TT).map(k => `<span><i style="background:var(--t-${k})"></i>${D.types[k]} ${TT[k].pct}%</span>`).join('')
+  + Object.keys(S.overs).map(k => `<span><i style="background:var(--o-${k})"></i>${D.overs[k]} ${S.overs[k].pct}%</span>`).join('')
+  + GROUPS.map(g => `<span><i style="background:var(--g-${g});border-radius:50%"></i>${D.groups[g]}标记</span>`).join('');
+$('zoom').oninput = e => { pps = +e.target.value; renderTL(); };
+
+let lastShot = -1, lastSeg = -1;
+function tick() {
+  const t = v.currentTime || 0, si = segAt(t), hi = shotAt(t), sh = D.shots[hi];
+  $('tc').textContent = fmt(t) + ' / ' + fmt(S.duration);
+  $('nowT').textContent = fmt(t);
+  $('nowS').textContent = `${si + 1} ${D.segs[si].name}`;
+  $('nowN').textContent = `镜头 ${hi + 1} · ${D.types[sh.t]}${sh.size ? ' · ' + D.sizes[sh.size] : ''} · ${sh.d.toFixed(1)} 秒 · ${sh.note}` + (sh.over.length ? ` ＋ ${overName(sh)}` : '');
+  const h = $('head'); if (h) h.style.left = (LW + t * pps) + 'px';
+  if (si !== lastSeg) { lastSeg = si; document.querySelectorAll('.segclip').forEach((e, i) => e.classList.toggle('on', i === si)); }
+  if (hi !== lastShot) {
+    lastShot = hi; document.querySelectorAll('.shotclip.on').forEach(e => e.classList.remove('on'));
+    const c = document.querySelector(`.shotclip[data-shot="${hi}"]`); if (c) c.classList.add('on');
+    const sc = $('tscroll'), px = LW + t * pps;
+    if (!v.paused && (px < sc.scrollLeft + LW || px > sc.scrollLeft + sc.clientWidth - 40)) sc.scrollTo({ left: px - sc.clientWidth / 3, behavior: 'smooth' });
+  }
+}
+v.addEventListener('timeupdate', tick); v.addEventListener('seeked', tick);
+
+// 交互
+function rerender() { tally(); renderTabs(); renderList(); renderInsp(); document.querySelectorAll('.mk').forEach(m => m.classList.toggle('on', sel.kind === 'card' && m.dataset.mk === sel.k)); }
+function setTab(t) { tab = t; store.set(KEY + '-tab', t); sel = defaultSel(t); sub = 'sum'; rerender(); }
+function selectCard(k) { sel = { kind: 'card', k }; if (tab !== D.cards[k].group) { tab = D.cards[k].group; store.set(KEY + '-tab', tab); } rerender(); }
+const narrow = () => innerWidth <= 820;
+function copy(text, btn) {
+  const ok = () => { const o = btn.textContent; btn.textContent = '已复制 ✓'; setTimeout(() => btn.textContent = o, 1300); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, ok);
+  else { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch (_) {} ta.remove(); ok(); }
+}
+document.body.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let n;
+  if ((n = q('[data-tab]'))) { setTab(n.dataset.tab); return; }
+  if ((n = q('[data-all]'))) { keysOf(tab).forEach(k => picks[k] = n.dataset.all); savePicks(); rerender(); return; }
+  if ((n = q('[data-mk]'))) { sub = 'did'; selectCard(n.dataset.mk); seek(+n.dataset.t); return; }
+  if ((n = q('[data-k]'))) { sub = 'sum'; selectCard(n.dataset.k); $('insp').classList.add('open'); const t = timesOf(n.dataset.k)[0]; if (t !== undefined && !narrow()) seek(t); return; }
+  if ((n = q('[data-seg]'))) { sel = { kind: 'seg', i: +n.dataset.seg }; renderList(); renderInsp(); $('insp').classList.add('open'); seek(D.segs[sel.i].s); return; }
+  if ((n = q('[data-acc]'))) { sel = { kind: 'acc' }; renderList(); renderInsp(); $('insp').classList.add('open'); return; }
+  if ((n = q('[data-doc]'))) { sel = { kind: 'doc', seg: n.dataset.doc }; renderList(); renderInsp(); $('insp').classList.add('open'); return; }
+  if ((n = q('[data-pick]'))) { picks[sel.k] = n.dataset.pick; savePicks(); rerender(); return; }
+  if ((n = q('[data-sub]'))) { sub = n.dataset.sub; renderInsp(); return; }
+  if ((n = q('[data-copy]'))) { copy(n.dataset.copy, n); return; }
+  if (e.target.id === 'copyScript') { copy(P.segments.map(s => `${s.id} ${s.name}\n${s.script}`).join('\n\n'), e.target); return; }
+  if (q('input')) return;
+  if ((n = q('[data-t]'))) { e.preventDefault(); seek(+n.dataset.t); return; }
+  if ((n = q('[data-lane]'))) { const r = n.getBoundingClientRect(); seek(Math.max(0, (e.clientX - r.left) / pps)); }
+});
+document.body.addEventListener('input', e => { if (e.target.id === 'chgIn') { changes[sel.k] = e.target.value; savePicks(); } });
+document.body.addEventListener('change', e => {
+  if (e.target.matches('[data-done]')) { done[e.target.dataset.done] = e.target.checked; store.set(KEY + '-done', done); e.target.closest('.shot').classList.toggle('done', e.target.checked); renderList(); }
+});
+$('closeSheet').onclick = () => $('insp').classList.remove('open');
+$('openExport').onclick = () => { $('mine').textContent = mineText(); $('modal').classList.add('on'); };
+$('closeExport').onclick = () => $('modal').classList.remove('on');
+$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.remove('on'); };
+$('copyMine').onclick = e => copy(mineText(), e.target);
+if (PK) $('pickedNote').textContent = `已经记进蓝图（第 ${PK.revision} 版）。再改的话，改完重新复制，发回对话框。`;
+
+sel = defaultSel(tab); rerender(); renderTL();
+</script>
+</body>
+</html>

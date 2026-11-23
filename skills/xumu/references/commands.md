@@ -100,14 +100,11 @@ python <skill>/scripts/library_tools.py confirm <卡片 ID>
 python <skill>/scripts/library_tools.py list | check
 ```
 
-对标拆解（用法见 [对标模式](benchmark.md)）：
+按蓝图剪（用法见 [按蓝图剪](blueprint.md)；`<refcheck>` 是同级的 `vvai-xumu-refcheck` 目录，拆解的命令在它自己的 SKILL.md）：
 
 ```text
-python <skill>/scripts/benchmark.py scan <参考片> --dir <工作区>/benchmark/<编号> [--force]   # 切点候选、联络表、预览片、breakdown.json 骨架
-python <skill>/scripts/benchmark.py build --dir <工作区>/benchmark/<编号> [--transcript <转录>]   # 检查 breakdown.json，出拆解网页
-python <skill>/scripts/benchmark.py strip --dir <工作区>/benchmark/<编号> --at 71.7 82.9   # 细看条：每个时间点前后各 1 秒、每秒 10 帧，定“待看”的切点
-python <skill>/scripts/benchmark.py brief --dir <工作区>/benchmark/<编号> [--from-text "<网页里复制的那段话>"] [--pick hook=改 素材配比=不要 …] [--about "<本人的情况>"]   # 九项取舍与同款骨架 → 对标单.md
-python <skill>/scripts/benchmark.py serve --dir <工作区>/benchmark [--port 8766]   # 本机网页服务，开 /<编号>/index.html
+python <refcheck>/scripts/refcheck.py status --workspace <工作区> [--json]            # 工作区里每条参考片做到哪一步
+python <refcheck>/scripts/refcheck.py status --dir <工作区>/refcheck/<编号> --set 剪辑中   # 开剪时记进度；交付后 --set 已交付
 ```
 
 `<skill>` 换成本 Skill 的绝对路径；`python` 换成可用的 Python 3 解释器（Windows 上 `python`/`python3` 可能是微软商店占位符；可在个人 `backends.local.json` 中记录实际路径，见 `backends.local.example.json`）。所有工具默认只新建文件，覆盖需显式 `--force`。`export` 只输出标准化交接清单，目标文件已存在时拒绝覆盖。协议见 [时间线契约](timeline.md)。

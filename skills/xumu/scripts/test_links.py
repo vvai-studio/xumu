@@ -1,4 +1,4 @@
-"""Dead-link check for the skill's Markdown: every relative link in SKILL.md, agents/ and references/ must point to an
+"""Dead-link check for the skill's Markdown (and the companion skills next to it): every relative link in SKILL.md, agents/ and references/ must point to an
 existing file, and an anchor (``#...``) must match a heading in the target file, slugged the way GitHub does it.
 
 Run with the other tests:  python -m pytest skills/xumu/scripts/test_links.py
@@ -10,7 +10,9 @@ import unicodedata
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
-MD_FILES = [SKILL / "SKILL.md", *sorted((SKILL / "agents").glob("*.md")), *sorted((SKILL / "references").glob("*.md"))]
+COMPANIONS = [d for d in (SKILL.parent / "vvai-xumu-refcheck",) if (d / "SKILL.md").is_file()]   # shipped and versioned with xumu
+MD_FILES = [SKILL / "SKILL.md", *sorted((SKILL / "agents").glob("*.md")), *sorted((SKILL / "references").glob("*.md")),
+            *(f for d in COMPANIONS for f in (d / "SKILL.md", *sorted((d / "references").glob("*.md"))))]
 
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$", re.MULTILINE)
@@ -55,16 +57,16 @@ def check(path: Path) -> list[str]:
         if file_part:
             target = (path.parent / file_part).resolve()
             if not target.exists():
-                problems.append(f"{path.relative_to(SKILL)}: missing file {raw}")
+                problems.append(f"{path.relative_to(SKILL.parent)}: missing file {raw}")
                 continue
             if anchor and target.suffix == ".md":
                 if anchor not in headings(target):
-                    problems.append(f"{path.relative_to(SKILL)}: missing anchor {raw}")
+                    problems.append(f"{path.relative_to(SKILL.parent)}: missing anchor {raw}")
         elif anchor:
             if own_headings is None:
                 own_headings = headings(path)
             if anchor not in own_headings:
-                problems.append(f"{path.relative_to(SKILL)}: missing anchor {raw}")
+                problems.append(f"{path.relative_to(SKILL.parent)}: missing anchor {raw}")
     return problems
 
 
@@ -86,8 +88,15 @@ def test_no_dead_links():
 
 
 def test_skill_md_stays_slim():
-    size = (SKILL / "SKILL.md").stat().st_size
-    assert size < 12_000, f"SKILL.md is {size} bytes; move detail into references/ (workflow.md, commands.md)"
+    for d in (SKILL, *COMPANIONS):
+        size = (d / "SKILL.md").stat().st_size
+        assert size < 12_000, f"{d.name}/SKILL.md is {size} bytes; move detail into references/"
+
+
+def test_companions_carry_the_same_version():
+    version = lambda d: re.search(r'^\s*version:\s*"([^"]+)"', (d / "SKILL.md").read_text(encoding="utf-8"), re.M).group(1)
+    for d in COMPANIONS:
+        assert version(d) == version(SKILL), f"{d.name} is {version(d)}, xumu is {version(SKILL)}"
 
 
 if __name__ == "__main__":
