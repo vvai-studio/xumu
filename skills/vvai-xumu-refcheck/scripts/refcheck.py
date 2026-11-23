@@ -60,7 +60,8 @@ HARD, WEAK, DARK, SLOW = 0.30, 0.12, 24.0, 40.0    # 切点候选的四个门槛
 G_FPS, G_W = 5, 32                                 # 找黑场与叠化用的灰度小图：每秒 5 帧，32×32
 A_RATE = 8000                                      # 量响度用的采样率：只判断有没有声音、哪里突然变响，够用
 STATES = ('拆解中', '待拍摄', '待剪辑', '剪辑中', '已交付')
-SOURCES = {'shoot': '必须实拍', 'own': '用已有素材', 'ai-image': 'AI 生成图片', 'ai-video': 'AI 生成视频'}
+SOURCES = {'shoot': '必须实拍', 'own': '用已有素材', 'ai-image': 'AI 生成图片', 'ai-video': 'AI 生成视频',
+           'web': '剪辑时截取网页'}               # web：剪辑时打开 url 截屏或录屏，黄色荧光笔划出 mark 那句原文
 VOICES = {'on_camera': '本人原声', 'clone': '本人的克隆音', 'preset': '平台自带音色'}
 SAYS = {'camera': '对着镜头说', 'record': '照稿录音', 'both': '镜头里有台词的对着镜头说，其余照稿录音',
         'tts': '剪辑时合成配音', 'none': '没有台词'}
@@ -594,8 +595,10 @@ def write_plan_js(out, bp):
     """网页的“口播文案”“拍摄单”两页和已记下的取舍读 plan.js；还没有时是 null。"""
     plan = None
     if bp and bp.get('mine'):
+        segs = [{**s, 'shots': [{**sh, 'how': web_how(sh), 'over': [{**o, 'how': web_how(o)} for o in sh['over']]} for sh in s['shots']]}
+                for s in bp['mine']['segments']]           # 网页的“怎么拍”和拍摄单一样：截取网页的层写清网址和要划的原句
         plan = {'status': bp['status'], 'voice': bp['voice'], 'voice_label': VOICES[bp['voice']['mode']],
-                'segments': bp['mine']['segments'], 'props': bp['mine'].get('props') or [], 'totals': bp['mine']['totals'],
+                'segments': segs, 'props': bp['mine'].get('props') or [], 'totals': bp['mine']['totals'],
                 'target_s': bp['mine']['totals']['film_s'], 'next_line': NEXT_LINE, 'footage': str(Path(out).resolve() / '素材'),
                 'sources': SOURCES, 'types': TYPES, 'overs': OVERS, 'says': SAYS, 'record_note': record_note(bp)}
     picked = None                                 # 蓝图里记下的取舍：网页按它显示，免得和蓝图对不上
@@ -1007,6 +1010,13 @@ def check_mine(bp, mine):
                 bad.append(f'{tag} 是真人出镜的画面，不能用 AI 生成来顶')
             if src == 'ai-video' and isinstance(d, (int, float)) and d > AI_CLIP_MAX:
                 bad.append(f'{tag} 是 AI 视频，{d} 秒超过每段 {AI_CLIP_MAX:.0f} 秒：拆成几段，或换成图片')
+        if src == 'web':
+            if not re.match(r'https?://\S+$', str(item.get('url') or '').strip()):
+                bad.append(f'{tag} 要截取网页：写 url，打开就能看到那句话的网址（http 或 https 开头）')
+            if len(str(item.get('mark') or '').strip()) < 4:
+                bad.append(f'{tag} 要截取网页：写 mark，页面上要用荧光笔划出的那句原文，一字不改照抄')
+            if what_base in FACE_TYPES or item.get('kind') == 'pip':
+                bad.append(f'{tag} 是真人出镜的画面，不能用网页截图来顶')
 
     for s in given:
         sid, base = s.get('id'), ref.get(s.get('id'), {})
@@ -1054,11 +1064,11 @@ def check_mine(bp, mine):
                     layer(otag, o, None)
                 overs.append({'id': otag, 'kind': o.get('kind'), 'box': o.get('box') or '', 'what': o.get('what') or '',
                               'how': o.get('how') or '', 'dur_s': o.get('dur_s'), 'source': o.get('source'),
-                              'evidence': bool(o.get('evidence'))})
+                              'evidence': bool(o.get('evidence')), **web_fields(o)})
             total += sh['dur_s'] if isinstance(sh.get('dur_s'), (int, float)) else 0
             shots.append({'id': tag, 'base': sh.get('base'), 'what': sh.get('what') or '', 'how': sh.get('how') or '',
                           'line': sh.get('line') or '', 'dur_s': sh.get('dur_s'), 'source': sh.get('source'),
-                          'evidence': bool(sh.get('evidence')), 'over': overs})
+                          'evidence': bool(sh.get('evidence')), **web_fields(sh), 'over': overs})
         if shots and abs(total - target) > max(1.5, target * 0.3):
             warn.append(f'{sid} {name}：镜头加起来 {total:.1f} 秒，这一段要 {target} 秒')
         faces = sum(x['dur_s'] for x in shots if x['base'] in FACE_TYPES and isinstance(x['dur_s'], (int, float)))
@@ -1073,16 +1083,31 @@ def check_mine(bp, mine):
     return bad, warn, segs
 
 
+def web_fields(item):
+    """截取网页的层带上网址和要划出的原句；别的来源不带这两个字段。"""
+    if item.get('source') != 'web':
+        return {}
+    return {'url': str(item.get('url') or '').strip(), 'mark': str(item.get('mark') or '').strip()}
+
+
+def web_how(row):
+    """拍摄单“怎么拍”一栏：截取网页的层写清去哪截、划哪句，学员一眼看出不用他拍。"""
+    if row.get('source') != 'web':
+        return row['how']
+    return f'不用拍，剪辑时截取 {row["url"]}，黄色荧光笔划出原句：“{row["mark"]}”' + (f'；{row["how"]}' if row['how'] else '')
+
+
 def plan_layers(segs):
     """每一层要准备的画面一行：拍摄单和统计都按它算。剪辑时做的花字、贴纸、文字卡不在里面。"""
     for s in segs:
         for sh in s['shots']:
             if sh['source'] != 'edit':
-                yield s, {**sh, 'layer': '底层 · ' + TYPES.get(sh['base'], '')}
+                yield s, {**sh, 'how': web_how(sh), 'layer': '底层 · ' + TYPES.get(sh['base'], '')}
             for o in sh['over']:
                 if o['source'] == 'edit':
                     continue
-                yield s, {**o, 'line': '', 'layer': '叠加 · ' + OVERS.get(o['kind'], '') + (f'（{o["box"]}）' if o['box'] else '')}
+                yield s, {**o, 'how': web_how(o), 'line': '',
+                          'layer': '叠加 · ' + OVERS.get(o['kind'], '') + (f'（{o["box"]}）' if o['box'] else '')}
 
 
 def script_text(bp):
@@ -1118,7 +1143,7 @@ def shotlist_text(bp, out):
     t = bp['mine']['totals']
     lines = [f'# 拍摄单（对标“{bp["title"]}”）', '',
              '要准备的画面一共 %d 个：' % sum(t['by_source'].values()) + '、'.join(f'{SOURCES[k]} {n} 个' for k, n in t['by_source'].items() if n) + '。', '',
-             '标“AI 生成”的不用拍，剪辑时由序幕生成；标“用已有素材”的把文件找出来；标“必须实拍”的照下面拍。', '']
+             '标“AI 生成”“剪辑时截取网页”的不用拍，剪辑时由序幕做；标“用已有素材”的把文件找出来；标“必须实拍”的照下面拍。', '']
     if bp['mine'].get('props'):
         lines += ['要准备的东西：' + '、'.join(bp['mine']['props']) + '。', '']
     proof = [row['id'] for _, row in plan_layers(bp['mine']['segments']) if row['evidence']]

@@ -387,6 +387,24 @@ class PlanTests(unittest.TestCase):
         m['segments'][1]['shots'][0]['over'] = [{'kind': 'video', 'what': '推轮椅的老人', 'source': 'ai-video', 'dur_s': 6}]
         self.assertFalse([b for b in rc.check_mine(self.bp, m)[0] if 's02' in b])
 
+    def test_a_web_capture_needs_a_link_and_the_line_to_mark(self):
+        m = mine()
+        m['segments'][1]['shots'][0]['over'] = [{'kind': 'image', 'what': '政府官网那一段', 'source': 'web', 'evidence': True},
+                                                 {'kind': 'pip', 'what': '我的小窗', 'source': 'web', 'url': 'https://a.gov.au/x', 'mark': '一句原文在这'}]
+        bad = '\n'.join(rc.check_mine(self.bp, m)[0])
+        self.assertIn('s02-1a 要截取网页：写 url', bad)
+        self.assertIn('s02-1a 要截取网页：写 mark', bad)
+        self.assertIn('s02-1b 是真人出镜的画面，不能用网页截图来顶', bad)
+        m['segments'][1]['shots'][0]['over'] = [{'kind': 'image', 'what': '政府官网那一段', 'source': 'web', 'evidence': True,
+                                                 'url': 'https://a.gov.au/x', 'mark': 'The new Act started on 1 November 2025'}]
+        bad, _, segs = rc.check_mine(self.bp, m)
+        self.assertFalse([b for b in bad if 's02' in b])               # 证据画面可以截官网，不算生成
+        o = segs[1]['shots'][0]['over'][0]
+        self.assertEqual((o['url'], o['mark']), ('https://a.gov.au/x', 'The new Act started on 1 November 2025'))
+        row = [r for _, r in rc.plan_layers(segs) if r['id'] == 's02-1a'][0]
+        self.assertTrue(row['how'].startswith('不用拍，剪辑时截取 https://a.gov.au/x，黄色荧光笔划出原句'))
+        self.assertNotIn('url', segs[0]['shots'][0])                   # 别的来源不带这两个字段
+
     def test_missing_pieces_are_listed(self):
         m = mine(voice={'mode': 'robot'})
         m['segments'][0]['shots'][0].pop('how')
@@ -524,7 +542,7 @@ class ChainTests(unittest.TestCase):
             bp = json.loads((out / '蓝图.json').read_text(encoding='utf-8'))
             self.assertEqual((bp['status'], bp['voice']['mode'], bp['mine']['dropped']), ('待剪辑', 'clone', ['s03']))
             self.assertTrue(bp['footage'].endswith('素材')); self.assertEqual([s['say'] for s in bp['mine']['segments']], ['tts', 'tts'])
-            self.assertEqual(bp['mine']['totals']['by_source'], {'shoot': 2, 'own': 0, 'ai-image': 1, 'ai-video': 0})
+            self.assertEqual(bp['mine']['totals']['by_source'], {'shoot': 2, 'own': 0, 'ai-image': 1, 'ai-video': 0, 'web': 0})
             self.assertTrue((out / '素材').is_dir())
             self.assertIn('## s01 钩子', (out / '口播文案.md').read_text(encoding='utf-8'))
             self.assertEqual((out / '配音稿.md').read_text(encoding='utf-8').count('## s0'), 2)
