@@ -32,7 +32,8 @@ for _stream in (sys.stdout, sys.stderr):
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_MD = ROOT / "skills" / "xumu" / "SKILL.md"
-VERSION_FILES = [SKILL_MD, ROOT / ".claude-plugin" / "plugin.json", ROOT / ".claude-plugin" / "marketplace.json",
+REFCHECK_MD = ROOT / "skills" / "vvai-xumu-refcheck" / "SKILL.md"   # companion skill, same version
+VERSION_FILES = [SKILL_MD, REFCHECK_MD, ROOT / ".claude-plugin" / "plugin.json", ROOT / ".claude-plugin" / "marketplace.json",
                  ROOT / "README.md", ROOT / "README.en.md"]
 VERSIONS_JSON = ROOT / "versions.json"
 CHANGELOG = ROOT / "CHANGELOG.md"
