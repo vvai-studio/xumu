@@ -60,7 +60,8 @@ def mine(**kw):
                          {'id': 's02', 'script': '第一年亏了三万。' * 20,
                           'shots': [{'base': 'talk', 'what': '我坐着讲', 'how': '近景，平拍，固定', 'dur_s': 50, 'source': 'shoot',
                                      'over': [{'kind': 'image', 'box': '上半屏', 'what': '空着的店面', 'source': 'ai-image', 'dur_s': 3},
-                                              {'kind': 'text', 'what': '大字：三万'}]}]}]}
+                                              {'kind': 'text', 'what': '大字：三万'}]}]}],
+            'claims': [{'id': 'c1', 'say': '开了八年店', 'by': '本人'}, {'id': 'c2', 'say': '第一年亏了三万', 'by': '本人'}]}
     base.update(kw)
     return base
 
@@ -387,6 +388,101 @@ class PlanTests(unittest.TestCase):
         m['segments'][1]['shots'][0]['over'] = [{'kind': 'video', 'what': '推轮椅的老人', 'source': 'ai-video', 'dur_s': 6}]
         self.assertFalse([b for b in rc.check_mine(self.bp, m)[0] if 's02' in b])
 
+    def test_a_web_capture_needs_a_link_and_the_line_to_mark(self):
+        m = mine()
+        m['segments'][1]['shots'][0]['over'] = [{'kind': 'image', 'what': '政府官网那一段', 'source': 'web', 'evidence': True},
+                                                 {'kind': 'pip', 'what': '我的小窗', 'source': 'web', 'url': 'https://a.gov.au/x', 'mark': '一句原文在这'}]
+        bad = '\n'.join(rc.check_mine(self.bp, m)[0])
+        self.assertIn('s02-1a 要截取网页：写 url', bad)
+        self.assertNotIn('写 mark', bad)                                # 原句可以不写：给个大概链接就行
+        self.assertIn('s02-1b 是真人出镜的画面，不能用网页截图来顶', bad)
+        m['segments'][1]['shots'][0]['over'] = [{'kind': 'image', 'what': '政府官网那一段', 'source': 'web', 'evidence': True,
+                                                 'url': 'https://a.gov.au/x', 'mark': 'The new Act started on 1 November 2025'}]
+        bad, _, segs = rc.check_mine(self.bp, m)
+        self.assertFalse([b for b in bad if 's02' in b])               # 证据画面可以截官网，不算生成
+        o = segs[1]['shots'][0]['over'][0]
+        self.assertEqual((o['url'], o['mark']), ('https://a.gov.au/x', 'The new Act started on 1 November 2025'))
+        row = [r for _, r in rc.plan_layers(segs) if r['id'] == 's02-1a'][0]
+        self.assertTrue(row['how'].startswith('不用拍，剪辑时截取 https://a.gov.au/x，黄色荧光笔划出原句'))
+        self.assertNotIn('url', segs[0]['shots'][0])                   # 别的来源不带这两个字段
+
+    def test_lines_with_numbers_or_policy_need_a_source(self):
+        self.assertEqual(rc.fact_lines('去年11月，新法开始实施。我们一起把账算清楚。房费可以一次付。'), ['去年11月，新法开始实施'])
+        self.assertEqual(len(rc.fact_lines('自付百分之十七点五。普通优先级要等七八个月；全澳十万多位在排队！')), 3)
+        m = mine(claims=[])
+        warn = '\n'.join(rc.check_mine(self.bp, m)[1])
+        self.assertIn('s01 有 1 句讲了数字或政策，没写出处：“开了八年店', warn); self.assertIn('"by": "本人"', warn)
+        m = mine()                                                     # 本人自己的经历：写 by 本人，不用网址
+        self.assertEqual(rc.check_mine(self.bp, m)[:2], ([], []))
+        m['claims'].append({'id': 'c3', 'say': '第一年亏了三万', 'by': '澳洲卫生部'})
+        bad = '\n'.join(rc.check_mine(self.bp, m)[0])
+        self.assertIn('claims 第 3 条（c3） 没写 url', bad)
+        self.assertNotIn('quote', bad); self.assertNotIn('checked', bad)   # 公开出处只要链接，原文和日期可选
+        m['claims'][2]['url'] = 'https://www.health.gov.au/x'
+        self.assertFalse([b for b in rc.check_mine(self.bp, m)[0] if 'c3' in b])
+        m['claims'][2] = {'id': 'c1', 'say': '开了八年店', 'by': '本人'}
+        self.assertIn('id 重复了', '\n'.join(rc.check_mine(self.bp, m)[0]))
+
+    def test_a_shot_can_hang_a_source_and_inherit_its_link(self):
+        m = mine()
+        m['segments'][1]['script'] = '新法从去年11月开始实施。' + '第一年亏了三万。' * 19
+        m['claims'].append({'id': 'c3', 'say': '新法从去年11月开始实施', 'by': '澳洲卫生部', 'url': 'https://www.health.gov.au/act',
+                            'quote': 'The new Act started on 1 November 2025', 'checked': '2026-11-24'})
+        bad, warn, segs = rc.check_mine(self.bp, m)
+        self.assertEqual(bad, []); self.assertIn('有出处、画面没用上：c3 截官网', '\n'.join(warn))
+        self.assertEqual([len(rc.NUM.findall(x)) for x in ('政府按八个等级拨钱，一年从一万一到八万多澳币', '每天基本费68块9', '自付百分之十七点五')], [4, 2, 1])
+        m['claims'][2]['show'] = False                                 # 只在嘴上说
+        self.assertEqual(rc.check_mine(self.bp, m)[1], [])
+        m['claims'][2].pop('show')
+        m['segments'][1]['shots'][0]['over'][0] = {'kind': 'image', 'what': '卫生部官网那一句', 'source': 'web', 'claim': 'c3', 'dur_s': 4}
+        bad, warn, segs = rc.check_mine(self.bp, m)
+        self.assertEqual((bad, warn), ([], []))
+        o = segs[1]['shots'][0]['over'][0]
+        self.assertEqual((o['claim'], o['url'], o['mark'], o['by'], o['evidence']),
+                         ('c3', 'https://www.health.gov.au/act', 'The new Act started on 1 November 2025', '澳洲卫生部', True))
+        self.assertNotIn('url', m['segments'][1]['shots'][0]['over'][0])           # 不改读进来的 mine.json
+        row = [r for _, r in rc.plan_layers(segs) if r['id'] == 's02-1a'][0]
+        self.assertIn('角落标出处：澳洲卫生部', row['how'])
+        found = rc.claim_report(rc.read_claims(m)[0], segs)[0]
+        self.assertEqual([(c['id'], c['seg'], c['self'], c['used']) for c in found['claims']],
+                         [('c1', 's01', True, []), ('c2', 's02', True, []), ('c3', 's02', False, ['s02-1a'])])
+        self.assertEqual(found['unsourced'], [])
+
+    def test_ai_pictures_cannot_carry_a_source(self):
+        m = mine()
+        m['claims'].append({'id': 'c3', 'say': '第一年亏了三万', 'by': '统计局', 'url': 'https://abs.gov.au/x', 'quote': '一句原文', 'checked': '2026-11-24'})
+        m['segments'][1]['shots'][0]['over'][0]['claim'] = 'c3'                    # ai-image 挂出处
+        m['segments'][1]['shots'].append({'base': 'ai', 'what': '老人在窗边', 'source': 'ai-image', 'dur_s': 3,
+                                          'over': [{'kind': 'text', 'what': '数字：21.9 万；角落小字：数据来源 myagedcare.gov.au'}]})
+        bad = '\n'.join(rc.check_mine(self.bp, m)[0])
+        self.assertIn('s02-1a 挂了出处 c3，可它是 AI 示意图', bad)
+        self.assertIn('s02-2a 把数据来源标在 AI 示意图上', bad)
+        m['segments'][1]['shots'][0]['over'][0].pop('claim')
+        m['segments'][1]['shots'][1] = {'base': 'chart', 'what': '8 根柱子', 'dur_s': 3, 'claim': 'c3'}   # 图表挂出处可以
+        bad, _, segs = rc.check_mine(self.bp, m)
+        self.assertEqual(bad, []); self.assertEqual(segs[1]['shots'][1]['claim'], 'c3')
+        self.assertIn('c3', [c['id'] for c in rc.claim_report(rc.read_claims(m)[0], segs)[0]['claims'] if c['used'] == ['s02-2']])
+
+    def test_pdf_pages_and_public_clips_say_exactly_what_to_cut(self):
+        m = mine()
+        m['segments'][1]['shots'][0]['over'] = [
+            {'kind': 'image', 'what': '报告那一页', 'source': 'pdf', 'url': 'https://a.gov.au/r.pdf', 'mark': '一句原文在这'},
+            {'kind': 'video', 'what': '部长讲话', 'source': 'clip', 'url': 'https://a.gov.au/v', 'dur_s': 8}]
+        bad = '\n'.join(rc.check_mine(self.bp, m)[0])
+        self.assertNotIn('s02-1a', bad)                                # 页码可以不写
+        self.assertIn('s02-1b 要截取公开视频：写 license', bad); self.assertIn('8 秒，每段不超过 5 秒', bad)
+        rows = {r['id']: r for _, r in rc.plan_layers(rc.check_mine(self.bp, m)[2])}
+        self.assertIn('讲这件事的那一页截图', rows['s02-1a']['how'])
+        m['segments'][1]['shots'][0]['over'][0]['page'] = 12
+        m['segments'][1]['shots'][0]['over'][1].update(at='1:20-1:24', license='CC BY 4.0', dur_s=4)
+        bad, warn, segs = rc.check_mine(self.bp, m)
+        self.assertEqual(bad, []); self.assertIn('s02-1a 截取 PDF但没挂出处', '\n'.join(warn))
+        rows = {r['id']: r for _, r in rc.plan_layers(segs)}
+        self.assertIn('第 12 页截图', rows['s02-1a']['how']); self.assertIn('截取 1:20-1:24（CC BY 4.0）', rows['s02-1b']['how'])
+        m['segments'][1]['shots'][0]['over'][0].pop('mark')            # 没写原句：拍摄单写“找到讲……的那一段”
+        rows = {r['id']: r for _, r in rc.plan_layers(rc.check_mine(self.bp, m)[2])}
+        self.assertIn('找到讲“报告那一页”的那一段', rows['s02-1a']['how'])
+
     def test_missing_pieces_are_listed(self):
         m = mine(voice={'mode': 'robot'})
         m['segments'][0]['shots'][0].pop('how')
@@ -397,8 +493,9 @@ class PlanTests(unittest.TestCase):
         m['segments'][1] = {'id': 's02', 'drop': True}
         self.assertIn('s02 标了 drop，要写 why', '\n'.join(rc.check_mine(self.bp, m)[0]))
         m['segments'][1]['why'] = '本人没有这段经历'
-        bad, _, segs = rc.check_mine(self.bp, m)
+        bad, warn, segs = rc.check_mine(self.bp, m)
         self.assertEqual((bad, [s['id'] for s in segs]), ([], ['s01']))
+        self.assertIn('c2 的 say 在台词里找不到，不进出处清单', warn[-1])         # 那一段拿掉了：出处跟着不算
 
     def test_too_many_words_or_seconds_only_warn(self):
         m = mine()
@@ -524,7 +621,7 @@ class ChainTests(unittest.TestCase):
             bp = json.loads((out / '蓝图.json').read_text(encoding='utf-8'))
             self.assertEqual((bp['status'], bp['voice']['mode'], bp['mine']['dropped']), ('待剪辑', 'clone', ['s03']))
             self.assertTrue(bp['footage'].endswith('素材')); self.assertEqual([s['say'] for s in bp['mine']['segments']], ['tts', 'tts'])
-            self.assertEqual(bp['mine']['totals']['by_source'], {'shoot': 2, 'own': 0, 'ai-image': 1, 'ai-video': 0})
+            self.assertEqual(bp['mine']['totals']['by_source'], {'shoot': 2, 'own': 0, 'ai-image': 1, 'ai-video': 0, 'web': 0, 'pdf': 0, 'clip': 0})
             self.assertTrue((out / '素材').is_dir())
             self.assertIn('## s01 钩子', (out / '口播文案.md').read_text(encoding='utf-8'))
             self.assertEqual((out / '配音稿.md').read_text(encoding='utf-8').count('## s0'), 2)
@@ -534,6 +631,9 @@ class ChainTests(unittest.TestCase):
             phone = (out / '拍摄单.html').read_text(encoding='utf-8')
             self.assertIn('data-id="s02-1a"', phone); self.assertIn('空着的店面', phone); self.assertNotIn('data-id="s02-1b"', phone)
             self.assertNotIn('src=', phone)                     # 不引用别的文件，单独发到手机上也能看
+            cites = (out / '出处核对.md').read_text(encoding='utf-8')
+            self.assertIn('## 本人自己说的', cites); self.assertIn('c1（s01）开了八年店', cites); self.assertNotIn('## 公开出处', cites)
+            self.assertEqual((bp['mine']['totals']['claims'], bp['mine']['unsourced']), (0, []))
             self.assertIn('"status": "待剪辑"', (out / 'plan.js').read_text(encoding='utf-8'))
             self.assertIn('"hook": {"pick": "改", "change": "用提问开头"}', (out / 'plan.js').read_text(encoding='utf-8'))
             self.assertIn('"status": "待剪辑"', log.getvalue())

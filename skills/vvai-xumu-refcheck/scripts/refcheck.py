@@ -60,7 +60,15 @@ HARD, WEAK, DARK, SLOW = 0.30, 0.12, 24.0, 40.0    # 切点候选的四个门槛
 G_FPS, G_W = 5, 32                                 # 找黑场与叠化用的灰度小图：每秒 5 帧，32×32
 A_RATE = 8000                                      # 量响度用的采样率：只判断有没有声音、哪里突然变响，够用
 STATES = ('拆解中', '待拍摄', '待剪辑', '剪辑中', '已交付')
-SOURCES = {'shoot': '必须实拍', 'own': '用已有素材', 'ai-image': 'AI 生成图片', 'ai-video': 'AI 生成视频'}
+SOURCES = {'shoot': '必须实拍', 'own': '用已有素材', 'ai-image': 'AI 生成图片', 'ai-video': 'AI 生成视频',
+           'web': '剪辑时截取网页', 'pdf': '剪辑时截取 PDF', 'clip': '剪辑时截取公开视频'}
+CITED = {'web', 'pdf', 'clip'}                     # 从公开出处截取的画面：剪辑时打开 url 截取，学员不用准备，都算证据画面
+SELF = '本人'                                      # claims 里 by 写“本人”：本人自己的经历和数字，不用网址
+CLIP_MAX = 5.0                                     # 公开视频片段每段最长几秒
+NUM = re.compile(r'\d+(?:[.,]\d+)*|百分之[零一二两三四五六七八九十点]+'
+                 r'|[零一二两三四五六七八九十百千万亿]+多?(?:万|亿|千|块|元|澳币|美元|岁|年|个月|天|周|位|名|倍|个等级|级)')   # 一句里有几个数
+FACT = re.compile(r'\d|百分之|[零一二两三四五六七八九十百千万亿]+多?(?:万|亿|千|块|元|澳币|美元|岁|年|个月|天|周|位|名|倍|个等级|级)'
+                  r'|研究发现|数据显示|统计|报告显示|调查显示|官方数据|规定|法案|条例')   # 台词里讲了数字、政策的句子：要有出处
 VOICES = {'on_camera': '本人原声', 'clone': '本人的克隆音', 'preset': '平台自带音色'}
 SAYS = {'camera': '对着镜头说', 'record': '照稿录音', 'both': '镜头里有台词的对着镜头说，其余照稿录音',
         'tts': '剪辑时合成配音', 'none': '没有台词'}
@@ -594,10 +602,13 @@ def write_plan_js(out, bp):
     """网页的“口播文案”“拍摄单”两页和已记下的取舍读 plan.js；还没有时是 null。"""
     plan = None
     if bp and bp.get('mine'):
+        segs = [{**s, 'shots': [{**sh, 'how': cited_how(sh), 'over': [{**o, 'how': cited_how(o)} for o in sh['over']]} for sh in s['shots']]}
+                for s in bp['mine']['segments']]           # 网页的“怎么拍”和拍摄单一样：截取网页的层写清网址和要划的原句
         plan = {'status': bp['status'], 'voice': bp['voice'], 'voice_label': VOICES[bp['voice']['mode']],
-                'segments': bp['mine']['segments'], 'props': bp['mine'].get('props') or [], 'totals': bp['mine']['totals'],
+                'segments': segs, 'props': bp['mine'].get('props') or [], 'totals': bp['mine']['totals'],
                 'target_s': bp['mine']['totals']['film_s'], 'next_line': NEXT_LINE, 'footage': str(Path(out).resolve() / '素材'),
-                'sources': SOURCES, 'types': TYPES, 'overs': OVERS, 'says': SAYS, 'record_note': record_note(bp)}
+                'sources': SOURCES, 'types': TYPES, 'overs': OVERS, 'says': SAYS, 'record_note': record_note(bp),
+                'claims': source_rows(bp)[0], 'unsourced': source_rows(bp)[2]}
     picked = None                                 # 蓝图里记下的取舍：网页按它显示，免得和蓝图对不上
     if bp:
         picked = {'revision': bp['revision'], 'picks': {k: {'pick': p['pick'], 'change': p.get('change', '')} for k, p in bp['picks'].items()}}
@@ -989,8 +1000,22 @@ def check_mine(bp, mine):
             elif i not in ref and i not in gone:
                 bad.append(f'mine.json 的 {i} 不在蓝图的骨架里')
 
+    claims, cbad = read_claims(mine)
+    bad += cbad
+
+    def cite(tag, item):
+        """画面层挂的出处：编号要在 claims 里，AI 画面不能挂。"""
+        cid = item.get('claim')
+        if not cid:
+            return
+        if cid not in claims:
+            bad.append(f'{tag} 的 claim={cid!r} 在 claims 里没有')
+        elif str(item.get('source')).startswith('ai'):
+            bad.append(f'{tag} 挂了出处 {cid}，可它是 AI 示意图：讲数据的画面换成网页截图（web）或图表（底层 chart），出处挂在那上面')
+
     def layer(tag, item, what_base):
         """一层画面（底层或叠加层）的检查。"""
+        cite(tag, item)
         src, d = item.get('source'), item.get('dur_s')
         if not str(item.get('what', '')).strip():
             bad.append(f'{tag} 没写 what：画面里是什么')
@@ -1007,6 +1032,22 @@ def check_mine(bp, mine):
                 bad.append(f'{tag} 是真人出镜的画面，不能用 AI 生成来顶')
             if src == 'ai-video' and isinstance(d, (int, float)) and d > AI_CLIP_MAX:
                 bad.append(f'{tag} 是 AI 视频，{d} 秒超过每段 {AI_CLIP_MAX:.0f} 秒：拆成几段，或换成图片')
+        if src in CITED:
+            what = {'web': '截取网页', 'pdf': '截取 PDF', 'clip': '截取公开视频'}[src]
+            if not is_url(item.get('url')):
+                bad.append(f'{tag} 要{what}：写 url，对应的官方页面链接（http 或 https 开头），或者挂 claims 里的出处')
+            if src == 'pdf' and item.get('page') is not None and not (isinstance(item['page'], int) and item['page'] > 0):
+                bad.append(f'{tag} 的 page 要是页码（大于 0 的整数）；不知道第几页就不写')
+            if src == 'clip':
+                if not str(item.get('license') or '').strip():
+                    bad.append(f'{tag} 要截取公开视频：写 license，发布方写明可以转载的许可（如 CC BY 4.0）；'
+                               '新闻媒体的视频版权在媒体，换成截新闻标题（web）')
+                if isinstance(d, (int, float)) and d > CLIP_MAX:
+                    bad.append(f'{tag} 截的公开视频 {d} 秒，每段不超过 {CLIP_MAX:.0f} 秒')
+            if what_base in FACE_TYPES or item.get('kind') == 'pip':
+                bad.append(f'{tag} 是真人出镜的画面，不能用' + {'web': '网页截图', 'pdf': 'PDF 截图', 'clip': '别人的视频'}[src] + '来顶')
+            if not item.get('claim'):
+                warn.append(f'{tag} {what}但没挂出处：写进 claims，再写 claim 编号，出处核对清单里才有它')
 
     for s in given:
         sid, base = s.get('id'), ref.get(s.get('id'), {})
@@ -1029,7 +1070,7 @@ def check_mine(bp, mine):
         if not s.get('shots'):
             bad.append(f'{sid} {name} 没有镜头')
         for j, sh in enumerate(s.get('shots') or []):
-            tag = f'{sid}-{j + 1}'
+            tag, sh = f'{sid}-{j + 1}', fill_cited(sh, claims)
             if sh.get('base') not in TYPES:
                 bad.append(f'{tag} 的 base={sh.get("base")!r}，只能是 {"、".join(TYPES)}')
             if sh.get('base') in EDIT_BASES and sh.get('source') in (None, 'edit'):
@@ -1038,11 +1079,12 @@ def check_mine(bp, mine):
                     bad.append(f'{tag} 没写 what：卡上的字，或者图表画什么')
                 if not isinstance(sh.get('dur_s'), (int, float)) or sh['dur_s'] <= 0:
                     bad.append(f'{tag} 的 dur_s 要是大于 0 的秒数')
+                cite(tag, sh)                             # 图表挂出处：剪辑时角落标来源
             else:
                 layer(tag, sh, sh.get('base'))
-            overs = []
+            overs, on_ai = [], str(sh.get('source')).startswith('ai')
             for n, o in enumerate(over_kinds(sh)):
-                otag = f'{tag}{"abcdefgh"[n % 8]}'
+                otag, o = f'{tag}{"abcdefgh"[n % 8]}', fill_cited(o, claims)
                 if o.get('kind') not in OVERS:
                     bad.append(f'{otag} 的 kind={o.get("kind")!r}，只能是 {"、".join(OVERS)}')
                 o.setdefault('dur_s', sh.get('dur_s'))
@@ -1050,15 +1092,20 @@ def check_mine(bp, mine):
                     o['source'] = 'edit'                  # 花字和贴纸是剪辑时做的，学员不用准备
                     if not str(o.get('what', '')).strip():
                         bad.append(f'{otag} 没写 what：花字写上面的字，贴纸写是什么')
+                    if on_ai and (o.get('claim') or re.search(r'来源|出处', str(o.get('what') or ''))):
+                        bad.append(f'{otag} 把数据来源标在 AI 示意图上，观众会当成真的数据画面：这句换成网页截图（web）'
+                                   '或图表（底层 chart），挂上 claims 里的出处，来源标在那上面')
+                    elif o.get('claim'):
+                        cite(otag, o)
                 else:
                     layer(otag, o, None)
                 overs.append({'id': otag, 'kind': o.get('kind'), 'box': o.get('box') or '', 'what': o.get('what') or '',
                               'how': o.get('how') or '', 'dur_s': o.get('dur_s'), 'source': o.get('source'),
-                              'evidence': bool(o.get('evidence'))})
+                              'evidence': bool(o.get('evidence')) or o.get('source') in CITED, **cite_fields(o)})
             total += sh['dur_s'] if isinstance(sh.get('dur_s'), (int, float)) else 0
             shots.append({'id': tag, 'base': sh.get('base'), 'what': sh.get('what') or '', 'how': sh.get('how') or '',
                           'line': sh.get('line') or '', 'dur_s': sh.get('dur_s'), 'source': sh.get('source'),
-                          'evidence': bool(sh.get('evidence')), 'over': overs})
+                          'evidence': bool(sh.get('evidence')) or sh.get('source') in CITED, **cite_fields(sh), 'over': overs})
         if shots and abs(total - target) > max(1.5, target * 0.3):
             warn.append(f'{sid} {name}：镜头加起来 {total:.1f} 秒，这一段要 {target} 秒')
         faces = sum(x['dur_s'] for x in shots if x['base'] in FACE_TYPES and isinstance(x['dur_s'], (int, float)))
@@ -1070,7 +1117,122 @@ def check_mine(bp, mine):
         elif say not in ('camera', 'record', 'both'):
             say = 'record' if not faces else 'camera' if faces >= target * 0.8 else 'both'
         segs.append({'id': sid, 'name': name, 'target_s': target, 'script': script, 'chars': chars, 'limit': limit, 'say': say, 'shots': shots})
-    return bad, warn, segs
+    _, b2, w2 = claim_report(claims, segs)
+    return bad + b2, warn + w2, segs
+
+
+# ---------------------------------------------------------------- 出处：台词里的数字、政策、日期从哪来
+
+def is_url(v):
+    return bool(re.match(r'https?://\S+$', str(v or '').strip()))
+
+
+def read_claims(mine):
+    """mine.json 的 claims：{编号: 出处}，和出处本身的问题。"""
+    out, bad = {}, []
+    for n, c in enumerate(mine.get('claims') or []):
+        cid = str(c.get('id') or '').strip()
+        tag = f'claims 第 {n + 1} 条' + (f'（{cid}）' if cid else '')
+        if not cid:
+            bad.append(f'{tag} 没写 id：编号，如 c1')
+            continue
+        if cid in out:
+            bad.append(f'{tag} 的 id 重复了')
+            continue
+        if len(str(c.get('say') or '').strip()) < 2:
+            bad.append(f'{tag} 没写 say：台词里讲这件事的那句话，从文案里照抄')
+        by = str(c.get('by') or '').strip()
+        if not by:
+            bad.append(f'{tag} 没写 by：谁说的。官网、机构、报告写发布方；本人自己的经历写“{SELF}”')
+        elif by != SELF:
+            if not is_url(c.get('url')):
+                bad.append(f'{tag} 没写 url：对应的官方页面链接（政府、机构官网或报告原文，不用转述的文章）')
+        out[cid] = c
+    return out, bad
+
+
+def fill_cited(item, claims):
+    """截取出处的层没写网址和原句时，从它挂的出处里带过来；返回新的一层，不改 mine.json 读进来的东西。"""
+    c = claims.get(item.get('claim')) if item.get('claim') else None
+    if not c or item.get('source') not in CITED:
+        return item
+    return {**item, 'url': item.get('url') or c.get('url'), 'mark': item.get('mark') or c.get('quote'),
+            'by': item.get('by') or c.get('by'), 'about': c.get('say')}
+
+
+def cite_fields(item):
+    """进蓝图的出处字段：挂了出处的层带编号；截取出处的层另带网址、原句、发布方和各自要的东西。"""
+    out = {'claim': item['claim']} if item.get('claim') else {}
+    if item.get('source') in CITED:
+        out.update(url=str(item.get('url') or '').strip(), mark=str(item.get('mark') or '').strip(),
+                   by=str(item.get('by') or '').strip(), about=str(item.get('about') or '').strip())
+        for k in {'pdf': ('page',), 'clip': ('at', 'license')}.get(item['source'], ()):
+            out[k] = item.get(k)
+    return out
+
+
+def cited_how(row):
+    """拍摄单“怎么拍”一栏：截取出处的层写清去哪截、划哪句，学员一眼看出不用他拍。"""
+    src = row.get('source')
+    if src not in CITED:
+        return row['how']
+    corner = f'，角落标出处：{row["by"]}' if row.get('by') else ''
+    mark = (f'黄色荧光笔划出原句：“{row["mark"]}”' if row.get('mark')
+            else f'找到讲“{row.get("about") or row["what"]}”的那一段，黄色荧光笔划出来')
+    page = f'第 {row["page"]} 页' if row.get('page') else '讲这件事的那一页'
+    head = {'web': f'不用拍，剪辑时截取 {row["url"]}，{mark}{corner}',
+            'pdf': f'不用拍，剪辑时打开 {row["url"]} {page}截图，推近到那段，{mark}{corner}',
+            'clip': f'不用拍，剪辑时从 {row["url"]} 截取' + (f' {row["at"]}' if row.get('at') else '讲这件事的几秒')
+                    + f'（{row.get("license")}），配本人的声音{corner}'}[src]
+    return head + (f'；{row["how"]}' if row['how'] else '')
+
+
+def fact_lines(script):
+    """台词里讲了数字、政策、研究的句子：这些要有出处。"""
+    return [x.strip() for x in re.split(r'[。！？!?；;\n]', script) if x.strip() and FACT.search(x)]
+
+
+def squash(text):
+    return re.sub(r'\s+', '', str(text or ''))
+
+
+def claim_report(claims, segs):
+    """(整理好的出处, 问题, 提醒)：出处对得上台词吗、画面用上了吗、还有哪些讲数字的句子没出处。"""
+    found, bad, warn, used, idle = [], [], [], {}, []
+    for s in segs:
+        for sh in s['shots']:
+            for x in [sh] + sh['over']:
+                if x.get('claim'):
+                    used.setdefault(x['claim'], []).append(x['id'])
+    for cid, c in claims.items():
+        say = squash(c.get('say'))
+        seg = next((s['id'] for s in segs if say and say in squash(s['script'])), None)
+        if say and not seg:
+            warn.append(f'{cid} 的 say 在台词里找不到，不进出处清单：台词改过了就照新台词改 say，原文也重新核对一遍；这一段拿掉了就删掉这条')
+            continue
+        public = str(c.get('by') or '').strip() != SELF
+        if seg and public and not used.get(cid) and c.get('show') is not False:
+            hint = ('做图表' if len(NUM.findall(str(c.get('say') or ''))) >= 3
+                    else '截 PDF 那页' if str(c.get('url') or '').lower().split('?')[0].endswith('.pdf') else '截官网')
+            idle.append(f'{cid} {hint}')
+        found.append({'id': cid, 'seg': seg, 'say': str(c.get('say') or '').strip(), 'by': str(c.get('by') or '').strip(),
+                      'url': str(c.get('url') or '').strip(), 'quote': str(c.get('quote') or '').strip(),
+                      'checked': str(c.get('checked') or ''), 'note': str(c.get('note') or ''), 'self': not public,
+                      'used': used.get(cid, [])})
+    if idle:
+        warn.append('有出处、画面没用上：' + '；'.join(idle) + '。截官网用 source web，图表用底层 chart，都挂 claim；'
+                    '只在嘴上说、不配画面的，在那条出处写 "show": false')
+    unsourced = []
+    for s in segs:
+        says = [squash(c['say']) for c in found if c['seg'] == s['id']]
+        miss = [x for x in fact_lines(s['script']) if not any(a in squash(x) or squash(x) in a for a in says)]
+        unsourced += [{'seg': s['id'], 'line': x} for x in miss]
+        if miss:
+            first = not any('没写出处' in w for w in warn)
+            warn.append(f'{s["id"]} 有 {len(miss)} 句讲了数字或政策，没写出处：' + '；'.join(f'“{x[:30]}”' for x in miss)
+                        + (f'。公开的数据写进 claims（say、by、url），给出对应的官方页面链接；'
+                           f'本人自己的经历写 "by": "{SELF}"；找不到官方出处的数字，改成不带数字的说法' if first else ''))
+    return {'claims': found, 'unsourced': unsourced}, bad, warn
 
 
 def plan_layers(segs):
@@ -1078,11 +1240,12 @@ def plan_layers(segs):
     for s in segs:
         for sh in s['shots']:
             if sh['source'] != 'edit':
-                yield s, {**sh, 'layer': '底层 · ' + TYPES.get(sh['base'], '')}
+                yield s, {**sh, 'how': cited_how(sh), 'layer': '底层 · ' + TYPES.get(sh['base'], '')}
             for o in sh['over']:
                 if o['source'] == 'edit':
                     continue
-                yield s, {**o, 'line': '', 'layer': '叠加 · ' + OVERS.get(o['kind'], '') + (f'（{o["box"]}）' if o['box'] else '')}
+                yield s, {**o, 'how': cited_how(o), 'line': '',
+                          'layer': '叠加 · ' + OVERS.get(o['kind'], '') + (f'（{o["box"]}）' if o['box'] else '')}
 
 
 def script_text(bp):
@@ -1114,11 +1277,42 @@ def voice_script_text(bp):
     return '\n'.join(lines)
 
 
+def source_rows(bp):
+    """(公开出处, 本人说的, 还没出处的句子)。旧蓝图没有这几项时都是空的。"""
+    cs = bp['mine'].get('claims') or []
+    return [c for c in cs if not c['self']], [c for c in cs if c['self']], bp['mine'].get('unsourced') or []
+
+
+def sources_text(bp):
+    """给本人核对的出处清单：每个数字、政策、日期从哪来，画面里怎么用。"""
+    public, own, miss = source_rows(bp)
+    lines = [f'# 出处核对（对标“{bp["title"]}”）', '',
+             '文案里讲到的数据、政策和日期从哪来，都列在下面' + ('；公开出处附了对应的官方页面，数字以页面上最新的为准' if public else '')
+             + '。请本人看一遍：数字对不对、是不是最新的、说法有没有走样。哪条不对，回来说一句，改完重跑 plan。', '']
+    if public:
+        lines += ['## 公开出处', '', '| 编号 | 段 | 台词 | 出处 | 画面 |', '|---|---|---|---|---|']
+        lines += [f'| {c["id"]} | {c["seg"]} | {cell(c["say"])} | {cell(c["by"])} {c["url"]}'
+                  + (f'<br>原文：{cell(c["quote"])}' if c['quote'] else '') + (f'<br>{cell(c["note"])}' if c['note'] else '') + (f'<br>{c["checked"]} 看过' if c['checked'] else '')
+                  + f' | {"、".join(c["used"]) or "只在嘴上说"} |' for c in public]
+        lines.append('')
+    if own:
+        lines += ['## 本人自己说的', '', '这几句的数字来自本人的回答，没有网页出处：', '']
+        lines += [f'- {c["id"]}（{c["seg"]}）{c["say"]}' for c in own]
+        lines.append('')
+    if miss:
+        lines += ['## 还没有出处的句子', '', '这几句讲了数字或政策，还没找到出处。找到官方出处再用；找不到就改成不带数字的说法：', '']
+        lines += [f'- {m["seg"]}：{m["line"]}' for m in miss]
+        lines.append('')
+    if not (public or own or miss):
+        lines += ['这条片子的台词没有讲数字、政策或研究，不需要出处。', '']
+    return '\n'.join(lines)
+
+
 def shotlist_text(bp, out):
     t = bp['mine']['totals']
     lines = [f'# 拍摄单（对标“{bp["title"]}”）', '',
              '要准备的画面一共 %d 个：' % sum(t['by_source'].values()) + '、'.join(f'{SOURCES[k]} {n} 个' for k, n in t['by_source'].items() if n) + '。', '',
-             '标“AI 生成”的不用拍，剪辑时由序幕生成；标“用已有素材”的把文件找出来；标“必须实拍”的照下面拍。', '']
+             '标“AI 生成”“剪辑时截取”的不用拍，剪辑时由序幕做；标“用已有素材”的把文件找出来；标“必须实拍”的照下面拍。', '']
     if bp['mine'].get('props'):
         lines += ['要准备的东西：' + '、'.join(bp['mine']['props']) + '。', '']
     proof = [row['id'] for _, row in plan_layers(bp['mine']['segments']) if row['evidence']]
@@ -1131,6 +1325,11 @@ def shotlist_text(bp, out):
         for seg, row in plan_layers([s]):
             lines.append(f'| {row["id"]} | {cell(row["layer"])} | {cell(row["what"])} | {cell(row["how"])} | {row["dur_s"]} | {cell(row["line"])} '
                          f'| {SOURCES[row["source"]]}{"（证据）" if row["evidence"] else ""} |')
+        lines.append('')
+    public = source_rows(bp)[0]
+    if public:
+        lines += ['## 用到的数据和出处', '', '标“剪辑时截取”的画面从这些出处截，学员不用准备。完整的核对清单在 出处核对.md。', '']
+        lines += [f'- {c["id"]} {c["say"]} — {c["by"]} {c["url"]}' for c in public]
         lines.append('')
     lines += [f'拍完把素材放进 {out.resolve() / "素材"}，然后说：“{NEXT_LINE}”。', '']
     return '\n'.join(lines)
@@ -1152,6 +1351,10 @@ def shotlist_html(bp):
                      + (f'<p class="say">{esc(s["script"])}</p>' if s['script'] else '') + ''.join(cards) + '</section>')
     props = f'<p><b>要准备的东西：</b>{esc("、".join(bp["mine"].get("props") or []))}。</p>' if bp['mine'].get('props') else ''
     count = '、'.join(f'{SOURCES[k]} {n} 个' for k, n in t['by_source'].items() if n)
+    public = source_rows(bp)[0]
+    cites = ('<div class="top"><p><b>用到的数据和出处</b>（标“剪辑时截取”的画面从这里截，不用你准备）</p>'
+             + ''.join(f'<p class="d">{c["id"]} {esc(c["say"])} — {esc(c["by"])} '
+                       f'<a href="{esc(c["url"])}" target="_blank" rel="noopener">打开</a></p>' for c in public) + '</div>') if public else ''
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>拍摄单</title>
@@ -1163,11 +1366,12 @@ section,.top{{background:#fffdf8;border:1px solid #dcd7cc;border-radius:12px;pad
 .say{{background:#efe9db;border-radius:8px;padding:8px 10px;margin:0 0 4px;white-space:pre-wrap}}
 .shot{{display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(128,128,128,.3)}} .shot input{{flex:none;width:22px;height:22px;margin-top:3px}}
 .d{{font-size:14px;opacity:.85}} .src{{font-size:12px;border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:0 8px;white-space:nowrap}}
-.src.shoot{{background:#b8860b;color:#fff;border-color:#b8860b}} .shot.done{{opacity:.45}}
+.src.shoot{{background:#b8860b;color:#fff;border-color:#b8860b}} .src.web,.src.pdf,.src.clip{{border-color:#2f6fb0;color:#2f6fb0}} .shot.done{{opacity:.45}}
 </style></head><body>
 <h1>拍摄单</h1>
-<div class="top"><p><b>要准备的画面：</b>{count}。标“AI 生成”的不用拍。</p>{props}{f'<p>{esc(record_note(bp))}</p>' if record_note(bp) else ''}<p>全片 {t['film_s']} 秒。每段上面那一块是这一段要说的话。拍完一个勾一个。</p></div>
+<div class="top"><p><b>要准备的画面：</b>{count}。标“AI 生成”“剪辑时截取”的不用拍。</p>{props}{f'<p>{esc(record_note(bp))}</p>' if record_note(bp) else ''}<p>全片 {t['film_s']} 秒。每段上面那一块是这一段要说的话。拍完一个勾一个。</p></div>
 {''.join(parts)}
+{cites}
 <div class="top"><p>拍完把素材传回电脑，放进拆解文件夹里的“素材”文件夹，然后对序幕说：<b>{NEXT_LINE}</b></p></div>
 <script>
 var KEY = 'shotlist-{bp['id']}', done = {{}};
@@ -1196,10 +1400,12 @@ def cmd_plan(args):
     by = Counter(row['source'] for _, row in plan_layers(segs))
     dropped = [s['id'] for s in mine['segments'] if s.get('drop')]
     bp['voice'] = {'mode': mine['voice']['mode'], 'note': mine['voice'].get('note') or ''}
-    bp['mine'] = {'segments': segs, 'props': mine.get('props') or [], 'dropped': dropped,
+    found = claim_report(read_claims(mine)[0], segs)[0]
+    bp['mine'] = {'segments': segs, 'props': mine.get('props') or [], 'dropped': dropped, **found,
                   'totals': {'film_s': round(sum(s['target_s'] for s in segs), 1), 'chars': sum(s['chars'] for s in segs),
                              'speech_s': round(sum(s['chars'] for s in segs) / ((bp.get('measured') or {}).get('chars_per_s') or DEFAULT_CPS)),
-                             'by_source': {k: by[k] for k in SOURCES}}}
+                             'by_source': {k: by[k] for k in SOURCES},
+                             'claims': sum(1 for c in found['claims'] if not c['self']), 'unsourced': len(found['unsourced'])}}
     bp['status'], bp['revision'], bp['updated'] = STATES[1], int(bp.get('revision', 0)) + 1, today()
     (out / '素材').mkdir(exist_ok=True)
     save_blueprint(out, bp)
@@ -1208,13 +1414,15 @@ def cmd_plan(args):
         (out / '配音稿.md').write_text(voice_script_text(bp), encoding='utf-8')
     (out / '拍摄单.md').write_text(shotlist_text(bp, out), encoding='utf-8')
     (out / '拍摄单.html').write_text(shotlist_html(bp), encoding='utf-8')
+    (out / '出处核对.md').write_text(sources_text(bp), encoding='utf-8')
     t = bp['mine']['totals']
     print(f'蓝图第 {bp["revision"]} 版，进度“{bp["status"]}”：{len(segs)} 段 {t["film_s"]} 秒，台词约 {t["chars"]} 字（念完约 {t["speech_s"]} 秒）；画面 '
           + '、'.join(f'{SOURCES[k]} {n}' for k, n in t['by_source'].items() if n)
-          + (f'；拿掉了 {"、".join(dropped)}' if dropped else ''))
+          + (f'；拿掉了 {"、".join(dropped)}' if dropped else '')
+          + f'；公开出处 {t["claims"]} 条' + (f'，还有 {t["unsourced"]} 句讲数字或政策的没出处' if t['unsourced'] else ''))
     for w in warn:
         print('提醒：' + w)
-    print(f'口播文案.md、拍摄单.md 已写到 {out}' + ('，配音稿.md 给序幕配音用' if bp['voice']['mode'] != 'on_camera' else '') + '；网页多了“口播文案”“拍摄单”两页；拍摄单.html 是单独一个文件，可以发到手机上边拍边勾。')
+    print(f'口播文案.md、拍摄单.md、出处核对.md 已写到 {out}' + ('，配音稿.md 给序幕配音用' if bp['voice']['mode'] != 'on_camera' else '') + '；网页多了“口播文案”“拍摄单”两页；拍摄单.html 是单独一个文件，可以发到手机上边拍边勾。')
     print(f'给学员的下一句话：拍完把素材放进 {out.resolve() / "素材"}，然后说“{NEXT_LINE}”。')
 
 

@@ -22,6 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 var(--ui);
   display:grid;grid-template-columns:320px minmax(0,1fr) 420px;grid-template-rows:52px minmax(0,1fr) 236px;
   grid-template-areas:"top top top" "bin view insp" "tl tl tl";gap:6px;padding:0 6px 6px;overflow:hidden}
 button,input{font:inherit;color:inherit}
+a{color:var(--accent)} a:visited{color:var(--accent)}
 a.tc{font-family:var(--mono);font-size:.86em;color:var(--accent);text-decoration:none;background:rgba(34,211,230,.1);border-radius:4px;padding:0 5px;white-space:nowrap}
 a.tc:hover{background:rgba(34,211,230,.25)}
 .pnl{background:var(--panel);border-radius:8px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -149,6 +150,7 @@ tbody tr[data-t]:hover td{background:var(--panel)}
 .shot.done .h b{text-decoration:line-through}
 .src{font-size:11.5px;border-radius:4px;padding:0 7px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
 .src.shoot{background:var(--p-chg);color:#2a1d02;border-color:var(--p-chg);font-weight:600}
+.src.web,.src.pdf,.src.clip{border-color:var(--accent);color:var(--accent)}
 .empty{border:1px dashed var(--line);border-radius:8px;padding:16px;color:var(--muted);margin-top:12px}
 pre.out{white-space:pre-wrap;font:14px/1.8 var(--ui);background:#0b0b0d;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0 0}
 
@@ -418,13 +420,16 @@ function renderInsp() {
   } else {
     const by = P.totals.by_source;
     h = `<div class="crumb">拍摄单 · ${esc(P.status)}</div><h2>拍摄单</h2>
-      <div class="box"><p><b>要准备的画面：</b>${Object.keys(by).filter(k => by[k]).map(k => `${P.sources[k]} ${by[k]} 个`).join('、')}。标“AI 生成”的不用拍。`
+      <div class="box"><p><b>要准备的画面：</b>${Object.keys(by).filter(k => by[k]).map(k => `${P.sources[k]} ${by[k]} 个`).join('、')}。标“AI 生成”“剪辑时截取”的不用拍。`
       + (P.props.length ? `<br><b>要准备的东西：</b>${P.props.map(esc).join('、')}。` : '') + (P.record_note ? `<br><b>${esc(P.record_note)}</b>` : '') + `</p></div>`
       + P.segments.map(s => `<div class="dseg" id="d-${s.id}"><h3>${esc(s.id)} ${esc(s.name)}<small>${s.target_s} 秒 · ${esc(P.says[s.say])}</small></h3>`
         + shotRows(s).map(r => `<label class="shot${done[r.id] ? ' done' : ''}"><input type="checkbox" data-done="${r.id}" ${done[r.id] ? 'checked' : ''}><div>`
           + `<div class="h"><b>${r.id}</b><span>${esc(r.layer)}</span><span class="src ${r.source}">${P.sources[r.source]}${r.evidence ? ' · 证据' : ''}</span><small>${r.dur_s} 秒</small></div>`
           + `<div class="d"><b>拍什么：</b>${esc(r.what)}</div>` + (r.how ? `<div class="d"><b>怎么拍：</b>${esc(r.how)}</div>` : '') + (r.line ? `<div class="d"><b>台词或动作：</b>${esc(r.line)}</div>` : '')
           + `</div></label>`).join('') + `</div>`).join('')
+      + ((P.claims || []).length || (P.unsourced || []).length ? `<div class="box" style="margin-top:16px"><b class="h">用到的数据和出处</b>`
+        + (P.claims || []).map(c => `<p>${esc(c.id)} ${esc(c.say)} — ${esc(c.by)} <a href="${esc(c.url)}" target="_blank" rel="noopener">打开</a>${c.used.length ? '' : '（只在嘴上说）'}</p>`).join('')
+        + ((P.unsourced || []).length ? `<p><b>这几句讲了数字或政策，还没有出处：</b></p><ul class="ul note">${P.unsourced.map(m => `<li>${esc(m.seg)} ${esc(m.line)}</li>`).join('')}</ul>` : '') + `</div>` : '')
       + `<div class="mine" style="margin-top:16px"><b class="h">拍完以后：把素材放进下面的文件夹，再把这句话发回对话框</b><pre class="out">${esc(P.footage)}\n${esc(P.next_line)}</pre><div class="docbar"><button class="ghost" data-copy="${esc(P.next_line)}">复制这句话</button></div></div>`;
   }
   $('ibody').innerHTML = h;
