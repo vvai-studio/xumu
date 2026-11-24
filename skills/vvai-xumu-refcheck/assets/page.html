@@ -101,6 +101,10 @@ video.wide{width:100%;height:auto;max-height:100%;aspect-ratio:16/9}
 .ul{margin:0;padding:0;list-style:none}
 .ul li{position:relative;padding:0 0 10px 16px;line-height:1.7}
 .ul li::before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:2px;background:var(--dim)}
+.conflict{margin:2px 8px 10px;border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.55}
+.conflict>b{color:var(--warn)}
+.conflict button{display:block;width:100%;text-align:left;margin-top:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;cursor:pointer;font-size:12.5px}
+.conflict button.on{border-color:var(--p-chg);background:#3a2c0c}
 .box{margin-top:10px;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13.5px}
 .box b.h{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
 .box p{margin:0}
@@ -285,6 +289,17 @@ const KEY = 'refcheck-' + D.id;
 let picks = store.get(KEY + '-picks', {}), changes = store.get(KEY + '-changes', {});
 if (PK && store.get(KEY + '-rev', 0) !== PK.revision) { picks = {}; changes = {}; for (const k in PK.picks) { picks[k] = PK.picks[k].pick; changes[k] = PK.picks[k].change; } store.set(KEY + '-rev', PK.revision); }
 D.card_order.forEach(k => { if (!D.picks.includes(picks[k])) picks[k] = D.picks[0]; changes[k] = changes[k] || ''; });
+// 取舍冲突（pick 找出来写进蓝图的）：本人在这里二选一，选择跟着导出的那段话发回去
+const CONF = (PK && PK.conflicts) || [];
+let resolves = store.get(KEY + '-resolves', {});
+CONF.forEach(c => { if (c.chosen && !resolves[c.id]) resolves[c.id] = c.chosen; });
+const saveResolves = () => store.set(KEY + '-resolves', resolves);
+function conflictBox() {
+  if (!CONF.length) return '';
+  return CONF.map(c => `<div class="conflict"><b>取舍冲突 · 二选一</b>${resolves[c.id] ? '' : '<span>（还没选）</span>'}<div>${esc(c.why)}。</div>`
+    + c.options.map(o => `<button data-resolve="${esc(c.id)}|${esc(o.id)}" class="${resolves[c.id] === o.id ? 'on' : ''}">${resolves[c.id] === o.id ? '✓ ' : ''}${esc(o.label)}</button>`).join('')
+    + `</div>`).join('');
+}
 const done = store.get(KEY + '-done', {});
 function savePicks() { store.set(KEY + '-picks', picks); store.set(KEY + '-changes', changes); }
 savePicks();
@@ -295,6 +310,7 @@ function mineText() {
     if (picks[k] === D.picks[1]) lines.push(`改｜${D.cards[k].name}` + (note ? `｜${note}` : ''));
     if (picks[k] === D.picks[2]) lines.push(`不要｜${D.cards[k].name}`);
   });
+  CONF.forEach(c => { if (resolves[c.id]) lines.push(`冲突｜${c.id}｜${resolves[c.id]}`); });
   lines.push(lines.length === 1 ? '全部照用' : '其余照用');
   return lines.join('\n');
 }
@@ -358,7 +374,7 @@ function renderTabs() {
 function renderList() {
   let h = '';
   if (GROUPS.includes(tab)) {
-    h = `<div class="lhead">${HEADS[tab]}。默认全部照用 <button data-all="${D.picks[0]}">全部照用</button><button data-all="${D.picks[2]}">全部不要</button></div>` + keysOf(tab).map(k => {
+    h = conflictBox() + `<div class="lhead">${HEADS[tab]}。默认全部照用 <button data-all="${D.picks[0]}">全部照用</button><button data-all="${D.picks[2]}">全部不要</button></div>` + keysOf(tab).map(k => {
       const c = D.cards[k];
       return `<button class="item${sel.kind === 'card' && sel.k === k ? ' on' : ''}${picks[k] === D.picks[2] ? ' drop' : ''}" data-k="${k}"><span class="no">${String(idx(k)).padStart(2, '0')}</span><span class="nm">${esc(c.name)}<small>${esc(c.absent ? '参考片没有这一项' : c.method)}</small></span><span class="pk ${CLS[picks[k]]}">${picks[k]}</span></button>`;
     }).join('');
@@ -427,6 +443,9 @@ function renderInsp() {
           + `<div class="h"><b>${r.id}</b><span>${esc(r.layer)}</span><span class="src ${r.source}">${P.sources[r.source]}${r.evidence ? ' · 证据' : ''}</span><small>${r.dur_s} 秒</small></div>`
           + `<div class="d"><b>拍什么：</b>${esc(r.what)}</div>` + (r.how ? `<div class="d"><b>怎么拍：</b>${esc(r.how)}</div>` : '') + (r.line ? `<div class="d"><b>台词或动作：</b>${esc(r.line)}</div>` : '')
           + `</div></label>`).join('') + `</div>`).join('')
+      + (P.checks ? `<div class="box" style="margin-top:16px"><b class="h">取舍对账：每条取舍落到哪些镜头</b>`
+        + Object.values(P.applied || {}).map(a => `<p>${esc(a.name)}（${esc(a.pick)}）：${a.applied_to === 'global' ? '全片规则' : esc(a.applied_to.join('、'))}${a.status === 'thin' ? ' <b style="color:var(--warn)">没落实到位</b>' : ''}</p>`).join('')
+        + (P.checks.coverage || []).map(r => `<p>${esc(r.name)}：本片 ${r.mine}${r.unit}，参考片 ${r.ref}${r.unit}${r.far ? ' <b style="color:var(--warn)">差得多</b>' : ''}</p>`).join('') + `</div>` : '')
       + ((P.claims || []).length || (P.unsourced || []).length ? `<div class="box" style="margin-top:16px"><b class="h">用到的数据和出处</b>`
         + (P.claims || []).map(c => `<p>${esc(c.id)} ${esc(c.say)} — ${esc(c.by)} <a href="${esc(c.url)}" target="_blank" rel="noopener">打开</a>${c.used.length ? '' : '（只在嘴上说）'}</p>`).join('')
         + ((P.unsourced || []).length ? `<p><b>这几句讲了数字或政策，还没有出处：</b></p><ul class="ul note">${P.unsourced.map(m => `<li>${esc(m.seg)} ${esc(m.line)}</li>`).join('')}</ul>` : '') + `</div>` : '')
@@ -497,6 +516,7 @@ document.body.addEventListener('click', e => {
   if ((n = q('[data-seg]'))) { sel = { kind: 'seg', i: +n.dataset.seg }; renderList(); renderInsp(); $('insp').classList.add('open'); seek(D.segs[sel.i].s); return; }
   if ((n = q('[data-acc]'))) { sel = { kind: 'acc' }; renderList(); renderInsp(); $('insp').classList.add('open'); return; }
   if ((n = q('[data-doc]'))) { sel = { kind: 'doc', seg: n.dataset.doc }; renderList(); renderInsp(); $('insp').classList.add('open'); return; }
+  if ((n = q('[data-resolve]'))) { const [id, o] = n.dataset.resolve.split('|'); resolves[id] = o; saveResolves(); rerender(); return; }
   if ((n = q('[data-pick]'))) { picks[sel.k] = n.dataset.pick; savePicks(); rerender(); return; }
   if ((n = q('[data-sub]'))) { sub = n.dataset.sub; renderInsp(); return; }
   if ((n = q('[data-copy]'))) { copy(n.dataset.copy, n); return; }

@@ -513,6 +513,105 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(rc.check_mine(bp, m)[0], [])
 
 
+REF01 = Path(r'D:\VV的AIGC\教材测试\refcheck\ref01\蓝图.json')     # 真实回归用例：拆解选了画中画，镜头表却按全屏图排
+
+
+def pip_data():
+    """画中画要下半屏叠素材、口播一直在的参考片。"""
+    data = page_data(overs={'video': {'pct': 50.0, 'n': 8}, 'text': {'pct': 10.0, 'n': 3}})
+    data['cards']['pip']['rule'] = '素材放下半屏约 45%，上沿羽化，人脸永远不被挡'
+    data['cards']['mix']['rule'] = '口播一直在；说到具体的人地物就在下半屏叠一条画面'
+    data['type_totals'] = {'talk': {'pct': 95.0}, 'empty': {'pct': 5.0}}
+    return data
+
+
+def pip_mine(boxes=1):
+    """前 6 秒出镜，后面全屏 AI 图配画外音：只有 boxes 个镜头带下半屏叠加。"""
+    talk = {'base': 'talk', 'what': '我对着镜头说', 'how': '中景，平拍', 'dur_s': 6, 'source': 'shoot',
+            'over': [{'kind': 'image', 'box': '下半屏约 45%', 'what': '门口的台阶', 'source': 'ai-image', 'dur_s': 3}] * boxes}
+    ai = [{'base': 'ai', 'what': f'第 {i} 张示意图', 'dur_s': 9, 'source': 'ai-image', 'over': [{'kind': 'text', 'what': '大字'}]} for i in range(6)]
+    return mine(segments=[{'id': 's01', 'script': '开了八年店，我到今天还是不敢看店里的差评。', 'shots': [talk]},
+                          {'id': 's02', 'script': '第一年亏了三万。' * 20, 'shots': ai}])
+
+
+class PickCheckTests(unittest.TestCase):
+    FORM = {'form': {'pick': '改', 'change': '前 10 秒出镜口播，后半段全屏 AI 图片配画外音'}}
+
+    def test_picks_that_contradict_each_other_must_be_settled_by_the_person(self):
+        bp = rc.make_blueprint(pip_data(), SCAN, self.FORM, '', 60)
+        self.assertEqual([c['id'] for c in bp['conflicts']], ['form-pip'])
+        c = bp['conflicts'][0]
+        self.assertEqual((c['between'], c['chosen']), (['form', 'pip', 'mix'], None))
+        self.assertIn('取舍冲突（要本人二选一）', rc.brief_text(bp))
+        segs = rc.check_mine(bp, pip_mine())[2]
+        bad = '\n'.join(rc.check_picks(bp, segs, pip_mine())[0])
+        self.assertIn('取舍冲突还没定：form-pip', bad); self.assertIn('keep-pip', bad)
+        # 网页复制回来的那段话带“冲突｜…”行，或者 --resolve
+        res = rc.parse_resolves('改｜表现形式｜…\n冲突｜form-pip｜keep-pip\n其余照用')
+        self.assertEqual(res, {'form-pip': 'keep-pip'})
+        self.assertEqual(rc.parse_resolves(None, ['form-pip=keep-form']), {'form-pip': 'keep-form'})
+        again = rc.make_blueprint(pip_data(), SCAN, self.FORM, '', 60, old=bp, resolves=res)
+        self.assertEqual(again['conflicts'][0]['chosen'], 'keep-pip')
+        self.assertIn('让位给画中画', again['picks']['form']['resolved'])
+        self.assertIn('取舍冲突已定', rc.brief_text(again))
+        third = rc.make_blueprint(pip_data(), SCAN, self.FORM, '', 60, old=again)       # 再跑 pick 不丢已经定的
+        self.assertEqual(third['conflicts'][0]['chosen'], 'keep-pip')
+        self.assertNotIn('取舍冲突', '\n'.join(rc.check_picks(third, segs, pip_mine())[0]))
+        with self.assertRaises(SystemExit):
+            rc.make_blueprint(pip_data(), SCAN, self.FORM, '', 60, resolves={'form-pip': '随便'})
+        quiet = rc.make_blueprint(pip_data(), SCAN, {}, '', 60)                          # 表现形式照用参考片：不冲突
+        self.assertEqual(quiet['conflicts'], [])
+        no_frame = rc.make_blueprint(pip_data(), SCAN, {'position': {'pick': '不要', 'change': ''}}, '', 60)
+        self.assertEqual([c['id'] for c in no_frame['conflicts']], ['position-pip'])
+
+    def test_every_kept_pick_says_where_it_lands_and_a_pick_with_no_shot_is_an_error(self):
+        bp = rc.make_blueprint(pip_data(), SCAN, {}, '', 60)
+        m = pip_mine(boxes=0)
+        segs = rc.check_mine(bp, m)[2]
+        bad, _, report = rc.check_picks(bp, segs, m)
+        self.assertEqual(report['picks']['pip']['status'], 'unrealized')
+        self.assertIn('画中画与版式（照用）没有落到任何镜头上', '\n'.join(bad))
+        self.assertEqual(report['picks']['position']['applied_to'], ['s01-1'])
+        self.assertEqual(report['picks']['subtitle']['applied_to'], 'global')
+        m['applied'] = {'pip': 'global'}                                   # 本人确认是全片规则：手写落点
+        self.assertEqual(rc.check_picks(bp, segs, m)[0], [])
+        m['applied'] = {'pip': ['s09-1']}
+        self.assertIn('applied.pip', '\n'.join(rc.check_picks(bp, segs, m)[0]))
+
+    def test_coverage_far_below_the_reference_is_reported(self):
+        bp = rc.make_blueprint(pip_data(), SCAN, {}, '', 60)
+        m = pip_mine(boxes=1)
+        segs = rc.check_mine(bp, m)[2]
+        bad, warn, report = rc.check_picks(bp, segs, m)
+        self.assertEqual(bad, [])
+        cover = {r['key']: r for r in report['coverage']}
+        self.assertEqual((cover['broll']['mine'], cover['broll']['ref'], cover['broll']['far']), (5.0, 50.0, True))
+        self.assertEqual((cover['talk']['mine'], cover['talk']['far']), (10.0, True))
+        self.assertEqual(report['picks']['pip']['status'], 'thin')
+        text = '\n'.join(warn)
+        self.assertIn('画中画与版式（照用）没落实到位：只落到 s01-1a', text)
+        self.assertIn('B-roll 叠加占全片：本片 5.0%，参考片 50.0%', text)
+        bp['mine'] = {'segments': segs}
+        rc.apply_report(bp, report)
+        self.assertEqual((bp['picks']['pip']['applied_to'], bp['picks']['pip']['status']), (['s01-1a'], 'thin'))
+        self.assertIn('## 取舍落实', rc.brief_text(bp)); self.assertIn('⚠ 差得多', rc.brief_text(bp))
+        # 本人选了“后半段全屏图”：B-roll 按出镜的那部分折算，口播占比不再报
+        form = rc.make_blueprint(pip_data(), SCAN, self.FORM, '', 60, resolves={'form-pip': 'keep-form'})
+        cover = {r['key']: r for r in rc.coverage_rows(form, segs, form['conflicts'])}
+        self.assertEqual((cover['broll']['ref'], cover['talk']['far']), (5.0, False))
+
+    @unittest.skipUnless(REF01.exists(), '没有 ref01 回归用例')
+    def test_ref01_regression_pip_was_picked_but_never_cut(self):
+        bp = json.loads(REF01.read_text(encoding='utf-8'))
+        bad, warn, report = rc.check_picks(bp, bp['mine']['segments'])
+        self.assertIn('取舍冲突还没定：form-pip', '\n'.join(bad))                     # pip/mix 与 form 的冲突
+        self.assertEqual(report['picks']['pip']['applied_to'], ['s04-1a'])            # 只有 s04-1a 一处带 box
+        self.assertEqual(report['picks']['pip']['status'], 'thin')
+        self.assertIn('画中画与版式（照用）没落实到位', '\n'.join(warn))
+        cover = {r['key']: r for r in report['coverage']}
+        self.assertEqual(cover['broll']['ref'], 57.0); self.assertLess(cover['broll']['mine'], 20); self.assertTrue(cover['broll']['far'])
+
+
 class ServeTests(unittest.TestCase):
     def test_a_range_request_returns_just_that_part(self):
         with tempfile.TemporaryDirectory() as tmp:

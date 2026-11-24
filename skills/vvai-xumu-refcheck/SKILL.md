@@ -2,7 +2,7 @@
 name: vvai-xumu-refcheck
 description: 参考片拆解（序幕的配套 skill）：给一条参考视频或爆款，从内容、拍摄、剪辑三个框架拆成 17 项（钩子、人设、节奏、景别、运镜、光线、画中画、字幕、B-roll、转场、BGM 等），出可视化的拆解网页；再按本人的内容方向像编剧一样写口播文案和拍摄单，产出给序幕模仿剪辑用的蓝图。用户发来参考视频说“拆一下这条”“对标这条”“照这个做同款”“学它的结构、拍法或剪法”时使用。本 skill 不剪辑：拍完的素材交给序幕（xumu）按蓝图剪；只想把某个手法收进手法库时用序幕的学习模式。
 metadata:
-  version: "0.33.0"
+  version: "0.34.0"
 ---
 
 # 参考片拆解
@@ -63,6 +63,7 @@ metadata:
 - **数字有出处**：台词里公开的数字、政策、日期，只用官方或原始出处，给出对应的官方页面链接，记进 `mine.json` 的 `claims`；讲数据的画面截出处原文或做图表，不配 AI 示意图。找不到出处的数字改成不带数字的说法。
 - **AI 画面的边界**：只用于示意，不能挂出处、不能标"数据来源"。证据画面和真人的脸不能生成；AI 视频每段不超过 6 秒；能用图片就不用视频。
 - **不上传、不发布**：参考片、预览片和网页都只在本机。
+- **取舍要对得上**：取舍之间冲突（如画中画要人一直在、表现形式要全屏图配画外音）让本人二选一，不默默取其一；照用和改的每一项都要落到镜头上，覆盖率和参考片差得多时告诉本人。`plan` 会拦和提醒，见 [文案与拍摄单](references/plan.md#6-出文案和拍摄单)。
 - **问得少**：定位一次问完，素材一次问完。取舍读不出来时请学员重新复制，不替他当成全部照用。
 
 ## 命令
@@ -75,7 +76,9 @@ python <skill>/scripts/refcheck.py numbers --dir <目录>          # 镜头和�
 python <skill>/scripts/refcheck.py build --dir <目录> [--transcript <转录文件>]
 python <skill>/scripts/refcheck.py serve --dir <工作区>/refcheck [--port 8766]
 python <skill>/scripts/refcheck.py pick --dir <目录> --from-text "<我的取舍>" | --pick 项=取舍[:想怎么改] … | --keep-all  [--about "<本人情况>"] [--target 90] [--drop <段名> …]
+python <skill>/scripts/refcheck.py pick --dir <目录> --resolve form-pip=keep-pip          # 取舍冲突：本人二选一后记下
 python <skill>/scripts/refcheck.py plan --dir <目录>
+python <skill>/scripts/refcheck.py audit --dir <目录> [--json]                            # 只读对账：取舍冲突、每条取舍落到哪些镜头、覆盖率
 python <skill>/scripts/refcheck.py status --dir <目录> [--set 待剪辑 [--footage <素材文件夹>]] | --workspace <工作区> [--json]
 ```
 
