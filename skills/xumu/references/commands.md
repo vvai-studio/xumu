@@ -105,6 +105,8 @@ python <skill>/scripts/library_tools.py list | check
 ```text
 python <refcheck>/scripts/refcheck.py status --workspace <工作区> [--json]            # 工作区里每条参考片做到哪一步
 python <refcheck>/scripts/refcheck.py status --dir <工作区>/refcheck/<编号> --set 剪辑中   # 开剪时记进度；交付后 --set 已交付
+python <skill>/scripts/blueprint_check.py check --blueprint <目录>/蓝图.json [--plan <edit>/visual-plan.json] [--footage <素材>] [--subject 0.22:0.60] --out <edit>/verify/blueprint-check.md   # 开剪前对账 + 素材体检；有要问的退出码 1
+python <skill>/scripts/blueprint_check.py measure --blueprint <目录>/蓝图.json --plan <edit>/visual-plan.json [--until 30] [--video <样片或成片>] --out <edit>/verify/remeasure.md   # 样片、成片复测对比表
 ```
 
 `<skill>` 换成本 Skill 的绝对路径；`python` 换成可用的 Python 3 解释器（Windows 上 `python`/`python3` 可能是微软商店占位符；可在个人 `backends.local.json` 中记录实际路径，见 `backends.local.example.json`）。所有工具默认只新建文件，覆盖需显式 `--force`。`export` 只输出标准化交接清单，目标文件已存在时拒绝覆盖。协议见 [时间线契约](timeline.md)。

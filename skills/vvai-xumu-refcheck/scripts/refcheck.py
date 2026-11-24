@@ -6,7 +6,8 @@
   numbers --dir <拆解目录>            只看 shots 和 segments，先把量出来的数字打印出来（写卡片之前用）
   build  --dir <拆解目录>             检查 breakdown.json，截缩略图与示例帧，算配比、色板、语速、节奏、声音，写 data.js 和 index.html
   pick   --dir <拆解目录>             记下 17 项的取舍 → 蓝图.json 和 对标单.md
-  plan   --dir <拆解目录>             检查 mine.json（本人的文案与镜头）→ 并进蓝图，出 口播文案.md 和 拍摄单.md
+  plan   --dir <拆解目录>             检查 mine.json（本人的文案与镜头）和取舍对账 → 并进蓝图，出 口播文案.md 和 拍摄单.md
+  audit  --dir <拆解目录>             只读对账：取舍冲突、每条取舍落到哪些镜头、覆盖率和参考片比，不改文件
   status --dir <拆解目录>             看这条参考片做到哪一步；--set 改进度；--workspace <工作区> 列出全部
   serve  --dir <含多个拆解目录的根>   本机网页服务（支持跳转播放），只监听 127.0.0.1
   doctor                              这台电脑能不能跑：ffmpeg、网页模板、同级的序幕
@@ -608,10 +609,13 @@ def write_plan_js(out, bp):
                 'segments': segs, 'props': bp['mine'].get('props') or [], 'totals': bp['mine']['totals'],
                 'target_s': bp['mine']['totals']['film_s'], 'next_line': NEXT_LINE, 'footage': str(Path(out).resolve() / '素材'),
                 'sources': SOURCES, 'types': TYPES, 'overs': OVERS, 'says': SAYS, 'record_note': record_note(bp),
-                'claims': source_rows(bp)[0], 'unsourced': source_rows(bp)[2]}
+                'claims': source_rows(bp)[0], 'unsourced': source_rows(bp)[2], 'checks': bp['mine'].get('checks'),
+                'applied': {k: {'name': p['name'], 'pick': p['pick'], 'applied_to': p['applied_to'], 'status': p.get('status')}
+                            for k, p in bp['picks'].items() if 'applied_to' in p}}
     picked = None                                 # 蓝图里记下的取舍：网页按它显示，免得和蓝图对不上
     if bp:
-        picked = {'revision': bp['revision'], 'picks': {k: {'pick': p['pick'], 'change': p.get('change', '')} for k, p in bp['picks'].items()}}
+        picked = {'revision': bp['revision'], 'picks': {k: {'pick': p['pick'], 'change': p.get('change', '')} for k, p in bp['picks'].items()},
+                  'conflicts': bp.get('conflicts') or []}
     (Path(out) / 'plan.js').write_text('window.PLAN = ' + json.dumps(plan, ensure_ascii=False, indent=1) + ';\n'
                                        + 'window.PICKED = ' + json.dumps(picked, ensure_ascii=False) + ';\n', encoding='utf-8')
 
@@ -836,7 +840,7 @@ def resolve_drops(data, names):
     return out
 
 
-def make_blueprint(data, scan, picks, about, target, old=None, drops=None):
+def make_blueprint(data, scan, picks, about, target, old=None, drops=None, resolves=None):
     old = old or {}
     target = int(target or old.get('target_s') or data['target_s'])
     w, h = scan['width'], scan['height']
@@ -853,11 +857,15 @@ def make_blueprint(data, scan, picks, about, target, old=None, drops=None):
             row['change'] = p.get('change') or ''
         table[key] = row
     kept = lambda k: table[k]['pick'] != PICKS[2]
+    conflicts = detect_conflicts(table, old.get('conflicts'), resolves)   # 取舍之间打架的地方：让本人二选一，不默默取其一
+    for c in conflicts:
+        for k, note in (chosen_option(c) or {}).get('note', {}).items():
+            table[k]['resolved'] = note
     bp = {'schema_version': 1, 'kind': 'vvai-xumu-refcheck/blueprint', 'id': data['id'], 'title': data['title'],
           'summary': data['summary'], 'status': STATES[0], 'revision': int(old.get('revision', 0)) + 1, 'updated': today(),
           'ref': {'source': scan['source'], 'duration_s': round(scan['duration'], 1), 'width': w, 'height': h},
           'about': (about if about is not None else old.get('about')) or '', 'target_s': target, 'aspect': aspect,
-          'sample_s': SAMPLE_S, 'picks': table, 'measured': measured_for(data, kept)}
+          'sample_s': SAMPLE_S, 'picks': table, 'conflicts': conflicts, 'measured': measured_for(data, kept)}
     if kept('structure'):
         # 内容结构选“改”时可以拿掉几段（--drop），剩下的段按占比重新分满目标时长；“照用”就不拿
         dropped = set(drops if drops is not None else old.get('dropped') or []) if table['structure']['pick'] == PICKS[1] else set()
@@ -913,6 +921,8 @@ def brief_text(bp):
                 how, method = '改成：' + (p.get('change') or '先问本人想怎么改'), p['method']
             else:
                 how, method = p.get('rule') or '见拆解网页这一项的“换成你的”', p['method']
+            if p.get('resolved'):
+                how += f'（取舍冲突已定：{p["resolved"]}）'
             lines.append(f'| {cell(p["name"])} | {p["pick"]} | {cell(method)} | {cell(how)} |')
         lines.append('')
     if bp['segments']:
@@ -927,6 +937,24 @@ def brief_text(bp):
             lines += ['内容结构选了“改”：改法里要拿掉哪几段，用 pick --drop 记下，骨架才会重新排；秒数不合适的段在 mine.json 里写 target_s。', '']
     else:
         lines += ['## 骨架', '', bp.get('segments_note', ''), '']
+    open_ = conflict_lines(bp.get('conflicts') or [])
+    if open_:
+        lines += ['## 取舍冲突（要本人二选一）', '', *[f'- {c}' for c in open_], '',
+                  '在拆解网页上方的“取舍冲突”里选，或直接问本人，再跑 pick --resolve 冲突编号=选项。没定之前不能出拍摄单。', '']
+    checks = (bp.get('mine') or {}).get('checks')
+    if checks:
+        lines += ['## 取舍落实', '', '| 项 | 取舍 | 落到哪 | 状态 |', '|---|---|---|---|']
+        label = {'global': '全片规则', 'ok': '有落点', 'thin': '没落实到位'}
+        for p in bp['picks'].values():
+            if 'applied_to' in p:
+                where = '全片' if p['applied_to'] == 'global' else '、'.join(p['applied_to'])
+                lines.append(f'| {cell(p["name"])} | {p["pick"]} | {cell(where)} | {label.get(p["status"], p["status"])} |')
+        if checks.get('coverage'):
+            lines += ['', '| 指标 | 参考片 | 本片 | |', '|---|---|---|---|']
+            for r in checks['coverage']:
+                lines.append(f'| {r["name"]} | {r["ref"]}{r["unit"]} | {r["mine"]}{r["unit"]} | {"⚠ 差得多" if r["far"] else "可以"}'
+                             + (f'（{cell(r["note"])}）' if r.get('note') else '') + ' |')
+        lines.append('')
     nums = measured_lines(bp.get('measured') or {})
     if nums:
         lines += ['## 量出来的数字', '', *[f'- {n}' for n in nums], '']
@@ -959,7 +987,9 @@ def cmd_pick(args):
     drops = resolve_drops(data, args.drop) if args.drop is not None else None
     if drops and (picks.get('structure') or {}).get('pick') != PICKS[1]:
         raise SystemExit('--drop 只在内容结构选“改”时用：加上 --pick 内容结构=改:拿掉哪几段')
-    bp = make_blueprint(data, scan, picks, args.about, args.target, old, drops)
+    resolves = parse_resolves(args.from_text, args.resolve)
+    bp = make_blueprint(data, scan, picks, args.about, args.target, old, drops, resolves)
+    gone = [k for k in resolves if k not in {c['id'] for c in bp['conflicts']}]
     save_blueprint(out, bp)
     count = Counter(p['pick'] for p in bp['picks'].values())
     print(f'{out / BLUEPRINT}（第 {bp["revision"]} 版）：{count[PICKS[0]]} 项照用，{count[PICKS[1]]} 项要改，{count[PICKS[2]]} 项不要；'
@@ -968,6 +998,12 @@ def cmd_pick(args):
           + '、'.join(f'{s["name"]} {s["target_s"]} 秒' for s in bp['segments']) + '。对标单.md 已更新。')
     if bp['picks']['structure']['pick'] == PICKS[1] and not bp.get('dropped'):
         print('内容结构选了“改”：改法里要拿掉哪几段，用 --drop 段名 … 记下，骨架才会重新排。')
+    if gone:
+        print('这几条冲突按现在的取舍已经没有了，不用再选：' + '、'.join(gone))
+    open_ = conflict_lines(bp['conflicts'])
+    if open_:
+        print(f'取舍之间有 {len(open_)} 处冲突，要本人二选一（不能默默取其一）：' + '\n' + '- ' + ('\n' + '- ').join(open_)
+              + '\n' + f'刷新拆解网页，上方“取舍冲突”里能选；或者直接问本人，再跑 pick --dir {out} --resolve 冲突编号=选项。没定之前 plan 不出拍摄单。')
     if old and old.get('mine'):
         print('取舍变了：按新取舍核一遍 mine.json，再跑 plan，进度先回到“拆解中”。')
 
@@ -1119,6 +1155,253 @@ def check_mine(bp, mine):
         segs.append({'id': sid, 'name': name, 'target_s': target, 'script': script, 'chars': chars, 'limit': limit, 'say': say, 'shots': shots})
     _, b2, w2 = claim_report(claims, segs)
     return bad + b2, warn + w2, segs
+
+
+# ---------------------------------------------------------------- 对账：取舍之间、取舍和镜头之间对不对得上
+
+BROLL_OVERS = {'video', 'image', 'pip'}            # 叠在画面上的素材；花字、贴纸另算
+ALWAYS_ON = re.compile(r'口播一直在|人一直在|人脸永远|上人下素材|下半屏|软分屏|分屏')
+NO_PERSON = re.compile(r'画外音|旁白|不出镜|不露脸|全屏[^，。；;]{0,8}(图|画面|素材|空镜)')
+SHOT_KEYS = {'position': '本人出镜、实拍的镜头', 'angle': '实拍的镜头', 'light': '实拍的镜头', 'scene': '实拍的镜头'}
+LANDS = {'pip': '在本人出镜的镜头上加带 box 的叠加层，如 {"kind": "image", "box": "下半屏约 45%", …}',
+         'mix': '加 B-roll 叠加层或空镜', 'hook': '第一段要有镜头'} | {k: f'要有{v}' for k, v in SHOT_KEYS.items()}
+FAR = {'%': 10, '次': 3}                           # 和参考片差多少算“差得多”：差值至少这么多，而且比例低于 0.6 或高于 1.6
+
+
+def pick_says(row, own=False):
+    """这一项实际要照着做的话。own：改法整句换掉参考片的做法（表现形式这种），否则规则加改法一起算。"""
+    if not row or row.get('pick') == PICKS[2]:
+        return ''
+    if own:
+        return str((row.get('change') if row.get('pick') == PICKS[1] and row.get('change') else row.get('method')) or '')
+    return ' '.join(str(row.get(f) or '') for f in ('rule', 'method', 'change'))
+
+
+def conflict_rules(picks):
+    """取舍之间互相打架的地方。每条：id、牵涉的项、为什么、两个选项（各自落到哪几项上的注）。"""
+    out, form = [], pick_says(picks.get('form'), own=True)
+    on = [k for k in ('pip', 'mix') if ALWAYS_ON.search(pick_says(picks.get(k)))]
+    if on and NO_PERSON.search(form):
+        names = '、'.join(picks[k]['name'] for k in on)
+        out.append({'id': 'form-pip', 'between': ['form', *on],
+                    'why': f'表现形式要“{form}”，可{names}要口播一直在、素材叠在下半屏：人不在画面里的时候，画中画没有地方放',
+                    'options': [{'id': 'keep-pip', 'label': '人一直在：全片保留本人口播画面，素材叠在下半屏；全屏图只用在开头和最关键的数字处',
+                                 'note': {'form': '让位给画中画：全片保留本人口播画面，素材叠在下半屏，全屏图只用在开头和最关键的数字处'}},
+                                {'id': 'keep-form', 'label': f'按表现形式：{form}；画中画和“口播一直在”只用在本人出镜的那部分',
+                                 'note': {k: '只用在本人出镜的镜头上；人不在画面里的部分按表现形式' for k in on}}]})
+    if 'pip' in on and (picks.get('position') or {}).get('pick') == PICKS[2]:
+        out.append({'id': 'position-pip', 'between': ['position', 'pip'],
+                    'why': '画中画要把素材放在下半屏，拍的时候就得把人放在上半屏、下半屏留空；景别与人物位置却选了“不要”',
+                    'options': [{'id': 'keep-pip', 'label': '拍的时候还是把人放在上半屏，下半屏留空给素材',
+                                 'note': {'position': '只留一条：人在上半屏，下半屏留空给素材'}},
+                                {'id': 'own-frame', 'label': '按本人自己的构图拍；素材改成不挡脸的小窗，位置剪辑时看素材定',
+                                 'note': {'pip': '让位给本人的构图：素材改成不挡脸的小窗，位置剪辑时看素材定'}}]})
+    return out
+
+
+def detect_conflicts(picks, old=None, resolves=None):
+    """按当前取舍重新找冲突。上一版已经定过的（同一条、说法没变）沿用；resolves 是这次新定的 {冲突 id: 选项 id}。"""
+    before = {c['id']: c for c in old or []}
+    out = []
+    for c in conflict_rules(picks):
+        c['names'] = [picks[k]['name'] for k in c['between']]
+        prev = before.get(c['id'])
+        chosen = prev.get('chosen') if prev and prev.get('why') == c['why'] else None
+        if resolves and c['id'] in resolves:
+            chosen = resolves[c['id']]
+        if chosen and chosen not in [o['id'] for o in c['options']]:
+            raise SystemExit(f'冲突 {c["id"]} 没有选项 {chosen}；可选：' + '、'.join(f'{o["id"]}（{o["label"]}）' for o in c['options']))
+        out.append({**c, 'chosen': chosen})
+    return out
+
+
+def chosen_option(c):
+    return next((o for o in c['options'] if o['id'] == c.get('chosen')), None)
+
+
+def parse_resolves(text, given=()):
+    """“冲突｜form-pip｜keep-pip”这样的行，和 --resolve form-pip=keep-pip → {冲突 id: 选项 id}。"""
+    out = {}
+    for line in (text or '').splitlines():
+        parts = [p.strip() for p in re.split(r'[｜|]', line.strip())]
+        if parts[0] == '冲突' and len(parts) >= 3:
+            out[parts[1]] = parts[2]
+    for item in given or ():
+        k, _, v = item.partition('=')
+        if not v:
+            raise SystemExit('--resolve 写成 冲突编号=选项，如 form-pip=keep-pip')
+        out[k.strip()] = v.strip()
+    return out
+
+
+def conflict_lines(conflicts):
+    return [f'{c["id"]}（{"×".join(c["names"])}）：{c["why"]}。二选一：'
+            + '；'.join(f'{o["id"]} = {o["label"]}' for o in c['options']) for c in conflicts if not c.get('chosen')]
+
+
+def secs(x):
+    return x['dur_s'] if isinstance(x.get('dur_s'), (int, float)) else 0
+
+
+def mine_layers(segs):
+    """整理好的段落 → (底层镜头, [(叠加层, 它所在的镜头)])。"""
+    shots = [sh for s in segs for sh in s['shots']]
+    return shots, [(o, sh) for sh in shots for o in sh['over']]
+
+
+def far(ref, got, unit):
+    return abs(got - ref) >= FAR[unit] and (got < ref * 0.6 or got > ref * 1.6)
+
+
+def coverage_rows(bp, segs, conflicts=()):
+    """本人的镜头表和参考片量出来的数字并排：口播出镜、B-roll 叠加、花字贴纸各占全片多少，每分钟换几次画面（估）。
+    表现形式定成“后半段全屏图”（keep-form）时，B-roll 叠加按本人出镜的那部分折算，口播占比低于参考片不报。"""
+    m, (shots, overs) = bp.get('measured') or {}, mine_layers(segs)
+    film = sum(s['target_s'] for s in segs) or 1
+    pct = lambda x: round(x / film * 100, 1)
+    talk = sum(secs(sh) for sh in shots if sh['base'] in FACE_TYPES)
+    lay = lambda kinds: sum(min(secs(o), secs(sh)) for o, sh in overs if o['kind'] in kinds)
+    form_first = any(c['id'] == 'form-pip' and c.get('chosen') == 'keep-form' for c in conflicts)
+    tp, op, rows = m.get('type_pct') or {}, m.get('over_pct') or {}, []
+
+    def row(key, name, ref, got, unit, note='', check=True):
+        rows.append({'key': key, 'name': name, 'ref': round(ref, 1), 'mine': got, 'unit': unit, 'note': note,
+                     'far': bool(check and far(ref, got, unit))})
+    if tp:
+        row('talk', '口播出镜占全片', sum(tp.get(TYPES[k], 0) for k in FACE_TYPES), pct(talk), '%',
+            '已定按表现形式：后半段不出镜' if form_first else '', check=not form_first)
+    if op:
+        ref = sum(op.get(OVERS[k], 0) for k in BROLL_OVERS)
+        note = ''
+        if form_first:
+            ref, note = ref * talk / film, f'按本人出镜的 {pct(talk)}% 折算（参考片 {round(sum(op.get(OVERS[k], 0) for k in BROLL_OVERS), 1)}%）'
+        row('broll', 'B-roll 叠加占全片', ref, pct(lay(BROLL_OVERS)), '%', note)
+        row('text', '花字贴纸占全片', sum(op.get(OVERS[k], 0) for k in EDIT_KINDS), pct(lay(EDIT_KINDS)), '%')
+    if 'cuts_per_min' in m:
+        changes = len(shots) + sum(1 for o, _ in overs if o['kind'] in BROLL_OVERS)
+        row('cuts', '每分钟换画面（估）', m['cuts_per_min'], round(max(changes - 1, 0) / film * 60, 1), '次',
+            '按镜头表数：底层镜头加 B-roll 叠加层')
+    return rows
+
+
+def coverage_text(r):
+    return f'{r["name"]}：本片 {r["mine"]}{r["unit"]}，参考片 {r["ref"]}{r["unit"]}' + (f'（{r["note"]}）' if r['note'] else '')
+
+
+def landing(key, segs):
+    """这一项照理会落在哪些镜头上；全片规则返回 'global'。"""
+    shots, overs = mine_layers(segs)
+    real = lambda sh: sh['source'] in ('shoot', 'own')
+    if key == 'hook':
+        return [sh['id'] for sh in segs[0]['shots']] if segs else []
+    if key == 'position':
+        return [sh['id'] for sh in shots if sh['base'] in NEED_SIZE and real(sh)]
+    if key in SHOT_KEYS:
+        return [sh['id'] for sh in shots if real(sh)]
+    if key == 'pip':
+        return [o['id'] for o, _ in overs if o['box'] and o['kind'] not in EDIT_KINDS]
+    if key == 'mix':
+        return [o['id'] for o, _ in overs if o['kind'] in BROLL_OVERS] + \
+               [sh['id'] for sh in shots if sh['base'] not in FACE_TYPES | EDIT_BASES]
+    return 'global'
+
+
+def check_picks(bp, segs, mine=None, conflicts=None):
+    """取舍对账。返回 (问题, 提醒, 报告)：
+    - 取舍之间的冲突没定 → 问题；
+    - 照用 / 改的项一个镜头都没落到（unrealized）→ 问题；mine.json 的 applied 可以手写落点或写 "global"；
+    - 画中画、素材配比只落到很少几处（比参考片的 B-roll 叠加少一半以上）→ 提醒；
+    - 镜头表算出来的覆盖率和参考片差得多 → 提醒。"""
+    picks = bp['picks']
+    conflicts = detect_conflicts(picks, bp.get('conflicts')) if conflicts is None else conflicts
+    bad = ['取舍冲突还没定：' + line + '。在拆解网页上方的“取舍冲突”里二选一，或者问本人，再跑 pick --resolve 冲突编号=选项'
+           for line in conflict_lines(conflicts)]
+    warn, report = [], {'picks': {}, 'coverage': coverage_rows(bp, segs, conflicts), 'conflicts': conflicts}
+    shots, overs = mine_layers(segs)
+    ids = {x['id'] for x in shots} | {o['id'] for o, _ in overs}
+    given = (mine or {}).get('applied') or {}
+    for k, v in given.items():
+        if k not in picks:
+            bad.append(f'applied 里的 {k} 不是取舍的项')
+        elif v != 'global' and (not isinstance(v, list) or any(i not in ids for i in v)):
+            bad.append(f'applied.{k} 要写镜头编号的列表（编号要在镜头表里）或 "global"')
+    cover = {r['key']: r for r in report['coverage']}
+    for k, p in picks.items():
+        if p['pick'] == PICKS[2]:
+            continue
+        where = given.get(k, landing(k, segs))
+        status = 'global' if where == 'global' else 'ok' if where else 'unrealized'
+        note = ''
+        if status == 'unrealized':
+            bad.append(f'{p["name"]}（{p["pick"]}）没有落到任何镜头上：{LANDS.get(k, "在镜头表里写出它用在哪")}；'
+                       '本人不要这一项就回到取舍改成“不要”，确实是全片规则就在 mine.json 写 applied.' + k + ' = "global"')
+        elif k in ('pip', 'mix') and k not in given and 'broll' in cover:
+            r = cover['broll']
+            box = [o for o, _ in overs if o['id'] in where and o['kind'] in BROLL_OVERS] if k == 'pip' else \
+                  [o for o, _ in overs if o['kind'] in BROLL_OVERS]
+            got = round(sum(min(secs(o), secs(sh)) for o, sh in overs if o in box) / (sum(s['target_s'] for s in segs) or 1) * 100, 1)
+            if r['ref'] >= FAR['%'] and got < r['ref'] * 0.5:
+                status = 'thin'
+                note = (f'只落到 {"、".join(o["id"] for o in box) or "0 处"}（{len(box)} 处，占全片 {got}%），'
+                        f'参考片 B-roll 叠加占 {r["ref"]}%')
+                warn.append(f'{p["name"]}（{p["pick"]}）没落实到位：{note}。按规则“{p.get("rule") or p.get("method")}”在本人出镜的镜头上补叠加层，'
+                            f'或者在 mine.json 写 applied.{k} 说明就这几处')
+        report['picks'][k] = {'name': p['name'], 'pick': p['pick'], 'applied_to': where, 'status': status, 'note': note}
+    for r in report['coverage']:
+        if r['far']:
+            warn.append('覆盖率和参考片差得多：' + coverage_text(r))
+    return bad, warn, report
+
+
+def apply_report(bp, report):
+    """对账结果写进蓝图：每条取舍的 applied_to 和 status，蓝图 mine.checks 放覆盖率。"""
+    for k, r in report['picks'].items():
+        bp['picks'][k]['applied_to'], bp['picks'][k]['status'] = r['applied_to'], r['status']
+    bp['conflicts'] = report['conflicts']
+    bp['mine']['checks'] = {'coverage': report['coverage'],
+                            'thin': [k for k, r in report['picks'].items() if r['status'] == 'thin']}
+
+
+def audit_text(bp, report):
+    """对账报告，给人看的。"""
+    lines = ['## 取舍对账', '', '| 项 | 取舍 | 落到哪 | 状态 |', '|---|---|---|---|']
+    label = {'global': '全片规则', 'ok': '有落点', 'thin': '没落实到位', 'unrealized': '没落到镜头（unrealized）'}
+    for r in report['picks'].values():
+        where = '全片' if r['applied_to'] == 'global' else '、'.join(r['applied_to']) or '—'
+        lines.append(f'| {cell(r["name"])} | {r["pick"]} | {cell(where)} | {label[r["status"]]}{"：" + cell(r["note"]) if r["note"] else ""} |')
+    if report['coverage']:
+        lines += ['', '| 指标 | 参考片 | 本片 | |', '|---|---|---|---|']
+        for r in report['coverage']:
+            lines.append(f'| {r["name"]} | {r["ref"]}{r["unit"]} | {r["mine"]}{r["unit"]} | {"⚠ 差得多" if r["far"] else "可以"}'
+                         + (f'（{cell(r["note"])}）' if r['note'] else '') + ' |')
+    for c in report['conflicts']:
+        o = chosen_option(c)
+        lines += ['', f'冲突 {c["id"]}（{"×".join(c["names"])}）：' + (f'已定 {o["id"]}：{o["label"]}' if o else '还没定：' + c['why'])]
+    return '\n'.join(lines) + '\n'
+
+
+def cmd_audit(args):
+    """只读：拿蓝图里已经有的取舍和镜头表对账，打印出来，不改文件。"""
+    out = Path(args.dir)
+    if not (out / BLUEPRINT).exists():
+        raise SystemExit(f'还没有蓝图：先 {ME} pick --dir {out}')
+    bp = load(out / BLUEPRINT)
+    segs = (bp.get('mine') or {}).get('segments')
+    if not segs:
+        conflicts = detect_conflicts(bp['picks'], bp.get('conflicts'))
+        print('\n'.join(['还没有镜头表（plan 之前），只查取舍冲突。'] + (conflict_lines(conflicts) or ['取舍之间没有冲突。'])))
+        return 1 if any(not c.get('chosen') for c in conflicts) else 0
+    mine = load(out / 'mine.json') if (out / 'mine.json').exists() else None
+    bad, warn, report = check_picks(bp, segs, mine)
+    if args.json:
+        print(json.dumps({'bad': bad, 'warn': warn, **report}, ensure_ascii=False, indent=1))
+    else:
+        print(audit_text(bp, report))
+        for b in bad:
+            print('问题：' + b)
+        for w in warn:
+            print('提醒：' + w)
+    return 1 if bad else 0
 
 
 # ---------------------------------------------------------------- 出处：台词里的数字、政策、日期从哪来
@@ -1395,8 +1678,11 @@ def cmd_plan(args):
         raise SystemExit(f'没有 {file}：本人的文案和镜头写在这个文件里，写法见 references/plan.md')
     mine = load(file)
     bad, warn, segs = check_mine(bp, mine)
+    b2, w2, report = check_picks(bp, segs, mine)       # 取舍对账：冲突、没落到镜头的取舍、覆盖率
+    bad, warn = bad + b2, w2 + warn
     if bad:
-        raise SystemExit('mine.json 还有 %d 处要补：\n- %s' % (len(bad), '\n- '.join(bad)))
+        raise SystemExit('mine.json 还有 %d 处要补：\n- %s' % (len(bad), '\n- '.join(bad))
+                         + ('\n另外，对账提醒：\n- ' + '\n- '.join(w2) if w2 else ''))
     by = Counter(row['source'] for _, row in plan_layers(segs))
     dropped = [s['id'] for s in mine['segments'] if s.get('drop')]
     bp['voice'] = {'mode': mine['voice']['mode'], 'note': mine['voice'].get('note') or ''}
@@ -1406,6 +1692,7 @@ def cmd_plan(args):
                              'speech_s': round(sum(s['chars'] for s in segs) / ((bp.get('measured') or {}).get('chars_per_s') or DEFAULT_CPS)),
                              'by_source': {k: by[k] for k in SOURCES},
                              'claims': sum(1 for c in found['claims'] if not c['self']), 'unsourced': len(found['unsourced'])}}
+    apply_report(bp, report)
     bp['status'], bp['revision'], bp['updated'] = STATES[1], int(bp.get('revision', 0)) + 1, today()
     (out / '素材').mkdir(exist_ok=True)
     save_blueprint(out, bp)
@@ -1609,10 +1896,14 @@ def main(argv=None):
     p.add_argument('--about', help='快速定位问到的本人情况，写在对标单开头')
     p.add_argument('--target', type=int, help='本人想做多长，按秒；默认用 breakdown.json 的 target_s')
     p.add_argument('--drop', nargs='*', metavar='段', help='内容结构选“改”时拿掉的段，写段名或编号，如 --drop 摆数据 s05；不传沿用上一版，传空就全部放回')
+    p.add_argument('--resolve', nargs='*', metavar='冲突=选项', help='取舍冲突本人选了哪个，如 form-pip=keep-pip；网页复制的那段话里的“冲突｜…”行也认')
     p.set_defaults(func=cmd_pick)
     p = sub.add_parser('plan', help='mine.json → 蓝图、口播文案.md、拍摄单.md')
     p.add_argument('--dir', required=True); p.add_argument('--mine', help='默认 <dir>/mine.json')
     p.set_defaults(func=cmd_plan)
+    p = sub.add_parser('audit', help='只读对账：取舍冲突、每条取舍落到哪些镜头、覆盖率和参考片比')
+    p.add_argument('--dir', required=True); p.add_argument('--json', action='store_true')
+    p.set_defaults(func=cmd_audit)
     p = sub.add_parser('status', help='看进度或改进度')
     p.add_argument('--dir'); p.add_argument('--workspace', help='列出 <工作区>/refcheck/ 下所有参考片的进度')
     p.add_argument('--set', choices=STATES); p.add_argument('--json', action='store_true')
