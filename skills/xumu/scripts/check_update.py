@@ -47,7 +47,7 @@ STATE = Path.home() / ".xumu" / "update-check.json"
 INTERVAL_S = 10 * 60                  # at most one network call per 10 minutes
 RETRY_AFTER_FAILURE_S = 60 * 60       # a failed check is not retried for an hour
 TIMEOUT_S = 2.0
-SAFE = re.compile(r"[^0-9A-Za-z㐀-鿿 .,:;/_@#+=~()\-（）；，。、]")
+SAFE = re.compile(r"[^0-9A-Za-z㐀-鿿 .,:;/_@#+=~()\-（）；，。、：]")
 
 
 def local_version(skill_root: Path = SKILL_ROOT) -> tuple[str, str]:
