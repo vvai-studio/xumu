@@ -8,7 +8,7 @@
 
 ## v0.34.1 — 2026-11-26 · 生图默认换成 GT Image 2.6 Flare；新增拼贴动画两张手法卡
 
-PR 待开
+PR [#50](https://github.com/vvai-studio/xumu/pull/50)
 
 造物社上线了 GT Image 2.6 Flare 快速版。实测比 2.5 更便宜，透明底也能走最便宜的渠道，所以把它设成序幕的默认生图模型。设置和以前一样：每张 4K + high，渠道价格优先。
 
