@@ -128,7 +128,7 @@ def gallery_state(media):
         items.append({'key': key, 'name': s.get('name', key), 'family': s.get('family', ''), 'fits': s.get('fits', ''),
                       'frame_url': frame_url(g.get('frame', ''), media), 'frame_kind': g.get('frame_kind', ''),
                       'palette': s.get('spec', {}).get('palette') or [], 'template': bool(s.get('template')), 'reference': bool(s.get('reference')),
-                      'sample_url': g.get('sample_url', '')})
+                      'sample_url': g.get('sample_url', '') or (frame_url(g['sample_pack'], media) if style_tools.sample_path({'gallery': {'sample_pack': g.get('sample_pack', '')}}) else '')})
     return items
 
 

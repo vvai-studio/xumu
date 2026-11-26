@@ -21,6 +21,8 @@ edit/
 *.mp3
 *.wav
 *.m4a
+# 随包的原创风格样片（720p，每条 < 3 MB，见 references/style-library.md）
+!skills/xumu/assets/gallery/*.mp4
 
 # Personal config and local references (never distributed)
 backends.local.json

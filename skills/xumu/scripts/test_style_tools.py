@@ -283,5 +283,39 @@ class FrameTests(unittest.TestCase):
             self.assertLessEqual(style_tools.frame_palette_share(img, ['#1133aa']), 0.05)
 
 
+class PackedSampleTest(unittest.TestCase):
+    """随包样片：文件在、够小、只给原创；媒体目录有原片时用原片。"""
+
+    def test_packed_samples_exist_small_and_original(self):
+        packed = {k: s for k, s in style_tools.all_specs().items() if (s.get('gallery') or {}).get('sample_pack')}
+        self.assertIn('collage', packed)
+        for key, s in packed.items():
+            g = s['gallery']
+            self.assertEqual(g['sample_pack'], f'assets/gallery/{key}.mp4')
+            path = style_tools.SKILL / g['sample_pack']
+            self.assertTrue(path.is_file(), key)
+            self.assertLess(path.stat().st_size, 3 * 2 ** 20, key)
+            self.assertEqual(g.get('frame_kind'), 'render', f'{key}: only original renders ship as packed samples')
+        on_disk = {p.stem for p in (style_tools.SKILL / 'assets' / 'gallery').glob('*.mp4')}
+        self.assertEqual(on_disk, set(packed), 'every packed mp4 belongs to a style')
+
+    def test_media_original_wins_over_packed(self):
+        spec = {'gallery': {'sample': 'styles/x/sample.mp4', 'sample_pack': 'assets/gallery/collage.mp4'}}
+        self.assertEqual(style_tools.sample_path(spec), str(style_tools.SKILL / 'assets/gallery/collage.mp4'))
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'styles/x').mkdir(parents=True)
+            (Path(d) / 'styles/x/sample.mp4').write_bytes(b'x')
+            self.assertEqual(style_tools.sample_path(spec, d), str(Path(d) / 'styles/x/sample.mp4'))
+        self.assertEqual(style_tools.sample_path({'gallery': {'sample_pack': 'assets/gallery/missing.mp4'}}), '')
+
+    def test_gallery_page_links_packed_sample(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'index.html'
+            with contextlib.redirect_stdout(io.StringIO()):
+                style_tools.write_gallery_html({'collage': style_tools.all_specs()['collage']}, Path(d), out)
+            self.assertIn('collage.mp4', out.read_text(encoding='utf-8'))
+            self.assertIn('看样片', out.read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()

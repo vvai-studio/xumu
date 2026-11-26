@@ -18,7 +18,7 @@
   _generated/                # 生图的原始产物与计费日志（image_cloud 的 edit 目录）
 ```
 
-`style.json` 的 `gallery.frame` / `gallery.sample` 是相对媒体目录的路径，`frame_kind` 说明它是什么：
+`style.json` 的 `gallery.frame` / `gallery.sample` 是相对媒体目录的路径，`gallery.sample_pack` 是随包的 720p 样片（`assets/gallery/<key>.mp4`，只放序幕自己做的原创样片，别人视频截的参考片不放）：媒体目录没有原片时推荐、画廊、看板都用它，选风格时照样截帧看。`frame_kind` 说明它是什么：
 
 | frame_kind | 来源 | 可信度 |
 |---|---|---|

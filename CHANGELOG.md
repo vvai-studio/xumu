@@ -6,6 +6,26 @@
 
 ---
 
+## v0.34.2 — 2026-11-26 · 三条原创风格样片随包发布
+
+PR [#51](https://github.com/vvai-studio/xumu/pull/51)
+
+之前序幕自己做的风格样片只存在作者电脑的媒体目录里，别人装了序幕只能看到一张代表图。这一版把三条原创样片压成 720p 随包发布，装了就能看。选风格时 AI 也能直接截帧看动作和节奏，不只看一张静态图。
+
+**新增**
+- 三条原创样片随包（`assets/gallery/<key>.mp4`，一共约 4 MB）：`collage` 拼贴剪贴（10 秒《灵感从哪里来》）、`keynote-ui` 发布会式界面动效、`glow-oneshot-explainer` 一镜到底光效讲解。
+- `style.json` 新字段 `gallery.sample_pack` 指向随包样片。风格推荐、风格画廊页和本地看板都会用它：本机媒体目录有原片时用原片，没有就用随包的 720p 版，看板和画廊上显示"看样片"。
+- 只放序幕自己做的原创样片。从别人视频里截的参考片段有版权，继续只留在本机，不随包。
+
+**改进**
+- 免费版不带这三条视频（`free-edition.json` 排除 `assets/gallery/*.mp4`），免费版看板也不显示这三条的"看样片"链接。
+- `.gitignore` 原本忽略所有 mp4，现在对 `skills/xumu/assets/gallery/*.mp4` 例外，否则样片会悄悄漏提交。
+
+**修复**
+- `SKILL.md` 体积检查改成按 LF 换行计字节。之前在 Windows 上检出时换行变成 CRLF，同样内容会多出约 85 字节，误报超过 12,000 字节。
+
+---
+
 ## v0.34.1 — 2026-11-26 · 生图默认换成 GT Image 2.6 Flare；新增拼贴动画两张手法卡
 
 PR [#50](https://github.com/vvai-studio/xumu/pull/50)

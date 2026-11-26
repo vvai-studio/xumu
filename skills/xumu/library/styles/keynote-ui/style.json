@@ -53,7 +53,8 @@
   "gallery": {
     "frame": "assets/gallery/keynote-ui.jpg",
     "sample": "styles/keynote-ui/sample.mp4",
-    "frame_kind": "render"
+    "frame_kind": "render",
+    "sample_pack": "assets/gallery/keynote-ui.mp4"
   },
   "verified_in": [],
   "learned": {

@@ -376,6 +376,16 @@ def frame_path(spec, media=None):
     return str(Path(media) / frame) if media else frame
 
 
+def sample_path(spec, media=None):
+    """样片的本机路径：媒体目录里的原片优先，没有就用随包的 720p 样片（gallery.sample_pack，assets/ 开头）；都没有返回空。"""
+    g = spec.get('gallery') or {}
+    if g.get('sample') and media and (Path(media) / g['sample']).is_file():
+        return str(Path(media) / g['sample'])
+    if (g.get('sample_pack') or '').startswith('assets/') and (SKILL / g['sample_pack']).is_file():
+        return str(SKILL / g['sample_pack'])
+    return ''
+
+
 # ---------------------------------------------------------------- 推荐
 
 def recently_replaced(changelog):
@@ -421,7 +431,7 @@ def recommend(specs, query, tone=None, n=3, avoid=(), replaced=(), media=None):
         ranked.append({'key': key, 'name': s.get('name', key), 'family': s.get('family', ''), 'score': score, 'why': why,
                        'frame': frame_path(s, media),
                        'frame_kind': s.get('gallery', {}).get('frame_kind', ''),
-                       'sample': s.get('gallery', {}).get('sample') or s.get('gallery', {}).get('sample_url', '')})
+                       'sample': sample_path(s, media) or s.get('gallery', {}).get('sample') or s.get('gallery', {}).get('sample_url', '')})
     ranked.sort(key=lambda r: (-r['score'], r['key']))
     picks, families = [], set()
     for r in ranked:
@@ -773,8 +783,16 @@ def write_gallery_html(specs, media, out):
             kind = {'render': '真帧', 'concept': '示意', 'reference': '参考片'}.get(g.get('frame_kind', ''), '')
             pal = ''.join(f'<i style="background:{h.escape(c)}"></i>' for c in s.get('spec', {}).get('palette') or [])
             marks = '、'.join(m for m, ok in (('模板', s.get('template')), ('参考片', s.get('reference'))) if ok)
+            video = sample_path(s, media)
+            if video:
+                try:
+                    video = Path(video).resolve().relative_to(Path(out).resolve().parent).as_posix()
+                except ValueError:
+                    video = Path(video).resolve().as_uri()
+            video = video or g.get('sample_url', '')
+            link = f' · <a href="{h.escape(video)}" target="_blank" rel="noopener">看样片</a>' if video else ''
             cards.append(f'<figure data-key="{key}">{img}<figcaption><b>{key}</b> {h.escape(s.get("name", ""))}'
-                         f'{" · " + kind if kind else ""}{" · " + marks if marks else ""}<br><small>{h.escape(s.get("fits", ""))}</small>'
+                         f'{" · " + kind if kind else ""}{" · " + marks if marks else ""}{link}<br><small>{h.escape(s.get("fits", ""))}</small>'
                          f'<div class="pal">{pal}</div></figcaption></figure>')
         cards.append('</div>')
     page = ('<!doctype html><meta charset="utf-8"><title>风格画廊</title><style>'
@@ -782,7 +800,7 @@ def write_gallery_html(specs, media, out):
             '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}'
             'figure{margin:0;background:#1c1c1c;padding:8px;border-radius:6px}img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:4px}'
             '.none{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;background:#2a2a2a;border-radius:4px;color:#888}'
-            'figcaption{font-size:13px;line-height:1.5;margin-top:6px}.pal i{display:inline-block;width:18px;height:12px;margin:4px 2px 0 0;border-radius:2px;border:1px solid #333}</style>'
+            'figcaption{font-size:13px;line-height:1.5;margin-top:6px}a{color:#9cf}.pal i{display:inline-block;width:18px;height:12px;margin:4px 2px 0 0;border-radius:2px;border:1px solid #333}</style>'
             '<h1>风格画廊</h1><p>示意 = 生图示意板，真帧 = 实际成片，参考片 = 用户给的参考（仅本机）。推荐时从不同大类各出一个。</p>' + '\n'.join(cards))
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(page, encoding='utf-8')
