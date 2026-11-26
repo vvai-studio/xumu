@@ -30,7 +30,7 @@
   },
   "image": {
     "_note": "Image backend (scripts/image_cloud.py): which provider (from audio.providers) and model; every image at these defaults unless the user asks otherwise.",
-    "provider": "my-gateway", "model": "gt-image-2.5-flare",
+    "provider": "my-gateway", "model": "gt-image-2.6-flare",
     "defaults": {"resolution": "4K", "quality": "high"}
   }
 }

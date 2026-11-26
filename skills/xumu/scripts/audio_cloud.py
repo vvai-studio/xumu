@@ -77,7 +77,7 @@ CONFIG_PATH = SKILL_ROOT / 'backends.local.json'
 PRESETS_PATH = SKILL_ROOT / 'references' / 'voice-presets.json'
 # vvai造物社: what `setup` writes. The key itself stays in the environment variable the user sets.
 VVAI = {'type': 'gateway-media', 'base_url': 'https://vvai.token6688.com', 'key_env': 'VVAI_API_KEY', 'currency': '¥'}
-IMAGE_DEFAULTS = {'model': 'gt-image-2.5-flare', 'defaults': {'resolution': '4K', 'quality': 'high'}}
+IMAGE_DEFAULTS = {'model': 'gt-image-2.6-flare', 'defaults': {'resolution': '4K', 'quality': 'high'}}
 BATCH_SEP = '<#2.0#>'   # between sections joined into one call; longer than ordinary pauses, so the cuts are findable
 PAUSE = re.compile(r'<#\s*\d+(?:\.\d+)?\s*#>')
 PUNCT = set('，。？！、：；,.?!:;-—…（）()“”‘’"\'「」《》·~～ \t\n')

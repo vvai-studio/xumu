@@ -32,13 +32,13 @@
       "\"手拍上来\"或翻纸转场"
     ],
     "forbidden": [],
-    "notes": ""
+    "notes": "做法见手法卡 L0049（拼贴静帧提示词与分层素材）、L0050（12 步/秒定格与节奏打断）；样片 2026-11-26《灵感从哪里来》10 秒"
   },
   "gallery": {
     "frame": "assets/gallery/collage.jpg",
-    "sample": "",
-    "frame_kind": "concept",
-    "original": "styles/collage/concept.png"
+    "sample": "styles/collage/sample.mp4",
+    "frame_kind": "render",
+    "original": "styles/collage/render.jpg"
   },
   "verified_in": []
 }

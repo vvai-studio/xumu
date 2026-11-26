@@ -10,7 +10,7 @@ import audio_cloud as ac
 import image_cloud as ic
 from test_audio_cloud import CFG, ENV, FakeHttp, Resp, quiet
 
-ICFG = {'provider': 'gw', 'model': 'gt-image-2.5-flare'}
+ICFG = {'provider': 'gw', 'model': 'gt-image-2.6-flare'}
 PNG = b'\x89PNG\r\n\x1a\n' + b'\0' * 16
 
 
@@ -51,7 +51,7 @@ class ImageTests(unittest.TestCase):
         with quiet():
             rec = ic.generate(CFG, ICFG, self.edit, 'cover', '书桌俯拍', confirmed=True, http=http, sleep=lambda s: None)
         sub = self.submitted(http)[0]
-        self.assertEqual(sub['model_id'], 'gt-image-2.5-flare')
+        self.assertEqual(sub['model_id'], 'gt-image-2.6-flare')
         self.assertEqual(sub['modality'], 'image')
         self.assertEqual(sub['params']['resolution'], '4K')
         self.assertEqual(sub['params']['quality'], 'high')

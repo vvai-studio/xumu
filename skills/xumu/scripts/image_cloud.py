@@ -5,7 +5,7 @@
   python image_cloud.py generate --edit EDIT --name NAME --prompt TEXT|--prompt-file FILE [--aspect 16:9] [--count N] [--ref IMG ...]
                                  [--transparent] [--model M] [--resolution R] [--quality Q] --confirmed [--max-cost N]
 
-Defaults: gt-image-2.5-flare at 4K and quality high for every image; another model or setting only when the user asks
+Defaults: gt-image-2.6-flare at 4K and quality high for every image; another model or setting only when the user asks
 (--model / --resolution / --quality, or "image" in backends.local.json). Providers and budget are the ones in the
 "audio" section; "image" says which provider and model to use (audio_cloud.py setup writes both for 造物社).
 

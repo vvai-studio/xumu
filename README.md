@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.34.0-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.34.1-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -24,7 +24,7 @@
 - **不把所有内容都变成卡片**：保留人物、不加动画也是有效决策；需要动态呈现的段落才去选镜头。
 - **镜头有出处**：从 124 张电影感镜头配方卡里比较首选与备选，确有表达缺口才写定制 MG。
 - **风格与讲法有章法**：299 种画面风格目录（含 59 套带完整规则、原生动作和样片的开源风格包，15 种附 mg-styles-15 参考成片）+ 解说语法表 + 18 类组合配方 + 64 项表达指导，从整片结构、"这句话在做什么"到局部手法都有对应的画面和检查。
-- **学过的会复用**：发给它的剪辑视频和教程归纳成手法卡、风格规范，随包共享（已有 45 张手法卡、299 种风格，含「口播呈现」大类），做片时按内容自动调用。
+- **学过的会复用**：发给它的剪辑视频和教程归纳成手法卡、风格规范，随包共享（已有 47 张手法卡、299 种风格，含「口播呈现」大类），做片时按内容自动调用。
 - **人可以是数字人**：一张本人照片 + 文案，默认 MiniMax H3 生成开口说话的人像（1 分钟约 6⚡，备选可灵 4.0、Wan 3.0）；只在你要求、或决策书写明理由建议并经你确认时才做。
 - **每一步可验证**：唯一主时间线、逐镜头小样验证、结构检查工具、真实渲染验收。
 

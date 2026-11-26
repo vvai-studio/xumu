@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装、学习剪辑手法，或按参考片蓝图模仿剪辑；只转录、润色文案或选题研究时不走完整流程；拆解对标参考片用配套的 vvai-xumu-refcheck。
 metadata:
-  version: "0.34.0"
+  version: "0.34.1"
 ---
 
 # 序幕
@@ -53,7 +53,7 @@ metadata:
 
 ## 按蓝图剪
 
-参考片的拆解、文案和拍摄单由配套的 `vvai-xumu-refcheck` 做，产出 `refcheck/<编号>/蓝图.json`。学员拍完回来，序幕按蓝图模仿剪辑：蓝图只读，选过的不重问；开剪前用 `blueprint_check.py check` 对账（每条取舍落在哪、做到没有、素材满不满足前提），没做和冲突的放进一次问完的那条消息；先出 30 秒样片，含每种版式并附复测对比表。见 [按蓝图剪](references/blueprint.md)。
+参考片的拆解、文案和拍摄单由配套的 `vvai-xumu-refcheck` 做，产出 `refcheck/<编号>/蓝图.json`。学员拍完回来，序幕按蓝图模仿剪辑：蓝图只读，选过的不重问；开剪前用 `blueprint_check.py check` 对账，没做和冲突的放进一次问完的消息；先出 30 秒样片，含每种版式并附复测对比表。见 [按蓝图剪](references/blueprint.md)。
 
 ## 分工
 
@@ -74,7 +74,7 @@ metadata:
 | Remotion · HyperFrames · HTML 逐帧 · Manim | 渲染引擎 |
 | FFmpeg | 抠像、合成、混音、编码 |
 
-生图、合成旁白与配乐默认走造物社，配置与密钥按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用)：查密钥只用 `key_setup.py --status`，未配置时后台运行 `key_setup.py` 让用户在本机网页自己填，Agent 不读密钥。生图默认 `gt-image-2.5-flare` 4K + high，配音海螺 speech-2.8（音色按声纹库 → 平台音色），渠道均衡选、先报价。其他外部服务按需授权；音效先从 Freesound 选真实声音（相邻 Shotcraft 选材脚本，默认 CC0），UI 提示音本地合成。
+生图、合成旁白与配乐默认走造物社，配置与密钥按 [造物社 API](references/backends.md#造物社-api配置一次图片配音配乐共用)：查密钥只用 `key_setup.py --status`，未配置时后台运行 `key_setup.py` 让用户在本机网页填，Agent 不读密钥。生图默认 `gt-image-2.6-flare` 4K + high，配音海螺 speech-2.8，渠道价格优先、先报价。音效先从 Freesound 选真实声音（默认 CC0），UI 提示音本地合成。
 
 ## 项目记录与工具
 
