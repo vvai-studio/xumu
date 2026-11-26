@@ -74,7 +74,8 @@
     "sample": "styles/glow-oneshot-explainer/refs/01/sample.mp4",
     "frame_kind": "render",
     "reference_frame": "styles/glow-oneshot-explainer/refs/01/kf_05.jpg",
-    "original": "styles/glow-oneshot-explainer/render.jpg"
+    "original": "styles/glow-oneshot-explainer/render.jpg",
+    "sample_pack": "assets/gallery/glow-oneshot-explainer.mp4"
   },
   "verified_in": [
     "2026-11-03 人类发展史（竖屏 98 秒，无旁白）"

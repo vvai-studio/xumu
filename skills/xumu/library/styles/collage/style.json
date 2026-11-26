@@ -38,7 +38,8 @@
     "frame": "assets/gallery/collage.jpg",
     "sample": "styles/collage/sample.mp4",
     "frame_kind": "render",
-    "original": "styles/collage/render.jpg"
+    "original": "styles/collage/render.jpg",
+    "sample_pack": "assets/gallery/collage.mp4"
   },
   "verified_in": []
 }

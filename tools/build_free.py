@@ -147,7 +147,8 @@ def build(out: Path, manifest: dict, root: Path = ROOT) -> dict:
     field = manifest.get("exclude_styles_with")
     style_keys = marked_styles(files, root, skill_rel, field) if field else []
     for key in style_keys:
-        exclude += [f"{skill_rel}/library/styles/{key}/**", f"{skill_rel}/assets/gallery/{key}.jpg"]
+        exclude += [f"{skill_rel}/library/styles/{key}/**", f"{skill_rel}/assets/gallery/{key}.jpg",
+                    f"{skill_rel}/assets/gallery/{key}.mp4"]
     rewrite = manifest.get("replace_all", {"files": [], "pairs": []})
     rewrite_hits = {old: 0 for old, _ in rewrite["pairs"]}
     catalog = f"{skill_rel}/references/style-catalog.md"

@@ -89,7 +89,7 @@ def test_no_dead_links():
 
 def test_skill_md_stays_slim():
     for d in (SKILL, *COMPANIONS):
-        size = (d / "SKILL.md").stat().st_size
+        size = len((d / "SKILL.md").read_bytes().replace(b"\r\n", b"\n"))   # LF bytes, so a CRLF checkout on Windows counts the same
         assert size < 12_000, f"{d.name}/SKILL.md is {size} bytes; move detail into references/"
 
 
