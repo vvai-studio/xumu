@@ -320,6 +320,29 @@ class RhythmTests(unittest.TestCase):
         self.assertEqual([r['text'] for r in rows], ['我们的方案', '再看结果'])   # 1.5 s silent gap, no punctuation
         self.assertEqual(rows[0]['stress']['char'], '方')
 
+    def test_digit_run_is_one_stress_unit(self):
+        import numpy as np
+        chars = [{'c': c, 't': round(0.25 * k, 3), 'e': round(0.25 * k + 0.25, 3), 'sec': 'A'} for k, c in enumerate('在2000年见顶')]
+        (self.edit / 'cue_chars.json').write_text(json.dumps(chars, ensure_ascii=False), encoding='utf-8')
+        (self.edit / 'sections.json').write_text(json.dumps([{'id': 'A', 'start': 0.0, 'end': 2.25}]), encoding='utf-8')
+        samples = (1000 * np.sin(np.arange(int(2.5 * 16000)) * 0.3)).astype(np.float32)
+        samples[int(0.25 * 16000):int(0.5 * 16000)] *= 6     # the "2" of 2000 is the loudest syllable
+        from cue import analyze_rhythm
+        rows = analyze_rhythm(Timing(self.edit), samples, 10.0)['sentences']
+        self.assertEqual(rows[0]['stress']['char'], '2000')
+        self.assertAlmostEqual(rows[0]['stress']['t'], 0.25, places=3)
+
+    def test_sample_appends_strongest_outside_phrase_within_cap(self):
+        from cue import suggest_sample
+        rows = [{'id': f'A.{k}', 'start': k * 2.0, 'end': k * 2.0 + 1.8, 'seconds': 1.8,
+                 'mean_db': -20.0 if k in (1, 9) else -30.0, 'tags': ['响'] if k in (1, 9) else []} for k in range(12)]
+        sample = suggest_sample(rows, 10.0)
+        self.assertEqual(sample['pick'], 'opening')
+        self.assertEqual(sample['extra']['id'], 'A.9')
+        self.assertLessEqual(sample['total_seconds'], 15.0)
+        rows[9]['seconds'] = 6.0                                   # too long to fit: no extra
+        self.assertIsNone(suggest_sample(rows, 10.0)['extra'])
+
     def test_loudest_window_when_opening_is_flat(self):
         from cue import suggest_sample
         rows = [{'id': f'A.{k}', 'start': k * 4.0, 'end': k * 4.0 + 3.5, 'seconds': 3.5,

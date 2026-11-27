@@ -210,6 +210,7 @@ MIN_CHARS = 3                   # shorter phrases join the one before them
 LOUD_MARGIN_DB = 1.5            # "响" needs this much above the median, not just the top quarter
 SLOW_FACTOR = 0.75              # "慢" needs this far below the median rate
 SLOW_MIN_S = 1.0                # shorter phrases have no reliable rate
+SAMPLE_MAX_S = 15.0             # the sample window plus one appended phrase never runs longer than this
 # Function words carry no stress even when they are the loudest syllable.
 WEAK = set('的了个就也一是在这那呢啊吧吗嘛么们和与及或把被给让而又都还很再才着过得地之其然后呃嗯哦哈')
 
@@ -253,6 +254,10 @@ def split_sentences(timing):
     return out
 
 
+def is_word_char(ch):
+    return ch.isascii() and ch.isalnum()
+
+
 def _db(value):
     import math
     return 20 * math.log10(max(float(value), 1e-6) / 32768.0)
@@ -280,13 +285,25 @@ def analyze_rhythm(timing, samples, sample_seconds=10.0):
         seg = frames[i0:i1]
         mean = float(np.sqrt(np.mean(seg ** 2))) if len(seg) else 0.0
 
-        def loudness(c):
-            a = int(c['t'] * 100)
-            part = smooth[a:max(int(c.get('e', c['t']) * 100), a + 1)]
-            return float(part.max()) if len(part) else 0.0
-        strong = [c for c in chars if c['c'] not in WEAK] or chars
-        stress = max(strong, key=loudness)
-        peak, peak_t = loudness(stress), stress['t']
+        # A run of ASCII letters or digits ("2000", "AI") is one stress unit, so a date never stresses a lone "2".
+        tokens = []
+        for c in chars:
+            if is_word_char(c['c']) and tokens and is_word_char(tokens[-1][-1]['c']):
+                tokens[-1].append(c)
+            else:
+                tokens.append([c])
+
+        def loudness(tok):
+            best = 0.0
+            for c in tok:
+                a = int(c['t'] * 100)
+                part = smooth[a:max(int(c.get('e', c['t']) * 100), a + 1)]
+                best = max(best, float(part.max()) if len(part) else 0.0)
+            return best
+        strong = [tk for tk in tokens if not (len(tk) == 1 and tk[0]['c'] in WEAK)] or tokens
+        tok = max(strong, key=loudness)
+        stress = dict(tok[0], c=''.join(c['c'] for c in tok))
+        peak, peak_t = loudness(tok), stress['t']
         rows.append({'id': u['id'], 'section': u['section'], 'text': u['text'],
                      'start': round(start, 3), 'end': round(end, 3), 'seconds': round(dur, 3),
                      'chars': len(chars), 'chars_per_s': round(len(chars) / dur, 2),
@@ -333,7 +350,19 @@ def suggest_sample(rows, target):
     opening = window(0)
     loudest = max((window(i) for i in range(len(rows))), key=lambda w: w['mean_db'])
     pick = 'opening' if opening['has_loud'] or opening['from'] == loudest['from'] else 'loudest'
-    return {'target_seconds': target, 'opening': opening, 'loudest': loudest, 'pick': pick}
+    chosen = opening if pick == 'opening' else loudest
+    # The strongest moment outside the window, appended after it if it still fits under SAMPLE_MAX_S.
+    ids = [r['id'] for r in rows]
+    inside = set(ids[ids.index(chosen['from']):ids.index(chosen['to']) + 1])
+    room = round(SAMPLE_MAX_S - chosen['seconds'], 2)
+    outside = [r for r in rows if r['id'] not in inside and '响' in r.get('tags', []) and r['seconds'] <= room]
+    extra = None
+    if outside:
+        r = max(outside, key=lambda r: r['mean_db'])
+        extra = {'id': r['id'], 'start': r['start'], 'end': r['end'], 'seconds': r['seconds'], 'text': r.get('text', '')}
+    total = round(chosen['seconds'] + (extra['seconds'] if extra else 0), 2)
+    return {'target_seconds': target, 'max_seconds': SAMPLE_MAX_S, 'opening': opening, 'loudest': loudest,
+            'pick': pick, 'extra': extra, 'total_seconds': total}
 
 
 def rhythm_markdown(result, timing):
@@ -359,7 +388,11 @@ def rhythm_markdown(result, timing):
               f'{timing.programme(pick["end"]):.2f} 秒，约 {pick["seconds"]} 秒）：{why}',
               f'备选：开头 {sample["opening"]["from"]} → {sample["opening"]["to"]}；'
               f'最响 {sample["loudest"]["from"]} → {sample["loudest"]["to"]}。',
-              '样片要包含全片主要版式（口播、动效、实拍）；这一段放不下时，在后面接一个代表镜头，总长不超过 15 秒。', '',
+              (f'后面接 **{sample["extra"]["id"]}**「{sample["extra"]["text"][:16]}」（成片 {timing.programme(sample["extra"]["start"]):.2f}–'
+               f'{timing.programme(sample["extra"]["end"]):.2f} 秒，{sample["extra"]["seconds"]} 秒）：这段以外最响的一句，'
+               f'样片合计 {sample["total_seconds"]} 秒（上限 {sample["max_seconds"]:.0f} 秒）。'
+               if sample['extra'] else f'这段以外没有放得下的"响"句，样片就用这一段（{sample["total_seconds"]} 秒）。'),
+              f'样片要包含全片主要版式（口播、动效、实拍）；接的镜头按整句起止截，合计不超过 {sample["max_seconds"]:.0f} 秒。', '',
               '引用写法：文字弹出挂在重音上 `{"stress": "B03.2"}`（`{"stress": "B03"}` 取这段最响那句）；'
               '呼吸位挂在句后停顿上 `{"pause_after": "B03.2"}`（加 `"edge": "end"` 是下一句开口）。']
     return '\n'.join(lines) + '\n'
@@ -460,7 +493,9 @@ def main(argv=None):
             timing.rhythm = {u['id']: u for u in data['sentences']}
             outputs[1].write_text(rhythm_markdown(data, timing), encoding='utf-8')
             pick = data['sample'][data['sample']['pick']]
-            result = {'sentences': len(data['sentences']), 'sample': {k: pick[k] for k in ('from', 'to', 'seconds')},
+            result = {'sentences': len(data['sentences']),
+                      'sample': {**{k: pick[k] for k in ('from', 'to', 'seconds')},
+                                 'then': (data['sample']['extra'] or {}).get('id'), 'total_seconds': data['sample']['total_seconds']},
                       'written': [str(p) for p in outputs]}
         elif args.command == 'sections':
             result = {'fps': timing.fps, 'total_seconds': round(timing.total(), 4),
