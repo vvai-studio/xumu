@@ -17,15 +17,15 @@ MODES = ('full-auto', 'semi', 'pro')
 SPINES = ('narration', 'storyline', 'script', 'music', 'order')
 FREEDOM = ('L0', 'L1', 'L2', 'L3')
 SERIES_ACTIONS = ('reuse', 'new', 'one-off')
-STATUSES = ('proposed', 'confirmed', 'edited')
+STATUSES = ('proposed', 'confirmed', 'edited', 'auto')   # auto: 全托下没单独问用户、按记录的理由定的格
 MEDIA_EXT = {'.mp4', '.mov', '.mkv', '.webm', '.m4v', '.mp3', '.wav', '.m4a', '.aac', '.flac',
              '.jpg', '.jpeg', '.png', '.webp', '.heic'}
 IMAGE_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.heic'}
 TEXT_EXT = {'.md', '.txt', '.docx', '.json', '.srt'}
 
 MODE_TEXT = {
-    'full-auto': '全托：我只会在故事线、风格方向和前 60 秒参考片三处停下来问你，其余按记录的理由推进；付费、超时渲染、缺素材时另问。说"每步都问我"切到专业，说"默认通过但给我看"切到半托。',
-    'semi': '半托：两页都给你看，默认通过，你可以改任何一格；后面在剪辑策略、画面方案、参考片门三处确认。说"你看着办"切到全托，说"每步都问我"切到专业。',
+    'full-auto': '全托：要定的事开头一条消息问完（参考片或风格、画面档位、付费），之后只在 10 秒样片停一次；你点头后一路做完交付，中途不再停。说"每步都问我"切到专业，说"决策书也给我看"切到半托。',
+    'semi': '半托：两页都给你看，默认通过，你可以改任何一格；后面在剪辑策略、画面方案、10 秒样片三处确认。说"你看着办"切到全托，说"每步都问我"切到专业。',
     'pro': '专业：两页都要你逐格确认，后面的每个确认点都停。说"你看着办"切到全托。',
 }
 # 画面档位（第 7 格 visual_tier）：做多少画面。和托管模式（停下来问几次）是两回事，开工时问用户一句。
@@ -134,7 +134,7 @@ GATES = {
     'edit-strategy': ('剪辑与旁白策略', '流程 1'),
     'listen': ('剪点试听合集', '流程 2'),
     'visual-plan': ('画面方案', '流程 3'),
-    'reference-clip': ('参考片门（前 60～90 秒）', '流程 4'),
+    'reference-clip': ('样片门（10 秒样片）', '流程 4'),
     'delivery': ('整片验收', '流程 5'),
 }
 MODE_GATES = {
@@ -715,8 +715,8 @@ def cmd_migrate(args):
         'created': now(), 'confirmed_at': None,
         'channel_path': str(Path(args.channel).resolve()),
         'series': series_item.get('key') if series_item else None,
-        'mode': 'semi',
-        'grids': blank_grids(brand, series_item, 'semi'),
+        'mode': 'full-auto',
+        'grids': blank_grids(brand, series_item, 'full-auto'),
         'reasons': ['从旧 project.md 的制作定位迁移，各格待总控按原文填、用户再确认一次'],
         'migrated': {'from': str(project_file), 'at': now(), 'profile_text': legacy_text, 'hints': hints},
     }
@@ -790,7 +790,7 @@ def avatar_allowed(doc):
         return False, '创作决策书第 7 格没有选用数字人：用户要数字人，或总控认为适合时，先在第 7 格写 avatar（use、source、reason）给用户确认'
     if av.get('source') not in AVATAR_SOURCES or not filled(av.get('reason')):
         return False, '第 7 格的 avatar 要写清 source（user_asked / suggested）和 reason'
-    if g7.get('status') not in ('confirmed', 'edited'):
+    if g7.get('status') not in ('confirmed', 'edited') and not (g7.get('status') == 'auto' and av['source'] == 'user_asked'):
         return False, f'第 7 格（含数字人建议：{av.get("reason")}）还没经用户确认：确认后再生成'
     return True, f'{"用户要求" if av["source"] == "user_asked" else "决策书建议、用户已确认"}：{av["reason"]}'
 
@@ -812,7 +812,7 @@ def cmd_propose(args):
             raise SystemExit(f'栏目不存在：{args.series}。可用：{", ".join(all_series) or "(无)"}')
     elif len(all_series) == 1 and not args.no_default_series:
         series_item = next(iter(all_series.values()))
-    mode = args.mode or ('full-auto' if args.first_time else 'semi')
+    mode = args.mode or 'full-auto'   # 默认全托：开头一次问完，只在 10 秒样片停；半托、专业要用户开口才切
     doc = {
         'schema_version': SCHEMA_VERSION,
         'name': '创作决策书',
@@ -896,7 +896,7 @@ def fmt(value, indent=0):
     return pad + str(value)
 
 
-STATUS_TEXT = {'proposed': '建议', 'confirmed': '已确认', 'edited': '已改'}
+STATUS_TEXT = {'proposed': '建议', 'confirmed': '已确认', 'edited': '已改', 'auto': '自主定'}
 
 
 def render(doc, brand=None, series_item=None):
@@ -1109,12 +1109,22 @@ def merged_section(doc, brand, series_item):
 def cmd_merge(args):
     json_file, _, project_file = edit_paths(args.edit)
     doc = load(json_file)
+    if doc.get('mode') == 'full-auto' and not args.draft:
+        auto = [gid for gid, g in doc['grids'].items() if g.get('status') == 'proposed']
+        for gid in auto:
+            doc['grids'][gid]['status'] = 'auto'
+        if auto:
+            doc.setdefault('reasons', []).append(f'全托：第 {", ".join(auto)} 格没单独问用户，按记录的理由定（自主定）')
+            doc['confirmed_at'] = doc.get('confirmed_at') or now()
     errors = validate(doc, ready=not args.draft)
     if errors:
         for err in errors:
             print('✗ ' + err)
         raise SystemExit('决策书还不能合并（草稿先看一眼可加 --draft）')
     brand, series_item = channel_for(doc)
+    if not args.draft:
+        dump(json_file, doc)
+        write_md(doc, args.edit, brand, series_item)
     section = merged_section(doc, brand, series_item)
     project_file = Path(args.project) if args.project else project_file
     heading = '## 制作定位'
@@ -1171,7 +1181,7 @@ def main(argv=None):
     p.add_argument('--no-default-series', action='store_true', help='只有一个栏目时也不自动归属')
     p.add_argument('--inputs', nargs='*', help='素材文件或目录')
     p.add_argument('--mode', choices=MODES)
-    p.add_argument('--first-time', action='store_true', help='新手首次：默认全托')
+    p.add_argument('--first-time', action='store_true', help='（兼容旧命令，现在默认就是全托）')
     p.add_argument('--tier', choices=VISUAL_TIERS, help='画面档位：plain 素剪 / light 轻包装 / full 精做')
     p.add_argument('--from', dest='from_json', help='总控写好的内容，按 grids 合并')
     p.add_argument('--force', action='store_true')

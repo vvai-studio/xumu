@@ -94,7 +94,7 @@ python <skill>/scripts/blueprint_check.py check --blueprint <目录>/蓝图.json
 - **画面**：每个镜头的底层和叠加层照 `mine`，再按蓝图对账里学员答的补齐；位置和大小看叠加层的 `box` 和 `picks.pip.rule`，`picks.pip.applied_to` 列出的每一层都做成那种版式（不是只有带 `box` 的那一处），对账报"部分"的按学员的答复补层；字幕、动态效果、转场、色调各看 `picks` 里对应项的 `rule`。素材体检报了挡脸、放大不够的，按学员同意的补救做。
 - **节奏**：切换密度和语速向 `measured.cuts_per_min`、`measured.chars_per_s` 靠，差得多时在 `project.md` 里写一句原因。
 - **音乐和音效**：不用参考片的音乐。位置和关系照 `picks.sound.rule`，音乐用 `audio_cloud.py music` 生成或学员自己给，音效按 [声音后端](backends.md#声音后端) 的选材顺序。`picks.sound` 是"不要"时按频道档案。
-- **样片**：参考片门的样片取成片开头 `sample_s` 秒（30 秒），要包含钩子、第一处叠加层、字幕，以及**全片用到的每种版式**（画中画、全屏图加大字、证据卡片…）。开头 30 秒里没有的版式，从后面各挑一段做类型样片，和样片一起给学员看。样片随附一张**复测对比表**：
+- **样片**：样片门的样片取成片开头 `sample_s` 秒（30 秒），要包含钩子、第一处叠加层、字幕，以及**全片用到的每种版式**（画中画、全屏图加大字、证据卡片…）。开头 30 秒里没有的版式，从后面各挑一段做类型样片，和样片一起给学员看。样片随附一张**复测对比表**：
 
   ```text
   python <skill>/scripts/blueprint_check.py measure --blueprint <目录>/蓝图.json --plan <edit>/visual-plan.json --until 30 [--video <样片.mp4>] --out <edit>/verify/remeasure-sample.md

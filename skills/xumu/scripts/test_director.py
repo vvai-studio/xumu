@@ -78,7 +78,7 @@ class DirectorTests(unittest.TestCase):
         doc = self.doc()
         self.assertIsNone(doc['series'])
         self.assertEqual(doc['grids']['0']['series_action'], 'new')
-        self.assertEqual(doc['mode'], 'semi')
+        self.assertEqual(doc['mode'], 'full-auto')      # 默认全托：开头一次问完，只在 10 秒样片停
 
     def filled_draft(self):
         return {
@@ -123,8 +123,28 @@ class DirectorTests(unittest.TestCase):
         self.assertEqual(self.doc()['grids']['7']['visual_tier'], 'plain')
         self.assertIn('素剪', (self.edit / '创作决策书.md').read_text(encoding='utf-8'))
 
-    def test_update_check_confirm_merge(self):
+    def test_full_auto_merge_marks_unasked_grids(self):
         run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--inputs', str(self.ws / 'talk.mp4'))
+        draft = self.ws / 'draft.json'
+        draft.write_text(json.dumps(self.filled_draft(), ensure_ascii=False), encoding='utf-8')
+        run('update', '--edit', str(self.edit), '--from', str(draft))
+        run('confirm', '--edit', str(self.edit), '--grids', '6')       # 用户在开头那条消息里选了风格
+        run('merge', '--edit', str(self.edit))                         # 全托：不等其余各格确认
+        doc = self.doc()
+        self.assertEqual(doc['grids']['6']['status'], 'confirmed')
+        self.assertEqual({g['status'] for k, g in doc['grids'].items() if k != '6'}, {'auto'})
+        self.assertIsNotNone(doc['confirmed_at'])
+        self.assertTrue(any('自主定' in r for r in doc['reasons']))
+        project = (self.edit / 'project.md').read_text(encoding='utf-8')
+        self.assertIn('| 主风格 | whiteboard-world | 栏目 | 已确认 |', project)
+        self.assertIn('自主定', project)
+        gates = run('gates', '--edit', str(self.edit))
+        self.assertIn('样片门（10 秒样片）', gates)
+        self.assertIn('还要过：reference-clip', gates)
+
+    def test_update_check_confirm_merge(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--inputs', str(self.ws / 'talk.mp4'),
+            '--mode', 'semi')
         draft = self.ws / 'draft.json'
         draft.write_text(json.dumps(self.filled_draft(), ensure_ascii=False), encoding='utf-8')
         run('update', '--edit', str(self.edit), '--from', str(draft))
@@ -296,7 +316,7 @@ class DirectorTests(unittest.TestCase):
         self.assertEqual(doc['migrated']['hints']['平台'], 'B站 横屏')
         self.assertEqual(doc['migrated']['hints']['时长'], '3 分钟')
         self.assertEqual(doc['series'], 'ai-tutorial')
-        self.assertEqual(doc['mode'], 'semi')
+        self.assertEqual(doc['mode'], 'full-auto')
         self.assertIn('## 迁移自旧项目', (self.edit / '创作决策书.md').read_text(encoding='utf-8'))
         with self.assertRaises(SystemExit):
             run('migrate', '--edit', str(self.edit), '--channel', str(self.channel))  # 已有决策书

@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.34.2-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.35.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-支持-D97757?style=flat-square)
@@ -110,7 +110,8 @@ flowchart LR
 - 🎯 **参考片拆解**（配套 skill `vvai-xumu-refcheck`）：发一条爆款或参考片，它从内容、拍摄、剪辑三个框架拆成 17 项（钩子、人设、节奏、景别、运镜、光线、画中画、字幕、B-roll、转场、BGM 等），出一张本机网页；你选好取舍，它像编剧一样写口播文案和拍摄单；拍完回来，序幕按蓝图模仿剪辑：形式照参考片，内容换成你的
 - 📚 **学习模式**：把喜欢的剪辑视频、风格案例或教程发给它，归纳成"手法卡"，以后按内容自动调用；随包附带 45 张已学的手法卡（口播开场、字在人后、逐词字幕、七种口播板式等）
 - 🔎 **动效参考检索**（可选）：一条命令下载 637 张动效卡与 HyperFrames 组件说明，用中文关键词检索
-- 🎬 **先出参考片**：长片或第一次用的风格，先用完整风格做前 60–90 秒给你确认，再铺全片
+- 🎬 **先出 10 秒样片**：要你定的事开头一次问完，中途不停；按口播的节奏挑最有代表性的 10 秒，用完整风格做成样片给你确认，你点头后一路做完
+- 🥁 **节奏总览**：量出每句的语速、响度、重音字和句后停顿，字幕弹出卡在重音上，慢句和长停顿留给实拍或留白
 - 🧱 **唯一主时间线**：`visual-plan.json` + `plan_tools.py` 结构检查与交接清单导出
 - ♻️ **改一处不重做整片**：每个镜头记录渲染指纹，修改后 `plan_tools.py diff` 列出哪些镜头要重渲、哪些只挪位置可复用；剪辑后镜头内部跟字的时刻自动顺延
 - 🔌 **HyperFrames**：可作主合成引擎（如白板一镜到底）；另在「背后字幕 / Shotcraft 缺的效果 / 配乐音效」三种情况下按需调用，始终由序幕总控
