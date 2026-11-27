@@ -130,11 +130,11 @@ python <skill>/scripts/craft.py suggest --edit <edit> | apply <配方id> --edit 
 
 | 模式 | 决策书 | 后续流程 |
 |---|---|---|
-| `full-auto` 全托 | 只需确认第 0、4、6 格；其余记理由 | 参考片门（前 60～90 秒）一次确认，之后自主推进 |
-| `semi` 半托 | 两页都展示，默认通过，用户可改 | 现有流程的三次确认（剪辑策略、画面方案、参考片门） |
+| `full-auto` 全托（默认） | 不拿给用户逐格确认：开头那条消息里答过的格确认，其余 `merge` 时记为"自主定" | 只在 10 秒样片停一次，之后一路做完交付 |
+| `semi` 半托 | 两页都展示，默认通过，用户可改 | 剪辑策略、画面方案、10 秒样片三处确认 |
 | `pro` 专业 | 两页都展示，不默认通过 | 现有流程全部确认点 |
 
-首次建档的新手默认 `full-auto`（`propose --first-time`），已有档案的用户沿用上一次的模式；用户说"你看着办 / 全部交给你"切 `full-auto`，说"每步都问我"切 `pro`。
+默认 `full-auto`（`propose` 不带 `--mode` 就是全托）；用户说"决策书也给我看"切 `semi`，说"每步都问我"切 `pro`，说"你看着办 / 全部交给你"切回 `full-auto`。全托下决策书只是内部记录：用户在开头那条消息里答过的格 `confirm`，其余格 `merge` 时自动记为"自主定"（`auto`），不拿给用户逐格确认；和 10 秒样片一起给三行摘要（风格、节奏、用到的版式）。
 
 **模式必须可见**：决策书顶部固定一行写当前模式、会在哪几处停下来问、怎么切换（`render` 自动写）；开工时的第一句回复也复述一次。用户不理解自己处在哪种模式，比多问一次更糟。
 
@@ -145,7 +145,7 @@ python <skill>/scripts/craft.py suggest --edit <edit> | apply <配方id> --edit 
 | `edit-strategy` 剪辑与旁白策略 | 1 | 不停，按第 5 格做并记理由 | 必过 | 必过 |
 | `listen` 剪点试听合集 | 2 | 不停 | 不停（总控自己能听时） | 必过 |
 | `visual-plan` 画面方案 | 3 | 不停，按第 6、7 格做 | 必过 | 必过 |
-| `reference-clip` 参考片门 | 4 | **必过，唯一一次整片确认** | 必过 | 必过 |
+| `reference-clip` 样片门（10 秒样片） | 4 | **必过，唯一一次确认** | 必过 | 必过 |
 | `delivery` 整片验收 | 5 | 不停（交付门禁照跑） | 不停 | 必过 |
 
 ```text
@@ -182,7 +182,7 @@ python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note
 | [内容到画面](directing.md)、流程 3 | 第 6 格 `style_choice` 作主风格，栏目 `avoid` 作避开清单；第 7 格 `evidence_segments` 是"必须真实素材"的段落，`strong_motion_slots` 限制强动效位置；第 4 格每段 `goal` 对接 [解说语法](explainer-grammar.md) 的句子作用 |
 | 声音后端 | 品牌层 `voice` 与第 8 格作为 `audio_cloud.py` 的默认音色与音乐需求 |
 | 自由度 → [风格规范与合规检查](style-spec.md) | 第 9 格 `freedom` 与第 6 格 `style_choice` 由 `style_tools.py check --edit` 读取：L0 只用有模板的风格与现成组件；L1 可改色板、字体、动作档位、开场变体；L2 不超过两成镜头做定制 MG；L3 规范只做参考。栏目 `avoid` 与品牌 `forbidden` 作为禁用项一起检查。锁住的始终是时序、可读性、确定性渲染与风格标志动作 |
-| [参考片门](qa.md#参考片门) | 全托模式下这是唯一一次整片确认 |
+| [样片门](qa.md#样片门) | 全托模式下这是唯一一次确认：10 秒样片 |
 | [本地看板](board.md) `board.py serve` | 读 `channel/`、`director.json`、`footage/scan.html`、风格画廊、`visual-plan.json`、`verify/` 渲染五个页；只做点风格、确认格、过确认点三种写操作，全部转调本文件的命令 |
 
 ## 7. 边界

@@ -95,6 +95,8 @@ v1 规则：整数 fps、整数帧、半开窗口 `[from, from+duration)`，背�
 | `{"insert": "montage", "edge": "start" \| "end"}` | 插入段起止 |
 | `{"clip": "c0103", "edge": "start" \| "end"}` | 粗剪里某段素材的起止（[剪素材链](footage-cut.md) 的 `edl_footage.json`） |
 | `{"beat": 12}` / `{"beat_near": 12.3}` | 第 13 拍（从 0 数）/ 离 12.3 秒最近的一拍（`beats.json`） |
+| `{"stress": "B03.2"}` / `{"stress": "B03"}` | 这句的重音字（最响处）开始的时刻 / 这段里最响那句的重音字（`rhythm.json`） |
+| `{"pause_after": "B03.2"}` | 这句最后一个字说完的时刻；加 `"edge": "end"` 是下一句开口的时刻（`rhythm.json`） |
 | `{"at": 0.0}` | 节目绝对时间，只用于片头、片尾这类与口播无关的时刻 |
 
 没有旁白的片子不需要 `cue_chars.json` 与 `sections.json`，`cue.py` 只靠 `edl_footage.json` 与 `beats.json`；两者都有时可以混用。
@@ -111,6 +113,18 @@ python <skill>/scripts/cue.py --edit <edit> sections
 python <skill>/scripts/cue.py --edit <edit> resolve '{"cue": "跟地图", "section": "B09", "offset": 2.4}'
 python <skill>/scripts/cue.py --edit <edit> sync <edit>/visual-plan.json --out <edit>/visual-plan.r2.json --revision r2
 ```
+
+### 节奏总览
+
+`cue.py --edit <edit> rhythm --audio <剪后口播>` 读 `cue_chars.json` 和剪后的口播音频（成片或 `voice_edit.py render --audio-only` 出的 WAV，秒数要和逐字时间表一致），按句读（句号、问号、逗号、顿号等）、0.35 秒以上的气口和段落把口播切成短句，不到 3 个字的并进前一句（编号 `B03.2` 表示 B03 段第 2 句），每句量：
+
+- 时长、字数、语速（字/秒）；平均响度（dB）；
+- 重音字：句内每个字的响度（10 毫秒平滑后的峰值）最高的那个，跳过"的、了、个、就"这类虚字；连在一起的数字或英文字母算一个整体（"2000""AI"），不会只标出"2"；以及它是全句平均的几倍；
+- 句后停顿：到下一句开口隔了多久。
+
+再打三种标记：响度排在前四分之一、且比中位数高 1.5 dB 以上的句子标"响"（强动效位；口播压过动态、整片差不多响时就很少标）；1 秒以上、语速不到中位数四分之三的标"慢"；句后停 0.6 秒以上的标"长停顿"。"慢"和"长停顿"是呼吸位：实拍、人物或留白。另给 10 秒样片的建议段落：开头那一段里有"响"的句子就从开头起，否则取全片最响的一段（都按整句对齐，不超过目标长度 3 秒）；再从这段以外挑一句最响、放得下的"响"句接在后面，合计不超过 15 秒。
+
+产物 `rhythm.json`（给工具读）和 `节奏总览.md`（给人看，时间换算成成片时间）；已有时拒绝覆盖，重跑加 `--force`。剪辑改了要重跑 `voice_edit.py cues` 和 `rhythm`，再 `cue.py sync`；`stress` / `pause_after` 引用会跟着新的句子时间走。转录没有标点时靠气口切；气口偶尔落在词中间（例如"把工 / 拆分"），引用时以实际的字为准。
 
 ## 改动影响与渲染缓存
 

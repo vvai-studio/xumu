@@ -55,6 +55,7 @@ python <skill>/scripts/voice_edit.py render <edit>/edl_voice.json --out <edit>/b
 python <skill>/scripts/voice_edit.py listen <edit>/edl_voice.json --video <edit>/build/voice_cut.wav --out-dir <edit>/verify/listen [--at 0:52] [--with-source] [--check]   # --check 只转录剪点窗口并与应有的字比对 → 剪点核对.md
 python <skill>/scripts/voice_edit.py cues <edit>/edl_voice.json --transcripts <edit>/transcripts --out-dir <edit>
 python <skill>/scripts/cue.py --edit <edit> resolve '{"cue": "跟地图", "section": "B09", "offset": 2.4}' '{"clip": "c0103", "edge": "end"}' '{"beat_near": 12.3}'
+python <skill>/scripts/cue.py --edit <edit> rhythm --audio <edit>/build/voice_cut.wav [--sample 10] [--force]   # 每句语速、响度、重音字、句后停顿 + 10 秒样片取哪段 → rhythm.json、节奏总览.md
 python <skill>/scripts/footage.py scan --edit <edit> --inputs <视频或目录…> [--scene 0.3] [--faces]   # 切镜头、打分、缩略图墙 footage/scan.html
 python <skill>/scripts/footage.py beats --edit <edit> --music <曲>                               # 节拍 → beats.json
 python <skill>/scripts/footage.py select --edit <edit> [--max-shot 6] [--min-score 50] [--music] | select --from <手选.json>   # 按故事线选段 → footage/picks.json

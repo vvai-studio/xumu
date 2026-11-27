@@ -234,5 +234,124 @@ class CueTests(unittest.TestCase):
         self.assertEqual(changes[-1]['revision'], {'from': 'r1', 'to': 'r2'})
 
 
+class RhythmTests(unittest.TestCase):
+    """cue.py rhythm: per-sentence rate, loudness, stress and pause; stress / pause_after references."""
+
+    def setUp(self):
+        import numpy as np
+        self.temp = tempfile.TemporaryDirectory(prefix='xumu-rhythm-test-')
+        self.addCleanup(self.temp.cleanup)
+        self.edit = Path(self.temp.name)
+
+        def run(text, t0, step, sec):
+            out, t = [], t0
+            for c in text:
+                if c in '。！':
+                    out.append({'c': c, 't': t, 'e': t, 'sec': sec})
+                else:
+                    out.append({'c': c, 't': round(t, 3), 'e': round(t + step, 3), 'sec': sec})
+                    t += step
+            return out
+        chars = run('今天讲重点。', 0.0, 0.4, 'S1') + run('慢慢来', 3.0, 0.6, 'S1') + run('数据翻倍了！', 5.0, 0.2, 'S2')
+        (self.edit / 'cue_chars.json').write_text(json.dumps(chars, ensure_ascii=False), encoding='utf-8')
+        (self.edit / 'sections.json').write_text(json.dumps([{'id': 'S1', 'start': 0.0, 'end': 4.8},
+                                                              {'id': 'S2', 'start': 5.0, 'end': 6.0}]), encoding='utf-8')
+        sr = 16000
+        samples = np.zeros(int(6.5 * sr), dtype=np.float32)
+
+        def tone(a, b, amp):
+            n = int(b * sr) - int(a * sr)
+            samples[int(a * sr):int(b * sr)] = amp * np.sin(np.arange(n) * 0.3)
+        tone(0.0, 2.0, 1500)
+        tone(1.3, 1.5, 9000)          # 重
+        tone(3.0, 4.8, 1200)
+        tone(5.0, 6.0, 7000)
+        tone(5.65, 5.75, 14000)       # 倍
+        self.samples = samples
+
+    def analyze(self):
+        from cue import analyze_rhythm
+        data = analyze_rhythm(Timing(self.edit), self.samples, 10.0)
+        (self.edit / 'rhythm.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        return data, {r['id']: r for r in data['sentences']}
+
+    def test_sentences_rate_stress_and_pause(self):
+        data, rows = self.analyze()
+        self.assertEqual(list(rows), ['S1.1', 'S1.2', 'S2.1'])
+        self.assertEqual(rows['S1.1']['stress']['char'], '重')
+        self.assertEqual(rows['S2.1']['stress']['char'], '倍')
+        self.assertAlmostEqual(rows['S1.1']['pause_after'], 1.0, places=2)
+        self.assertIn('长停顿', rows['S1.1']['tags'])
+        self.assertIn('响', rows['S2.1']['tags'])
+        self.assertEqual(rows['S2.1']['hint'], '强动效位')
+        self.assertLess(rows['S1.2']['chars_per_s'], rows['S2.1']['chars_per_s'])
+        self.assertEqual(data['sample']['pick'], 'opening')     # the whole 6 s fits and holds the loud sentence
+
+    def test_stress_and_pause_references(self):
+        self.analyze()
+        timing = Timing(self.edit)
+        self.assertAlmostEqual(timing.seconds({'stress': 'S1.1'}), 1.2, places=3)
+        self.assertAlmostEqual(timing.seconds({'stress': 'S2'}), 5.6, places=3)     # section -> its loudest sentence
+        self.assertAlmostEqual(timing.seconds({'pause_after': 'S1.1'}), 2.0, places=3)
+        self.assertAlmostEqual(timing.seconds({'pause_after': 'S1.1', 'edge': 'end'}), 3.0, places=3)
+        self.assertAlmostEqual(timing.seconds({'stress': 'S2', 'offset': -0.1}), 5.5, places=3)
+
+    def test_stress_shifts_with_inserts(self):
+        self.analyze()
+        (self.edit / 'timing.json').write_text(json.dumps({'fps': 30, 'inserts': [
+            {'id': 'title', 'after_section': 'S1', 'frames': 30}]}), encoding='utf-8')
+        self.assertAlmostEqual(Timing(self.edit).seconds({'stress': 'S2'}), 6.6, places=3)
+
+    def test_needs_rhythm_json(self):
+        with self.assertRaisesRegex(ValueError, 'rhythm.json'):
+            Timing(self.edit).seconds({'stress': 'S1.1'})
+
+    def test_function_word_is_not_stress_and_gaps_split_phrases(self):
+        import numpy as np
+        chars = [{'c': c, 't': round(0.3 * k, 3), 'e': round(0.3 * k + 0.3, 3), 'sec': 'A'} for k, c in enumerate('我们的方案')]
+        chars += [{'c': c, 't': round(3.0 + 0.3 * k, 3), 'e': round(3.3 + 0.3 * k, 3), 'sec': 'A'} for k, c in enumerate('再看结果')]
+        (self.edit / 'cue_chars.json').write_text(json.dumps(chars, ensure_ascii=False), encoding='utf-8')
+        (self.edit / 'sections.json').write_text(json.dumps([{'id': 'A', 'start': 0.0, 'end': 4.2}]), encoding='utf-8')
+        samples = (1000 * np.sin(np.arange(int(4.5 * 16000)) * 0.3)).astype(np.float32)
+        samples[int(0.6 * 16000):int(0.9 * 16000)] *= 9      # 的 is the loudest syllable
+        samples[int(0.9 * 16000):int(1.2 * 16000)] *= 3      # 方
+        from cue import analyze_rhythm
+        rows = analyze_rhythm(Timing(self.edit), samples, 10.0)['sentences']
+        self.assertEqual([r['text'] for r in rows], ['我们的方案', '再看结果'])   # 1.5 s silent gap, no punctuation
+        self.assertEqual(rows[0]['stress']['char'], '方')
+
+    def test_digit_run_is_one_stress_unit(self):
+        import numpy as np
+        chars = [{'c': c, 't': round(0.25 * k, 3), 'e': round(0.25 * k + 0.25, 3), 'sec': 'A'} for k, c in enumerate('在2000年见顶')]
+        (self.edit / 'cue_chars.json').write_text(json.dumps(chars, ensure_ascii=False), encoding='utf-8')
+        (self.edit / 'sections.json').write_text(json.dumps([{'id': 'A', 'start': 0.0, 'end': 2.25}]), encoding='utf-8')
+        samples = (1000 * np.sin(np.arange(int(2.5 * 16000)) * 0.3)).astype(np.float32)
+        samples[int(0.25 * 16000):int(0.5 * 16000)] *= 6     # the "2" of 2000 is the loudest syllable
+        from cue import analyze_rhythm
+        rows = analyze_rhythm(Timing(self.edit), samples, 10.0)['sentences']
+        self.assertEqual(rows[0]['stress']['char'], '2000')
+        self.assertAlmostEqual(rows[0]['stress']['t'], 0.25, places=3)
+
+    def test_sample_appends_strongest_outside_phrase_within_cap(self):
+        from cue import suggest_sample
+        rows = [{'id': f'A.{k}', 'start': k * 2.0, 'end': k * 2.0 + 1.8, 'seconds': 1.8,
+                 'mean_db': -20.0 if k in (1, 9) else -30.0, 'tags': ['响'] if k in (1, 9) else []} for k in range(12)]
+        sample = suggest_sample(rows, 10.0)
+        self.assertEqual(sample['pick'], 'opening')
+        self.assertEqual(sample['extra']['id'], 'A.9')
+        self.assertLessEqual(sample['total_seconds'], 15.0)
+        rows[9]['seconds'] = 6.0                                   # too long to fit: no extra
+        self.assertIsNone(suggest_sample(rows, 10.0)['extra'])
+
+    def test_loudest_window_when_opening_is_flat(self):
+        from cue import suggest_sample
+        rows = [{'id': f'A.{k}', 'start': k * 4.0, 'end': k * 4.0 + 3.5, 'seconds': 3.5,
+                 'mean_db': -40.0 if k < 4 else -20.0, 'tags': [] if k < 4 else ['响']} for k in range(8)]
+        sample = suggest_sample(rows, 10.0)
+        self.assertEqual(sample['pick'], 'loudest')
+        self.assertEqual(sample['loudest']['from'], 'A.4')
+        self.assertLessEqual(sample['loudest']['seconds'], 13.0)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -6,7 +6,7 @@
 </p>
 
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.34.3-orange?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.35.0-orange?style=flat-square)
 ![Skill](https://img.shields.io/badge/Skill-Agent-111111?style=flat-square)
 ![Remotion](https://img.shields.io/badge/Remotion-MG-0B84F3?style=flat-square)
 ![Claude](https://img.shields.io/badge/Claude-Supported-D97757?style=flat-square)
@@ -110,7 +110,8 @@ A pack of **3 skills**. Normally you only start from the director entry point; i
 - 🎯 **Reference breakdown** (companion skill `vvai-xumu-refcheck`): send one reference video; it breaks it down into 17 items in three frameworks (content, shooting, editing: hook, persona, pacing, shot size, camera moves, light, picture-in-picture, captions, B-roll, transitions, music and more) on a local web page; you mark what to change or drop, it writes your script and a shot list like a screenwriter, and after you shoot, Xumu edits from the blueprint: keep the form, replace the content with yours
 - 📚 **Learning mode**: send it editing examples, style references or tutorials; it distills them into technique cards that are reused when content matches; 35 learned cards ship with it (talking-head openers, text behind the speaker, word-by-word captions, seven talking-head layouts and more)
 - 🔎 **Motion reference search** (optional): one command downloads 637 effect cards and HyperFrames component metadata, searchable with Chinese or English keywords
-- 🎬 **Reference clip first**: for long films or a style new to the project, the first 60–90 s are made in the full style for your OK before the rest is built
+- 🎬 **One 10-second sample**: every question is asked once at the start and nothing stops mid-run; the most representative 10 s (picked from the voice's rhythm) is made in the full style for your OK, then the film is finished in one go
+- 🥁 **Rhythm table**: speech rate, loudness, stressed character and pause for every sentence, so text pops land on the stress and slow lines or long pauses get footage or breathing room
 - 🧱 **One master timeline**: `visual-plan.json` + `plan_tools.py` structural checks and hand-off manifest export
 - ♻️ **Change one thing, not the whole film**: each shot records a render fingerprint; after an edit, `plan_tools.py diff` lists which shots need re-rendering and which only moved and can be reused; word-synced moments inside a shot follow the cut
 - 🔌 **HyperFrames**: can be the main composition engine (e.g. the whiteboard one-take); otherwise used on demand for behind-subject captions, effects Shotcraft lacks, or music/SFX, always under Xumu's control
