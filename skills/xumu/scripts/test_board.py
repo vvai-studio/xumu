@@ -57,6 +57,13 @@ class BoardTests(unittest.TestCase):
         self.assertFalse(empty['channel']['exists'])
         self.assertFalse(empty['edit']['exists'])
 
+    def test_plain_string_style_options_do_not_break_the_board(self):
+        doc = self.doc()
+        doc['grids'].setdefault('6', {})['style_options'] = ['whiteboard-world', {'key': 'x', 'frame': 'styles/x/concept.png'}]
+        (self.edit / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+        state = board.build_state(self.ws, self.edit, self.media)
+        self.assertIn('/media/styles/x/concept.png', json.dumps(state, ensure_ascii=False))
+
     def test_writes_go_through_director(self):
         ok, text = board.choose_style(self.edit, 'chalkboard')
         self.assertTrue(ok, text)

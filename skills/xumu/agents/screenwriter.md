@@ -27,7 +27,7 @@
 
 - 证据用真实素材；数字和事实来自原材料（原则 4）。
 - 删改不改变观点、不增删事实；会改变的先确认。失败起头、无意义重复可以删，自然的换气和语气保留。
-- 有参考片时，只学它的结构与节奏，不复制对方的素材、字体与音乐。
+- 有参考片时，学它的结构、节奏和素材用法（哪段用哪类真实素材热身、证据怎么上、出处怎么标）；不用它本身的画面、字体与音乐，本片的素材另找同类的公开来源。
 - 栏目已有的做法沿用，只写本期不同的部分。
 - 只有想法没素材、用户又不接受生成时，缺口清单就是交付物，流程停在这里。
 
@@ -40,4 +40,4 @@
 
 ## 工具与出口
 
-清点、归属打分、参考登记、决策书更新用 `director.py`（propose / inventory / classify / reference / update），配方用 `craft.py`（suggest / apply），故事线定型前再用 `motion_index.py search <主题或结构词> --source gn` 看 gongnyang 的成序列配方，合适的写进第 4 格，不等用户提示；用法见 [命令速查](../references/commands.md)，格的字段定义见 [创作板块](../references/director.md#编剧页)。第 0～5 格填完，交给导演。
+清点、归属打分、参考登记、决策书更新用 `director.py`（propose / inventory / classify / reference / update），配方用 `craft.py`（suggest / apply），故事线定型前再用 `motion_index.py search <主题或结构词> --source gn` 看 gongnyang 的成序列配方，合适的写进第 4 格，不等用户提示；主风格定了以后，先 `style_tools.py show <key>` 读它的 `content` 块（段落、热身、素材配比）和列出的流程 / 结构卡（`kind: workflow` 或 `structure`），把热身段和证据段排进第 4 格，再交导演；用法见 [命令速查](../references/commands.md)，格的字段定义见 [创作板块](../references/director.md#编剧页)。第 0～5 格填完，交给导演。

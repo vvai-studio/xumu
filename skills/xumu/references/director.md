@@ -170,7 +170,7 @@ python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note
 
 品牌层字段（人像、品牌色、字体、声音、禁区）只有两个范围：`one-off`（`--layer brand`）和 `brand`。改 `brand` 前先复述影响范围（"以后所有栏目的片子都会用这组色"）再执行。栏目层与品牌层冲突时栏目优先，第 7 格注明。推荐风格前读 `changelog.md` 最近的改动，不把刚改掉的风格再推回来。
 
-**"照着这个做"**：用户贴链接或发文件时不走推荐，`reference --ref` 把该参考写成第 6 格唯一方向并记进 `assets.json` 的来源；进学习模式拆出风格与节奏特征，与风格目录比对，最接近的 key 用 `--style-key` 给出，差异写 `--notes`（存为 `style_notes`）；参考片的结构同时给编剧页做故事线参考。确认后问是否存为本栏目默认（`change --scope series --set style.main=…`）。只学画面语言、结构与节奏参数，不复制对方素材、字体与音乐。工作区里有这条参考片的蓝图（`refcheck/<编号>/蓝图.json`，配套的 `vvai-xumu-refcheck` 写的）时，不走这里，改按 [按蓝图剪](blueprint.md)：学员标了"不要"的项不照参考片，标了"改"的项按他写的改。
+**"照着这个做"**：用户贴链接或发文件时不走推荐，`reference --ref` 把该参考写成第 6 格唯一方向并记进 `assets.json` 的来源；进学习模式拆出风格与节奏特征，与风格目录比对，最接近的 key 用 `--style-key` 给出，差异写 `--notes`（存为 `style_notes`）；参考片的结构同时给编剧页做故事线参考。确认后问是否存为本栏目默认（`change --scope series --set style.main=…`）。学画面语言、结构、节奏与素材用法：不用参考片本身的画面、字体与音乐；它用的素材类型和配比写进第 7 格，本片按 [素材来源](asset-sources.md#9-本片真实素材与出处账) 另找同类公开素材。工作区里有这条参考片的蓝图（`refcheck/<编号>/蓝图.json`，配套的 `vvai-xumu-refcheck` 写的）时，不走这里，改按 [按蓝图剪](blueprint.md)：学员标了"不要"的项不照参考片，标了"改"的项按他写的改。
 
 ## 6. 与下游的对接
 

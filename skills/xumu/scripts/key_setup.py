@@ -285,16 +285,18 @@ def make_server(var, verify=None, saver=save, timeout=900, port=0):
             self._send(200, page, 'text/html; charset=utf-8')
 
         def do_POST(self):
+            # read the (small) body before any reply: closing a socket with unread data resets the connection on Windows
+            n = min(int(self.headers.get('Content-Length') or 0), 4096)
+            body = self.rfile.read(n).decode('utf-8', 'replace')
             if not self._ours():
                 return self._send(403, '{}')
             reply = lambda ok, text: self._send(200, json.dumps({'ok': ok, 'msg': text}, ensure_ascii=False))
             if self.server.result:
                 return reply(True, '已经保存过了，可以关掉这个页面。')
-            n = min(int(self.headers.get('Content-Length') or 0), 4096)
-            key = (parse_qs(self.rfile.read(n).decode('utf-8', 'replace')).get('key') or [''])[0].strip()
+            key = (parse_qs(body).get('key') or [''])[0].strip()
             if not valid_key(key):
                 return reply(False, '格式不对：密钥应是一串英文字母、数字和符号，没有空格和中文。请重新复制')
-            note = '已保存（没有在线验证）'
+            note = '没有在线验证'
             if verify:
                 ok, note = verify(key)
                 if not ok:

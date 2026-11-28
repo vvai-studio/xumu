@@ -81,6 +81,42 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(iso['spec']['palette'], ['#112233'])
         self.assertIn('isometric', run('list', '--root', str(self.out)))
 
+    def test_sync_keeps_hand_written_styles_and_reads_content(self):
+        run('sync-catalog', '--catalog', str(self.catalog), '--out', str(self.out))
+        p = self.out / 'isometric' / 'style.json'
+        d = json.loads(p.read_text(encoding='utf-8'))
+        d['family'] = 'X. 用户新增'
+        d['look'] = '手写的长观感'
+        d['spec']['signature_moves'] = ['手写动作一', '手写动作二']
+        d['content'] = {'material_mix': {'real_screenshot': [0.2, 0.4], 'drawn': [0.6, 0.8]}}
+        p.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
+        self.catalog.write_text(CATALOG.replace('`isometric` 等距 2.5D **有参考片**', '`isometric` 等距 2.5D').replace('等距网格', '目录缩写'), encoding='utf-8')
+        run('sync-catalog', '--catalog', str(self.catalog), '--out', str(self.out))
+        d = json.loads(p.read_text(encoding='utf-8'))
+        self.assertEqual(d['look'], '手写的长观感')                       # 用户新增风格的描述不被目录缩写覆盖
+        self.assertEqual(d['spec']['signature_moves'], ['手写动作一', '手写动作二'])
+        self.assertTrue(d['needs_assets'])                                 # 真实素材占比 > 0 推出需要素材
+        self.assertIn('content', d)
+        self.assertFalse(style_tools.content_needs_assets({'content': {'material_mix': {'drawn': [1, 1], 'real_footage': [0, 0]}}}))
+
+    def test_learned_styles_record_content_and_structure(self):
+        specs = style_tools.all_specs()
+        keys = ['dark-evidence-flythrough', 'news-timeline-explainer', 'paper-canvas-product-demo', 'oneshot-3d-review', 'chapter-ritual-decode']
+        if not all(k in specs for k in keys):
+            self.skipTest('这几种风格只在完整版')
+        for k in keys:
+            c = specs[k].get('content') or {}
+            self.assertTrue(style_tools.content_needs_assets(specs[k]), k)
+            self.assertTrue(specs[k]['needs_assets'], k)
+            self.assertGreaterEqual(len(c.get('segments', [])), 3, k)
+            for field in ('warmup', 'attribution', 'measured_from'):
+                self.assertTrue(c.get(field), (k, field))
+            for seg in c['segments']:
+                for cid in seg.get('cards', []):
+                    self.assertTrue(list((style_tools.SKILL / 'library' / 'cards').glob(cid + '-*.md')), (k, cid))
+        self.assertEqual(specs['chapter-ritual-decode']['content']['extends'], 'dark-evidence-flythrough')
+        self.assertNotIn('自己用 HTML 画的界面', specs['paper-canvas-product-demo']['implementation'])
+
     def test_real_catalog_entries(self):
         rows = style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8'))
         full = any(s.get('inspired_by') for s in style_tools.all_specs().values())   # 免费版不带这 171 种
