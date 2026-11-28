@@ -203,6 +203,13 @@ class PageServerTests(unittest.TestCase):
         t.join(5)
         self.assertFalse(t.is_alive())
 
+    def test_an_unchecked_save_says_saved_once(self):
+        self.start()
+        reply = self.post_key(KEY)[1]
+        self.assertTrue(reply['ok'])
+        self.assertIn('已保存（没有在线验证）', reply['msg'])
+        self.assertEqual(reply['msg'].count('已保存'), 1)
+
     def test_a_refused_save_tells_the_user_what_to_do(self):
         def refuse(var, key):
             raise PermissionError(5, 'denied')

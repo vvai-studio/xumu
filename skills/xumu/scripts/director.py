@@ -749,7 +749,7 @@ def cmd_reference(args):
     dump(json_file, doc)
     assets_file = Path(args.edit) / 'assets.json'
     assets = load(assets_file) if assets_file.exists() else {'sources': []}
-    assets.setdefault('sources', []).append({'kind': 'style-reference', 'ref': ref, 'use': '只学画面语言、结构与节奏参数，不复制素材、字体与音乐', 'added': today()})
+    assets.setdefault('sources', []).append({'kind': 'style-reference', 'ref': ref, 'use': '学画面语言、结构、节奏与素材用法；不用参考片本身的画面、字体与音乐，素材按它的类型和配比为本片另找同类公开来源', 'added': today()})
     dump(assets_file, assets)
     brand, series_item = channel_for(doc)
     write_md(doc, args.edit, brand, series_item)

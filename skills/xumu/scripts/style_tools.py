@@ -98,6 +98,24 @@ def spec_from_row(row):
     }
 
 
+REAL_MATERIAL = ('real_screenshot', 'real_footage', 'screen_recording', 'user')
+
+
+def is_hand_written(spec):
+    return str(spec.get('family', '')).startswith('X.') or bool(spec.get('spec', {}).get('signature_moves_custom'))
+
+
+def content_needs_assets(spec):
+    """content.material_mix 里任何一类真实素材的上限 > 0，就是需要素材的风格。"""
+    mix = (spec.get('content') or {}).get('material_mix') or {}
+    for kind in REAL_MATERIAL:
+        v = mix.get(kind)
+        top = v[-1] if isinstance(v, (list, tuple)) and v else v
+        if isinstance(top, (int, float)) and top > 0:
+            return True
+    return False
+
+
 def cmd_sync(args):
     catalog = Path(args.catalog) if args.catalog else CATALOG
     out = Path(args.out) if args.out else STYLES
@@ -109,13 +127,18 @@ def cmd_sync(args):
         if file.exists() and not args.force:
             current = load(file)
             changed = False
-            # 目录文字变了就跟着更新描述性字段；spec / gallery / verified_in 是人填的，不动
-            for field in ('name', 'family', 'look', 'signature', 'fits', 'implementation', 'tags', 'template', 'reference', 'needs_assets', 'components'):
+            # 目录文字变了就跟着更新描述性字段；spec / content / gallery / verified_in 是人填的，不动。
+            # 用户新增的风格（X. 大类）和标了 signature_moves_custom 的，描述和标志动作是手写的，目录只有缩写，不覆盖
+            hand = is_hand_written(current)
+            fresh['needs_assets'] = fresh['needs_assets'] or content_needs_assets(current)
+            fields = ('name', 'family', 'template', 'needs_assets') if hand else \
+                ('name', 'family', 'look', 'signature', 'fits', 'implementation', 'tags', 'template', 'reference', 'needs_assets', 'components')
+            for field in fields:
                 if current.get(field) != fresh[field]:
                     current[field] = fresh[field]
                     changed = True
             # 标志动作从目录拆出来，也跟着目录走；想自己写就加 spec.signature_moves_custom=true
-            if not current.get('spec', {}).get('signature_moves_custom') and current.get('spec', {}).get('signature_moves') != fresh['spec']['signature_moves']:
+            if not hand and current.get('spec', {}).get('signature_moves') != fresh['spec']['signature_moves']:
                 current.setdefault('spec', {})['signature_moves'] = fresh['spec']['signature_moves']
                 changed = True
             if changed:
@@ -566,7 +589,7 @@ def cmd_learn(args):
              'cuts_per_min': cuts_per_min, 'motion_mean': round(motion, 2), 'luma_mean': round(luma, 1),
              'strength_hint': strength, 'palette': palette, 'keyframes': keyframes,
              'sample': str(sample.relative_to(media)).replace('\\', '/') if sample.exists() else '',
-             'license': '只学画面语言、结构与节奏参数；不复制素材、字体与音乐', 'added': __import__('datetime').date.today().isoformat()}
+             'license': '学画面语言、结构、节奏与素材用法；不用参考片本身的画面、字体与音乐，素材按它的类型和配比为本片另找同类公开来源', 'added': __import__('datetime').date.today().isoformat()}
     dump(out_dir / 'meta.json', entry)
     index['refs'].append(entry)
     dump(index_file, index)

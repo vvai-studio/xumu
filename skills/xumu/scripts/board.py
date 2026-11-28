@@ -95,6 +95,8 @@ def edit_state(edit, media):
     if doc:
         options = doc['grids'].get('6', {}).get('style_options') or []
         for o in options:
+            if not isinstance(o, dict):  # 手写或旧版决策书里可能是纯字符串
+                continue
             o['frame_url'] = frame_url(o.get('frame', ''), media)
     return state
 

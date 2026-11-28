@@ -6,13 +6,13 @@
 
 每种风格一个目录 `library/styles/<key>/`，`style.json` 随 Skill 发布；代表帧、样片和用户的参考片媒体在工作区 `library-media/`（见 [风格参考片库](style-library.md)，P5 第二步）。
 
-`style.json` 由 `style_tools.py sync-catalog` 从 [风格目录](style-catalog.md) 生成，描述性字段（名称、大类、观感、标志动作、适合内容、实现、模板、参考片、组件）跟着目录走，再同步时自动更新；`spec`、`gallery`、`verified_in` 是人填的，同步不碰。
+`style.json` 由 `style_tools.py sync-catalog` 从 [风格目录](style-catalog.md) 生成，描述性字段（名称、大类、观感、标志动作、适合内容、实现、模板、参考片、组件）跟着目录走，再同步时自动更新；`spec`、`content`、`gallery`、`verified_in` 是人填的，同步不碰。用户新增的风格（大类 `X.`）和标了 `spec.signature_moves_custom` 的，描述性字段和标志动作也不随目录覆盖。
 
 | 字段 | 说明 | 谁填 |
 |---|---|---|
 | `template` | `assets/templates/<key>` 存在时自动填；有模板 = L0 可用 | 自动 |
 | `reference` | 目录里的 `mg15:` 编号；有参考片源码 = L1 可用 | 自动 |
-| `needs_assets` | 目录标了"需素材" | 自动 |
+| `needs_assets` | 目录标了"需素材"，或 `content.material_mix` 里真实素材的上限大于 0 | 自动 |
 | `spec.palette` | 十六进制色板，空 = 待定，首次成片后从通过验收的帧里取 | 人 |
 | `spec.palette_status` | `verified`（来自成片或模板）/ `draft`（按观感猜的，待校准） | 人 |
 | `spec.fonts` | 标题 / 正文 / 手写字体名，许可按 [素材来源](asset-sources.md) | 人 |
@@ -21,10 +21,11 @@
 | `spec.min_dwell_s` | 带文字的镜头最短停留，默认 1.2 秒 | 默认 + 人 |
 | `spec.signature_moves` | 标志动作，从目录拆出；整片自检"风格一致"按它逐条核对 | 自动 + 人 |
 | `spec.forbidden` | 这种风格里不该出现的东西（词），和栏目 `avoid`、品牌 `forbidden` 合并后检查 | 人 |
-| `spec.brief` | 文字参考，六段：`scene` 画面构成、`material` 色彩与材质、`type` 文字与版式、`motion` 运动语法、`camera` 镜头与节奏、`narration` 口播适配。有这一项的风格，写镜头 brief 时以它为准 | 人 |
+| `spec.brief` | 文字参考，六段：`scene` 画面构成、`material` 色彩与材质（注意：不是素材，素材写在 `content`）、`type` 文字与版式、`motion` 运动语法、`camera` 镜头与节奏、`narration` 口播适配。有这一项的风格，写镜头 brief 时以它为准 | 人 |
 | `spec.concept_prompt` | 图片参考的提示词：一段直接描述画面的文字，`gallery concept` 优先用它出示意帧；为空时按观感和标志动作拼 | 人 |
 | `gallery.frame / sample / frame_kind` | 代表帧与样片路径；`frame_kind` 为 `render`（真渲染）或 `concept`（生图示意） | P5 第二步 |
-| `verified_in` | 在哪些项目里实际跑通过 | 人 |
+| `content` | 内容与结构，学参考片时必填：`material_mix` 各类素材占比区间（`real_screenshot` 真实截图、`real_footage` 实拍或新闻画面、`screen_recording` 录屏、`drawn` 代码画的示意、`generated` AI 生成）；`segments` 段落表（作用、时长占比、用什么素材、对应手法卡）；`warmup` 开头怎么热身；`attribution` 出处怎么标；`measured_from` 数字从哪量的、精度；`extends` 共性沿用的另一种风格；可选 `short_form` 30–60 秒样片的分段与配比（和长片不同时写）、`translation` 外文原句怎么配译条。编剧排第 4 格、导演定第 7 格、样片取段、验收"素材与结构"都按它 | 人 |
+| `verified_in` | 在哪些项目里实际跑通过；只验过动效没验素材层的，写明"素材层未验" | 人 |
 
 ```text
 python <skill>/scripts/style_tools.py sync-catalog              # 目录改了之后补齐 / 更新描述
