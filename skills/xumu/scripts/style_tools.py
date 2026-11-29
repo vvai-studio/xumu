@@ -5,6 +5,10 @@
   list / show    看有哪些规范、某条写了什么
   set            改规范里的字段（例如补色板）：set whiteboard-world spec.palette='["#ffffff","#2b2b2b"]'
   check          按决策书的自由度与主风格检查 visual-plan.json；可选对渲染静帧做色板比对；报告写进 verify/
+  dims           学风格七项（字幕、画中画、出镜人、声音、开头结尾、图表、重复与变化）填了哪些
+  learn          参考片 → 特征与关键帧；--deep 出深度测量包（转写、切点、4 fps 长图、统计），见 references/style-learn.md
+  archive        把拆解、区分说明收进测量包，style.json 写 learned.breakdown
+  strip          测量包里某几个时刻前后的 30 fps 帧条，逐帧量动画；--key 存关键帧
 
 规范是"锁住什么"的清单：时序与可读性、风格标志动作、禁用项锁死；色板、字体、插画这些放开给频道档案。
 分数之外的判断（像不像这种风格）仍靠看帧。
@@ -180,6 +184,54 @@ def cmd_show(args):
     if not s:
         raise SystemExit(f'没有这条规范：{args.key}')
     print(json.dumps(s, ensure_ascii=False, indent=2))
+
+
+# 学风格第 3 步第 13 项：做出来像不像参考片，多半差在这七项（见 references/style-learn.md）
+LEARN_DIMS = (
+    ('字幕与大字强调', ('spec', 'captions')),
+    ('画中画与 B-roll 的框', ('spec', 'broll')),
+    ('出镜人物', ('spec', 'presenter')),
+    ('声音', ('spec', 'sound')),
+    ('开头与结尾', ('content', 'warmup'), ('content', 'ending')),
+    ('图标、贴纸与图表', ('spec', 'graphics')),
+    ('重复与变化', ('spec', 'variation')),
+)
+
+
+def learn_dims(spec):
+    """七项各填没填：[(名称, 字段, 状态)]，状态 已填 / 空 / 有不确定。
+    spec.presenter 写 null 表示没人出镜，也算填了；字段里有非空的 uncertain 记"有不确定"。"""
+    out = []
+    for name, *paths in LEARN_DIMS:
+        values, present = [], True
+        for a, b in paths:
+            block = spec.get(a) or {}
+            if b not in block:
+                present = False
+                continue
+            values.append(block[b])
+        fields = ' + '.join(f'{a}.{b}' for a, b in paths)
+        if not present or any(v in ('', [], {}) for v in values):
+            status = '空'
+        elif any(isinstance(v, dict) and v.get('uncertain') for v in values):
+            status = '有不确定'
+        else:
+            status = '已填'
+        out.append((name, fields, status))
+    return out
+
+
+def cmd_dims(args):
+    s = all_specs(args.root).get(args.key)
+    if not s:
+        raise SystemExit(f'没有这条规范：{args.key}')
+    rows = learn_dims(s)
+    for name, fields, status in rows:
+        print(f'{status:<4}  {name}（{fields}）')
+    empty = [r[0] for r in rows if r[2] == '空']
+    print(f'七项：已填 {sum(r[2] != "空" for r in rows)}，空 {len(empty)}' + (f'（{"、".join(empty)}）' if empty else ''))
+    if args.strict and empty:
+        raise SystemExit(1)
 
 
 def parse_value(text):
@@ -544,8 +596,13 @@ def cmd_learn(args):
         raise SystemExit(f'参考片不存在：{src}')
     root = Path(args.root) if args.root else STYLES
     key = args.key
+    deep = getattr(args, 'deep', False)
+    if args.scene is None:
+        args.scene = DEEP_SCENE if deep else 0.3
     spec_file = root / key / 'style.json'
-    if not spec_file.exists():
+    if deep:
+        spec = None     # 深度模式只测量：key 可以是暂定名，规范到第 5 步（入库草稿）才写，见 references/style-learn.md
+    elif not spec_file.exists():
         if not args.title:
             raise SystemExit(f'{key} 不是目录里的风格；新风格要给 --title，并先在 style-catalog.md 加条目')
         spec = {'schema_version': 1, 'key': key, 'name': args.title, 'family': 'X. 用户新增', 'kind': 'style',
@@ -590,9 +647,20 @@ def cmd_learn(args):
              'strength_hint': strength, 'palette': palette, 'keyframes': keyframes,
              'sample': str(sample.relative_to(media)).replace('\\', '/') if sample.exists() else '',
              'license': '学画面语言、结构、节奏与素材用法；不用参考片本身的画面、字体与音乐，素材按它的类型和配比为本片另找同类公开来源', 'added': __import__('datetime').date.today().isoformat()}
+    if deep:
+        entry['file'] = str(src.resolve())
+        entry['width'], entry['height'] = info.get('width'), info.get('height')
+        entry['deep'] = deep_kit(src, out_dir, duration, cuts, info, args)
     dump(out_dir / 'meta.json', entry)
     index['refs'].append(entry)
     dump(index_file, index)
+    if deep:
+        d = entry['deep']
+        print(f'{key} 第 {n} 份参考（深度）：{duration:.0f}s，{d["shots"]} 个镜头（scene>{args.scene}，{cuts_per_min}/分钟），'
+              f'长图 {d["sheets"]} 张，转写{"有" if d["transcript"] else "无"}' + (f'，分 {d["chunks"]} 段（每段 {CHUNK_S // 60} 分钟）' if d['chunks'] else ''))
+        print(f'测量包：{out_dir}（cuts/ cuts.txt sheets/ stats.md key/' + (' transcript.srt words.json' if d['transcript'] else '') + (' chunks.json' if d['chunks'] else '') + '）')
+        print('规范没动：拆解、查重后在第 5 步写入草稿（references/style-learn.md）；逐帧量动画用 strip --dir <测量包> --at <秒>')
+        return
     changed = []
     if not spec['spec'].get('palette') and palette:
         spec['spec']['palette'] = palette
@@ -602,11 +670,379 @@ def cmd_learn(args):
         mid = keyframes[len(keyframes) // 2]
         spec['gallery'] = {'frame': mid, 'sample': entry['sample'], 'frame_kind': 'reference'}
         changed.append('代表帧（reference，仅本机）')
-    spec['learned'] = {'refs': n, 'cuts_per_min': cuts_per_min, 'motion_mean': round(motion, 2), 'strength_hint': strength}
+    spec['learned'] = {**(spec.get('learned') or {}), 'refs': n, 'cuts_per_min': cuts_per_min, 'motion_mean': round(motion, 2),
+                       'strength_hint': strength}     # 保留 breakdown 等已有字段
     dump(spec_file, spec)
     print(f'{key} 第 {n} 份参考：{duration:.0f}s，{len(cuts)} 个切点（{cuts_per_min}/分钟），运动 {motion:.1f}，亮度 {luma:.0f} → 动作档位提示 {strength}')
     print(f'色板 {" ".join(palette) or "无"}；关键帧 {len(keyframes)} 张，样片 {"有" if sample.exists() else "无"}；存 {out_dir}')
     print('规范更新：' + ('、'.join(changed) if changed else '无（已有色板与代表帧）') + '；特征存 refs.json，不进仓库')
+
+
+# ---------------------------------------------------------------- 深度学习：测量包（7 步流程第 2 步，见 references/style-learn.md）
+
+DEEP_SCENE = 0.25          # 深度模式的场景切点阈值（gt(scene,0.25)）
+SHEET_FPS = 4              # 长图每秒 4 帧
+SHEET_COLS, SHEET_ROWS = 6, 10
+CHUNK_S = 180              # 超过 3 分钟的片子按 3 分钟一段分给子 agent
+KEY_CANDIDATES = 5
+
+
+def fmt_tc(t):
+    """秒 → m:ss.ss（长图、帧条、cuts.txt 共用的时间码）。"""
+    t = max(0.0, float(t))
+    m = int(t // 60)
+    return f'{m}:{t - m * 60:05.2f}'
+
+
+def tc_name(t):
+    """秒 → 文件名里的时间：0083.467（按名字排序就是按时间）。"""
+    return f'{float(t):08.3f}'
+
+
+def srt_time(t):
+    ms = int(round(float(t) * 1000))
+    h, ms = divmod(ms, 3600000)
+    m, ms = divmod(ms, 60000)
+    s, ms = divmod(ms, 1000)
+    return f'{h:02d}:{m:02d}:{s:02d},{ms:03d}'
+
+
+def write_srt(segments, path):
+    lines = []
+    for i, seg in enumerate(segments, 1):
+        lines += [str(i), f'{srt_time(seg["start"])} --> {srt_time(seg["end"])}', seg['text'], '']
+    Path(path).write_text('\n'.join(lines), encoding='utf-8')
+
+
+def whisper_segments(path, model='medium', language='zh', loader=None, decode=None):
+    """本地 faster-whisper 逐句 + 词级时间戳，不上传。loader / decode 同 transcribe_cloud.call_local（测试里换成替身）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import transcribe_cloud as tc
+    engine = (loader or tc.load_local_model)(model)
+    kw = {'initial_prompt': '以下是普通话的句子。'} if language in ('zh', 'zh-CN', 'yue') else {}
+    segments, _info = engine.transcribe((decode or tc.audio_samples)(path), language=language, word_timestamps=True,
+                                        beam_size=5, vad_filter=False, **kw)
+    out = []
+    for seg in segments:
+        words = [{'text': w.word.strip(), 'start': round(float(w.start), 3), 'end': round(float(w.end), 3)}
+                 for w in (seg.words or []) if w.word.strip()]
+        text = seg.text.strip()
+        if text:
+            out.append({'start': round(float(seg.start), 3), 'end': round(float(seg.end), 3), 'text': text, 'words': words})
+    return out
+
+
+def count_chars(text):
+    """口播字数：汉字（含假名）每个算 1，连续的字母数字算 1 个词。"""
+    return len(re.findall(r"[぀-ヿ㐀-鿿]|[A-Za-z0-9]+(?:[.'%-][A-Za-z0-9]+)*", text))
+
+
+def shot_lengths(duration, cuts):
+    bounds = [0.0] + sorted(c for c in cuts if 0 < c < duration) + [duration]
+    return [(bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1) if bounds[i + 1] > bounds[i]]
+
+
+def pauses(segments, min_gap=0.25):
+    """词与词之间 ≥ min_gap 的空隙：[(开始, 长度)]。"""
+    words = [w for seg in segments for w in seg['words']]
+    out = []
+    for a, b in zip(words, words[1:]):
+        gap = b['start'] - a['end']
+        if gap >= min_gap:
+            out.append((round(a['end'], 2), round(gap, 2)))
+    return out
+
+
+def chunk_plan(duration, segments, chunk_s=CHUNK_S):
+    """超过一段长度时按 chunk_s 切段：每段的起止、对应长图编号、字幕行号（1 起）。尾巴不到 30 秒并进最后一段。"""
+    if duration <= chunk_s:
+        return []
+    per_sheet = SHEET_COLS * SHEET_ROWS / SHEET_FPS
+    out, start, n = [], 0.0, 1
+    while start < duration - 0.5:
+        end = min(duration, start + chunk_s)
+        if duration - end < 30:
+            end = duration
+        lines = [i for i, seg in enumerate(segments, 1) if start <= seg['start'] < end]
+        out.append({'n': n, 'start': round(start, 2), 'end': round(end, 2), 'tc': f'{fmt_tc(start)}–{fmt_tc(end)}',
+                    'sheets': [int(start // per_sheet) + 1, int((end - 0.001) // per_sheet) + 1],
+                    'srt_lines': [lines[0], lines[-1]] if lines else []})
+        start, n = end, n + 1
+    return out
+
+
+def _dist(values, buckets):
+    return ', '.join(f'{lo}-{hi if hi else "+"}s:{sum(1 for x in values if x >= lo and (hi is None or x < hi))}' for lo, hi in buckets)
+
+
+def stats_md(src, duration, cuts, scene, segments, chunks):
+    import statistics
+    shots = shot_lengths(duration, cuts)
+    lens = [b - a for a, b in shots] or [duration]
+    per_min = [sum(1 for c in cuts if m * 60 <= c < (m + 1) * 60) for m in range(max(1, int(math.ceil(duration / 60))))]
+    longest = sorted(shots, key=lambda s: s[0] - s[1])[:5]
+    lines = ['# 测量统计', '', f'- 源：`{src}`', f'- 时长：{duration:.2f} s（{fmt_tc(duration)}）',
+             f'- 切点：ffmpeg `select=gt(scene,{scene})`，{len(cuts)} 个；逐个见 cuts.txt 和 cuts/', '',
+             '## 镜头', '', '| 项 | 值 |', '|---|---|',
+             f'| 镜头总数 | {len(lens)} |',
+             f'| 平均 / 中位镜头 | {statistics.mean(lens):.2f} s / {statistics.median(lens):.2f} s |',
+             f'| 最短 / 最长 | {min(lens):.2f} s / {max(lens):.2f} s |',
+             f'| 每分钟切 | {len(cuts) / duration * 60:.1f} 次 |' if duration else '| 每分钟切 | - |',
+             f'| 镜头长度分布 | {_dist(lens, [(0, 1), (1, 2), (2, 4), (4, 8), (8, 15), (15, None)])} |',
+             f'| 逐分钟切点数 | {" / ".join(map(str, per_min))} |',
+             '| 最长 5 个镜头 | ' + '；'.join(f'{fmt_tc(a)}–{fmt_tc(b)}（{b - a:.1f} s）' for a, b in longest) + ' |', '',
+             '注意：scene 阈值只抓"整幅换画面"。模糊沉底、叠化、同底换层、素材自带的快切都会让这里的数和"作者的剪法"不一样，'
+             '拆解时逐张看长图再定，写清哪些切点不算作者的剪法。', '', '## 口播', '']
+    if segments:
+        text = ''.join(seg['text'] for seg in segments)
+        chars = count_chars(text)
+        speak = sum(seg['end'] - seg['start'] for seg in segments)
+        gaps = pauses(segments)
+        g = [x[1] for x in gaps]
+        top = sorted(gaps, key=lambda x: -x[1])[:5]
+        lines += ['| 项 | 值 |', '|---|---|',
+                  f'| 句数（whisper 分句） | {len(segments)} |',
+                  f'| 字数（汉字 + 英文词） | {chars} |',
+                  f'| 有声时长 | {speak:.1f} s（占全片 {speak / duration:.0%}） |' if duration else f'| 有声时长 | {speak:.1f} s |',
+                  f'| 每秒字数（按有声时长 / 按全片） | {chars / speak:.2f} / {chars / duration:.2f} |' if speak and duration else '| 每秒字数 | - |',
+                  f'| 停顿（词间 ≥0.25 s） | {len(g)} 个；{_dist(g, [(0.25, 0.5), (0.5, 1.0), (1.0, 2.0), (2.0, None)])} |',
+                  f'| 停顿中位 / 最长 | {statistics.median(g):.2f} s / {max(g):.2f} s |' if g else '| 停顿中位 / 最长 | - |',
+                  '| 最长 5 个停顿 | ' + '；'.join(f'{fmt_tc(t)}（{d:.2f} s）' for t, d in top) + ' |', '']
+    else:
+        lines += ['没有转写（没装 faster-whisper、加了 --no-transcribe，或片子没有人声）。字数、停顿要另外量。', '']
+    if chunks:
+        lines += ['## 分段（超过 3 分钟，给并行子 agent）', '', '| 段 | 时间 | 长图 | 字幕行 |', '|---|---|---|---|']
+        lines += [f'| {c["n"]} | {c["tc"]} | sheet_{c["sheets"][0]:02d}–{c["sheets"][1]:02d} | '
+                  f'{"–".join(map(str, c["srt_lines"])) or "无"} |' for c in chunks]
+        lines.append('')
+    return '\n'.join(lines)
+
+
+def frame_font(size):
+    from PIL import ImageFont
+    for name in ('arial.ttf', 'DejaVuSans.ttf', 'Arial.ttf'):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def label(img, text, size):
+    """左上角黑底黄字时间码 / 帧号。"""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    font = frame_font(size)
+    box = d.textbbox((0, 0), text, font=font)
+    d.rectangle((0, 0, box[2] - box[0] + 8, box[3] - box[1] + 8), fill=(0, 0, 0))
+    d.text((4 - box[0], 4 - box[1]), text, fill=(255, 230, 0), font=font)
+
+
+def cell_size(width, height, long_side=320):
+    """一格的尺寸：横片宽 long_side，竖片高 long_side；保持比例、取偶数。"""
+    width, height = width or 16, height or 9
+    if width >= height:
+        cw, ch = long_side, long_side * height / width
+    else:
+        cw, ch = long_side * width / height, long_side
+    return int(round(cw / 2) * 2), int(round(ch / 2) * 2)
+
+
+def iter_frames(src, fps, cw, ch, start=None, length=None):
+    """ffmpeg 解出 fps 帧/秒、cw×ch 的 RGB 帧，逐帧给 PIL 图（流式，长片不爆内存）。"""
+    from PIL import Image
+    cmd = ['ffmpeg', '-hide_banner', '-nostats', '-v', 'error']
+    if start is not None:
+        cmd += ['-ss', f'{start:.3f}']
+    cmd += ['-i', str(src)]
+    if length is not None:
+        cmd += ['-t', f'{length:.3f}']
+    cmd += ['-an', '-vf', f'fps={fps},scale={cw}:{ch}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    size = cw * ch * 3
+    try:
+        while True:
+            buf = proc.stdout.read(size)
+            if len(buf) < size:
+                break
+            yield Image.frombytes('RGB', (cw, ch), buf)
+    finally:
+        proc.stdout.close()
+        proc.wait()
+
+
+def tile(cells, cols, cw, ch):
+    from PIL import Image
+    rows = max(1, math.ceil(len(cells) / cols))
+    sheet = Image.new('RGB', (cw * cols, ch * rows), (24, 24, 24))
+    for i, cell in enumerate(cells):
+        sheet.paste(cell, ((i % cols) * cw, (i // cols) * ch))
+    return sheet
+
+
+def write_sheets(src, out, width, height):
+    """全片 4 fps 长图，每格左上角印时间码（第 i 帧 = i/4 秒，按序号算、不累加浮点），6 列 × 10 行一张。"""
+    out.mkdir(parents=True, exist_ok=True)
+    cw, ch = cell_size(width, height)
+    per = SHEET_COLS * SHEET_ROWS
+    cells, n, i = [], 0, 0
+    for img in iter_frames(src, SHEET_FPS, cw, ch):
+        label(img, fmt_tc(i / SHEET_FPS), max(12, max(cw, ch) // 16))
+        cells.append(img)
+        i += 1
+        if len(cells) == per:
+            n += 1
+            tile(cells, SHEET_COLS, cw, ch).save(out / f'sheet_{n:02d}.jpg', quality=82)
+            cells = []
+    if cells:
+        n += 1
+        tile(cells, SHEET_COLS, cw, ch).save(out / f'sheet_{n:02d}.jpg', quality=82)
+    return n
+
+
+def grab(src, t, path, width=None):
+    vf = ['-vf', f'scale={width}:-2'] if width else []
+    subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', str(src), '-frames:v', '1',
+                    *vf, '-q:v', '3', str(path)], capture_output=True, timeout=120)
+    return Path(path).exists()
+
+
+def has_audio(src):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import footage
+    return bool((footage.probe(src) or {}).get('has_audio'))
+
+
+def deep_kit(src, out_dir, duration, cuts, info, args):
+    """深度测量包：transcript.srt / words.json、cuts/ + cuts.txt、4 fps 长图、stats.md、key/ 候选、chunks.json。"""
+    segments = []
+    model = getattr(args, 'whisper_model', None) or 'medium'
+    language = getattr(args, 'language', None) or 'zh'
+    if not getattr(args, 'no_transcribe', False):
+        import importlib.util
+        if getattr(args, 'loader', None) is None and importlib.util.find_spec('faster_whisper') is None:
+            print('没装 faster-whisper，跳过转写（setup_env.py 会装）；字数和停顿要另外量')
+        elif not has_audio(src):
+            print('参考片没有音轨，跳过转写')
+        else:
+            print(f'本地转写：faster-whisper {model}（CPU，medium 约音频长度的 0.8 倍）…')
+            segments = whisper_segments(src, model, language, loader=getattr(args, 'loader', None),
+                                        decode=getattr(args, 'decode', None))
+            write_srt(segments, out_dir / 'transcript.srt')
+            dump(out_dir / 'words.json', {'engine': f'faster-whisper:{model}', 'language': language, 'segments': segments})
+    cut_dir = out_dir / 'cuts'
+    cut_dir.mkdir(exist_ok=True)
+    shots = shot_lengths(duration, cuts)
+    rows = ['# 镜头表：序号  起点  终点  时长（秒）  起点时间码；起点帧图在 cuts/<起点>.jpg', f'# scene>{args.scene}，{len(shots)} 个镜头']
+    for i, (a, b) in enumerate(shots, 1):
+        grab(src, a + (0.04 if a == 0 else 0.0), cut_dir / f'{tc_name(a)}.jpg', 480)
+        rows.append(f'{i:4d}  {a:9.3f}  {b:9.3f}  {b - a:7.3f}   {fmt_tc(a)}')
+    (out_dir / 'cuts.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+    sheets = write_sheets(src, out_dir / 'sheets', info.get('width'), info.get('height'))
+    chunks = chunk_plan(duration, segments)
+    if chunks:
+        dump(out_dir / 'chunks.json', {'chunk_s': CHUNK_S, 'chunks': chunks})
+    (out_dir / 'stats.md').write_text(stats_md(src, duration, cuts, args.scene, segments, chunks), encoding='utf-8')
+    key_dir = out_dir / 'key'
+    key_dir.mkdir(exist_ok=True)
+    for k in range(KEY_CANDIDATES):
+        t = duration * (k + 0.5) / KEY_CANDIDATES
+        grab(src, t, key_dir / f'cand_{k + 1:02d}_{tc_name(t)}.jpg')
+    (key_dir / 'README.md').write_text('cand_* 是按时间均匀取的候选。拆解定下 top-5 招牌手法后，用\n'
+                                       '`style_tools.py strip --dir <测量包> --key --at <秒> …` 存成 key_NN_<秒>.jpg（原尺寸）。\n',
+                                       encoding='utf-8')
+    return {'scene': args.scene, 'shots': len(shots), 'sheets': sheets, 'sheet_fps': SHEET_FPS, 'sheet_grid': f'{SHEET_COLS}x{SHEET_ROWS}',
+            'transcript': bool(segments), 'whisper_model': model if segments else '', 'sentences': len(segments),
+            'chunks': len(chunks)}
+
+
+BREAKDOWN_FILES = ('拆解.md', '区分说明.md')
+
+
+def cmd_archive(args):
+    """学风格第 5 步：把拆解、区分说明（和长片的 chunks/*.md）收进测量包，style.json 写 learned.breakdown 指过去。
+    测量包在媒体目录，只在本机；做片时有这份拆解就查帧级数字，没有就只用 style.json。"""
+    work = Path(args.work)
+    if not (work / '拆解.md').is_file():
+        raise SystemExit(f'{work} 里没有 拆解.md')
+    media = media_root(args.media)
+    refs = media / 'styles' / args.key / 'refs'
+    if args.ref:
+        kit = refs / f'{int(args.ref):02d}'
+    else:
+        kits = sorted(d for d in refs.glob('[0-9][0-9]') if d.is_dir()) if refs.is_dir() else []
+        if not kits:
+            raise SystemExit(f'{refs} 里没有测量包：先 learn --deep，或给 --ref')
+        kit = kits[-1]
+    kit.mkdir(parents=True, exist_ok=True)
+    copied = []
+    for name in BREAKDOWN_FILES:
+        if (work / name).is_file():
+            shutil.copy2(work / name, kit / name)
+            copied.append(name)
+    chunk_md = sorted((work / 'chunks').glob('*.md')) if (work / 'chunks').is_dir() else []
+    if chunk_md:
+        (kit / 'chunks').mkdir(exist_ok=True)
+        for f in chunk_md:
+            shutil.copy2(f, kit / 'chunks' / f.name)
+        copied.append(f'chunks/ {len(chunk_md)} 份')
+    rel = (kit / '拆解.md').relative_to(media).as_posix()
+    root = Path(args.root) if args.root else STYLES
+    spec_file = root / args.key / 'style.json'
+    if spec_file.exists():
+        spec = load(spec_file)
+        spec['learned'] = {**(spec.get('learned') or {}), 'breakdown': rel}
+        dump(spec_file, spec)
+        note = f'style.json 写了 learned.breakdown = {rel}'
+    else:
+        note = f'还没有 {spec_file}：写规范时加 "learned": {{"breakdown": "{rel}"}}'
+    print(f'收进测量包 {kit}：' + '、'.join(copied))
+    print(note + '（只在本机，不进仓库）')
+
+
+def cmd_strip(args):
+    """关键时刻前后按 30 fps 导出帧条：逐帧量落定帧数、曲线、过冲、错帧；--key 另存原尺寸帧到 key/。"""
+    if args.dir:
+        ref_dir = Path(args.dir)
+        meta = load(ref_dir / 'meta.json')
+        src = Path(meta.get('file') or '')
+        out = Path(args.out) if args.out else ref_dir / 'strips'
+        info = {'width': meta.get('width'), 'height': meta.get('height')}
+    else:
+        if not args.ref or not args.out:
+            raise SystemExit('给 --dir <测量包>，或 --ref <视频> --out <目录>')
+        ref_dir, src, out = None, Path(args.ref), Path(args.out)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import footage
+        info = footage.probe(src) or {}
+    if not src.is_file():
+        raise SystemExit(f'找不到参考片：{src}（测量包 meta.json 的 file 字段）')
+    out.mkdir(parents=True, exist_ok=True)
+    cw, ch = cell_size(info.get('width'), info.get('height'), args.width)
+    for t in args.at:
+        start = max(0.0, t - args.before)
+        cells = []
+        for i, img in enumerate(iter_frames(src, args.fps, cw, ch, start=start, length=args.before + args.after)):
+            label(img, f'f{i + 1:02d} {fmt_tc(start + i / args.fps)}', max(11, max(cw, ch) // 18))
+            cells.append(img)
+        if not cells:
+            print(f'{fmt_tc(t)}：没取到帧（超出片长？）')
+            continue
+        path = out / f'strip_{tc_name(t)}.jpg'
+        tile(cells, args.cols, cw, ch).save(path, quality=85)
+        print(f'{fmt_tc(t)}：{len(cells)} 帧（{args.fps:g} fps，f01 = {start:.3f} s）→ {path}')
+    if args.key:
+        key_dir = (ref_dir / 'key') if ref_dir else out / 'key'
+        key_dir.mkdir(parents=True, exist_ok=True)
+        n = len(list(key_dir.glob('key_*.jpg')))
+        for t in args.at:
+            n += 1
+            path = key_dir / f'key_{n:02d}_{tc_name(t)}.jpg'
+            if grab(src, t, path):
+                print(f'关键帧 → {path}')
 
 
 # ---------------------------------------------------------------- 画廊：示意帧、索引页
@@ -853,6 +1289,12 @@ def main(argv=None):
     p.add_argument('--root')
     p.set_defaults(func=cmd_show)
 
+    p = sub.add_parser('dims', help='学风格的七项（字幕、画中画、出镜人、声音、开头结尾、图表、重复与变化）填了哪些')
+    p.add_argument('key')
+    p.add_argument('--strict', action='store_true', help='有空项就返回非零')
+    p.add_argument('--root')
+    p.set_defaults(func=cmd_dims)
+
     p = sub.add_parser('set', help='改规范字段')
     p.add_argument('key')
     p.add_argument('--set', action='append', required=True, help="字段=值，如 spec.palette='[\"#fff\",\"#2b2b2b\"]'")
@@ -893,10 +1335,35 @@ def main(argv=None):
     p.add_argument('--source', help='来源链接或说明')
     p.add_argument('--note')
     p.add_argument('--keyframes', type=int, default=8)
-    p.add_argument('--scene', type=float, default=0.3)
+    p.add_argument('--scene', type=float, help='场景切点阈值，默认 0.3；--deep 时 0.25')
+    p.add_argument('--deep', action='store_true', help='深度测量包（7 步流程第 2 步）：转写、切点图、4 fps 长图、stats.md、key/；不改规范')
+    p.add_argument('--whisper-model', help='--deep 转写用的 faster-whisper 模型，默认 medium')
+    p.add_argument('--language', default='zh')
+    p.add_argument('--no-transcribe', action='store_true', help='--deep 时不转写')
     p.add_argument('--media')
     p.add_argument('--root')
     p.set_defaults(func=cmd_learn)
+
+    p = sub.add_parser('archive', help='把拆解、区分说明收进测量包，style.json 写 learned.breakdown（只在本机）')
+    p.add_argument('--key', required=True, help='最终的风格 key（测量包在 <media>/styles/<key>/refs/）')
+    p.add_argument('--work', required=True, help='这次学习的工作夹（有 拆解.md、区分说明.md、chunks/）')
+    p.add_argument('--ref', type=int, help='测量包编号，默认最新一份')
+    p.add_argument('--media')
+    p.add_argument('--root')
+    p.set_defaults(func=cmd_archive)
+
+    p = sub.add_parser('strip', help='关键时刻前后按 30 fps 导出带帧号的帧条，逐帧量动画；--key 存 top-5 关键帧')
+    p.add_argument('--dir', help='learn --deep 的测量包目录（refs/<n>/），从 meta.json 找原片')
+    p.add_argument('--ref', help='或直接给视频文件（要配 --out）')
+    p.add_argument('--out', help='默认 <测量包>/strips/')
+    p.add_argument('--at', type=float, nargs='+', required=True, help='时刻（秒），可给多个')
+    p.add_argument('--before', type=float, default=0.3)
+    p.add_argument('--after', type=float, default=1.7)
+    p.add_argument('--fps', type=float, default=30)
+    p.add_argument('--cols', type=int, default=10)
+    p.add_argument('--width', type=int, default=320, help='每格长边像素')
+    p.add_argument('--key', action='store_true', help='同时把这些时刻的原尺寸帧存进 key/key_NN_<秒>.jpg')
+    p.set_defaults(func=cmd_strip)
 
     p = sub.add_parser('gallery', help='代表帧：生图示意、登记真帧、索引页')
     g = p.add_subparsers(dest='gallery_cmd', required=True)

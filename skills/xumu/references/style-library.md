@@ -67,7 +67,7 @@ python <skill>/scripts/style_tools.py recommend --content 记录 --tone 中 --js
 
 ## 3. 学习：用户的参考片进库
 
-用户发来一支喜欢的片子说"学一下这个风格"时，先按 [学习模式](learning.md) 取得文件（下载前说明来源与大小并取得同意），再：
+用户说"学习这个视频并加入风格 / 学这个风格"时，走完整的 [学风格七步](style-learn.md)：`learn --deep` 出测量包（转写、切点、4 fps 长图、统计、关键帧），拆解、查重、写规范与卡片、做真实素材样片，最后一次交付。下面是不做深度拆解、只想快速补色板和代表帧时的粗扫。先按 [学习模式](learning.md) 取得文件（下载前说明来源与大小并取得同意），再：
 
 ```text
 python <skill>/scripts/style_tools.py learn --ref <本地视频> --key <风格key> [--title <新风格名>] [--source <链接>] [--note …] [--keyframes 8]

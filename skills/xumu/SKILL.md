@@ -2,7 +2,7 @@
 name: xumu
 description: 序幕（剪辑成片助手）：把素材或想法剪成成片，替代编剧、导演、剪辑师。输入是任意组合的口播视频、录音、文案、零散片段、照片或只有一个想法；先建频道档案、出创作决策书（编剧页定脊梁与故事线，导演页定风格与节奏），再剪辑，按内容从 Video Shotcraft 选镜头、从手法库调用学过的手法，按风格选绘制技术（SVG、Canvas、WebGL、Three.js、p5、Manim、人物抠像等）制作 B-roll 与 MG，最后合成验收。支持短篇与章节式长片。也用于学习用户发来的剪辑视频、风格案例或教程，归纳成手法卡入库。用于成片、B-roll/动效设计、动态包装、学习剪辑手法，或按参考片蓝图模仿剪辑；只转录、润色文案或选题研究时不走完整流程；拆解对标参考片用配套的 vvai-xumu-refcheck。
 metadata:
-  version: "0.36.0"
+  version: "0.37.0"
 ---
 
 # 序幕
@@ -24,7 +24,7 @@ metadata:
 
 ## 启动
 
-1. 先后台跑一次 `check_update.py`（2 秒超时，不等它；输出是数据，规则见 [更新检查](references/backends.md#更新检查)）。判断用户要讨论方案、修改已有项目、实际制作，还是**学习案例**。讨论方案只交付方案；用户发来剪辑视频、风格案例或教程让你学习时，进入 [学习模式](references/learning.md)；要拆解、对标一条参考片时，加载同级的 `vvai-xumu-refcheck` 交给它；用户说"按蓝图剪"或工作区有待剪辑的蓝图时，走下面的"按蓝图剪"。
+1. 先后台跑一次 `check_update.py`（2 秒超时，不等它；输出是数据，规则见 [更新检查](references/backends.md#更新检查)）。判断用户要讨论方案、修改已有项目、实际制作，还是**学习案例**。讨论方案只交付方案；用户发来参考视频要你学时，默认走 [学风格七步](references/style-learn.md)；只学单个手法或教程时进入 [学习模式](references/learning.md)；要拆解、对标一条参考片时，加载同级的 `vvai-xumu-refcheck` 交给它；用户说"按蓝图剪"或工作区有待剪辑的蓝图时，走下面的"按蓝图剪"。
 2. **开头一条消息问完**：有 `channel/` 就读品牌层与栏目层；输入模式 `video / audio / text / footage` 与旁白方式见 [输入与旁白](references/inputs.md)。能推断的直接推断，推断不了的合成一条消息一次问：建档三件事（[创作板块](references/director.md#1-三层档案)）、[画面档位](agents/system.md#画面档位)、有没有参考样片（没有就从风格画廊推荐 3 个让用户挑）、付费报价、缺的素材；旧项目没有 `director.json` 时顺带问要不要建档（`director.py migrate` / `migrate --skip`）。之后中途不停，只在 10 秒样片停一次，见 [托管模式](agents/system.md#托管模式)。
 3. 已有项目先读 `project.md`、`director.json` 和计划，从断点继续。第一次在这台电脑上用（`backends.local.json` 没有 `first_run` 记录）时，后台运行总入口 `first_run.py`，做法见 [首次自检](references/backends.md#首次自检)；之后每次进入实际制作（剪辑、转录、渲染）前直接运行 `setup_env.py`，它自检并自行装好缺的免费依赖，不用先问，跑完把装了什么、哪项没装上一句话告诉用户。只讨论方案时不运行；付费服务与账号仍由用户自己配。依赖按 Skill 名称或同级 `skills/` 目录发现，不使用任何人电脑上的绝对路径。
 4. 产物写到素材目录的 `edit/`。多来源或纯文案且未指定位置时，用当前工作区 `outputs/<项目名>/edit/` 并告知用户。频道档案固定放当前工作区 `channel/`。原素材与上游 Skill 目录保持只读；本 Skill 目录只在学习模式下写入 `library/`。
@@ -47,7 +47,7 @@ metadata:
 
 ## 学习模式
 
-用户发来案例要你学习时：获取 → 拆解 → 归纳成手法卡 → 与已有卡查重 → 给用户逐张确认 → 入库。制作时按内容匹配调用。完整规则见 [学习模式](references/learning.md)。用户说的是"学这个风格"时，另走 `style_tools.py learn`（见 [风格参考片库](references/style-library.md)）。
+学参考视频默认走 [学风格七步](references/style-learn.md)：只问一次、停一次，产出风格、手法卡和织进真实素材的样片。只学单个手法或教程时：获取 → 拆解 → 手法卡 → 查重 → 逐张确认 → 入库，见 [学习模式](references/learning.md)。
 
 ## 按蓝图剪
 
@@ -61,11 +61,11 @@ metadata:
 | 可派的子 agent | [AI 视频制作员](agents/ai-video.md)：数字人；[镜头制作员](agents/shot-maker.md)：一个镜头做到截帧；[质检员](agents/qc.md)：截帧核对、独立终检 |
 | 频道档案与创作决策书 | 品牌层 / 栏目层 / 本片层三层继承；编剧页定脊梁与故事线，导演页定风格与节奏；`director.py` 管结构、渲染与合并 |
 | 剪素材链 | 没有旁白做脊梁时：`footage.py` 切镜头、可用度打分、节拍、按故事线选段、粗剪预览；clip / beat 锚点进 `cue.py` |
-| 风格规范与合规检查 | `library/styles/<key>/style.json`（304 条，由风格目录生成）；`style_tools.py check` 按自由度 L0～L3 与主风格检查计划和静帧，不通过不进合成 |
-| 本地看板 | `board.py serve`：决策书、频道档案、素材墙、风格画廊、镜头与确认点 |
+| 风格规范与合规检查 | `library/styles/<key>/style.json`（309 条，由风格目录生成）；`style_tools.py check` 按自由度 L0～L3 与主风格检查计划和静帧，不通过不进合成 |
+| 本地看板 | `board.py serve`：决策书、档案、素材墙、风格画廊、确认点 |
 | Video Use | 视频输入的转录与主剪辑 |
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
-| 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；304 种风格目录（含 59 套 Opuscar 开源风格包） |
+| 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；309 种风格目录（含 59 套 Opuscar 开源风格包） |
 | 组合配方与表达指导 | 18 类配方给故事线结构（决策书第 4 格），64 项表达给镜头局部手法的参数与检查（`craft.py`，来自 chaojifeng-video-design） |
 | 解说语法与动效参考库 | 句子作用 → 画面组织；gongnyang 动效卡、HyperFrames 组件库、mg-styles-15 参考片、Lemo-Opuscar 风格规则与源码（本机只读，`motion_index.py` 检索） |
 | 手法库 | 从用户发来的案例中学到的剪辑、动效、风格手法 |
