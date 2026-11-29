@@ -37,11 +37,12 @@ python <skill>/scripts/craft.py recipes [词] | suggest --edit <edit> | apply <�
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
-python <skill>/scripts/plan_tools.py stamp <edit>/visual-plan.json --shot <id> --force   # 镜头渲染验收后记录指纹。stamp 会改计划，所以顺序是：渲染镜头 → stamp → snapshots 截帧记录 → preflight → 渲染合成 → deliver-check；在 preflight 之后再 stamp，就要重截帧、重跑 preflight
+python <skill>/scripts/plan_tools.py stamp <edit>/visual-plan.json --shot <id> --force   # 镜头渲染验收后记录指纹。只加指纹、不算改计划：已有的截帧记录、preflight、deliver-check 仍然有效，不用重截重跑
 python <skill>/scripts/plan_tools.py diff <旧计划> <新计划>      # 修改影响：重渲 / 复用 / 只重新合成
 python <skill>/scripts/plan_tools.py stale <edit>/visual-plan.json   # 哪些镜头文件已过期
-python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>]   # 合成渲染前的截帧时刻表（每镜起止、衔接前后 0.1 秒、中点）→ verify/snapshot_times.json，`at` 字段可直接给 hyperframes snapshot --at
-python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json --frames-dir <截图目录（相对 visual-plan.json 所在目录）>   # 截过、看过之后记录（HyperFrames 的 snapshot 写在工程 .hyperframes/artifacts/snapshots/<本次>/）；不够数退出码 1
+python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>]   # 合成渲染前的截帧时刻表（每镜起止、衔接前后 0.1 秒、中点；超过 4 秒的定制镜头再加每秒一张）→ verify/snapshot_times.json，`at` 字段可直接给 hyperframes snapshot --at
+python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json --frames-dir <截图目录（相对 visual-plan.json 所在目录或当前目录都行）>   # 截过、看过之后记录（HyperFrames 的 snapshot 写在工程 .hyperframes/artifacts/snapshots/<本次>/）；不够数退出码 1
+node <skill>/scripts/layout_check.mjs <模板或工程目录> [--content film/content.json] [--pack] [--out <edit>/verify/layout.json]   # 渲染前的版面检查：不截图，逐帧算位置，报画布文字超出贴图、页面文字出屏；模板有 window.layout() 时再报主体出画、表演时不在画面里、压字幕。几秒跑完，有问题退出码 1
 python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json>   # 合成渲染前：决策书模式与档位、计划检查、截帧记录、数据来自当前计划、有主风格时风格检查已通过（或 --waive 记了理由）→ verify/preflight.json
 python <skill>/scripts/compose_scaffold.py hyperframes --edit <edit> [--out <edit>/compose/hyperframes] [--force] [--preview-end <秒>]   # 从 visual-plan.json 生成 HyperFrames 工程骨架：index.html（每镜一个计时片段）+ compositions/shot-<id>.html（待填的子合成）+ assets/ + data.json（带 source_plan_sha256）+ package.json（锁 0.8.230）；--preview-end 出参考片
 ```

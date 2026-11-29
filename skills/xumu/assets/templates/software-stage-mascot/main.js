@@ -197,7 +197,7 @@ const [loC, loG] = mkCanvas(DESK.upW * UI, DESK.loH * UI);
   g.fillStyle = COLORS.panel; rr(g, 16, 8, 1568, 384, 8); g.fill(); g.strokeStyle = COLORS.line; g.lineWidth = 2; g.stroke();
   g.font = `400 13px ${MONO}`;
   const major = TL.ruler_major || 5;
-  for (let s = 0; s <= RULER; s++) { const x = DESK.trackX + s * PXS; g.fillStyle = COLORS.line; g.fillRect(x, 26, 1.5, s % major ? 8 : 16); if (s % major === 0) { g.fillStyle = COLORS.dim; g.fillText(`00:${String(s).padStart(2, "0")}`, x + 4, 40); } }
+  for (let s = 0; s <= RULER; s++) { const x = DESK.trackX + s * PXS; g.fillStyle = COLORS.line; g.fillRect(x, 26, 1.5, s % major ? 8 : 16); if (s % major === 0) { const lab = `00:${String(s).padStart(2, "0")}`; if (x + 4 + g.measureText(lab).width <= g.canvas.width) { g.fillStyle = COLORS.dim; g.fillText(lab, x + 4, 40); } } }
   const heads = TL.tracks || [["V1", "视频"], ["SC", "数据"], ["A1", "旁白"]];
   heads.slice(0, 3).forEach(([a, b], i) => { const y = DESK.heads[i]; g.fillStyle = "#1B2142"; rr(g, 24, y, 86, 80, 6); g.fill(); g.font = `700 18px ${MONO}`; g.fillStyle = COLORS.text; g.fillText(a, 34, y + 32); g.font = `400 14px ${SANS}`; g.fillStyle = COLORS.dim; g.fillText(b, 34, y + 58); });
   DESK.heads.forEach((y) => { g.fillStyle = "#0B0E20"; g.fillRect(118, y, 1462, 80); });
@@ -264,7 +264,7 @@ const pins = (PINS ? CUTS : []).map((ct, i) => {
   const grp = new THREE.Group();
   const stick = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.9, 0.04), new THREE.MeshLambertMaterial({ color: 0xE5484D, emissive: 0xE5484D, emissiveIntensity: 0.6 })); stick.position.y = 0.45; stick.castShadow = true; grp.add(stick);
   const label = fill(PINS.flag || "{t}", { t: ct.toFixed(2), n: i + 1 });
-  const flagTex = textCanvas(256, 96, (g) => { g.fillStyle = COLORS.red; rr(g, 0, 0, 256, 96, 14); g.fill(); g.font = `700 ${label.length > 6 ? 36 : 50}px ${MONO}`; g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(label, 128, 66); });
+  const flagTex = textCanvas(256, 96, (g) => { g.fillStyle = COLORS.red; rr(g, 0, 0, 256, 96, 14); g.fill(); let fs = 50; g.font = `700 ${fs}px ${MONO}`; while (fs > 20 && g.measureText(label).width > 232) { fs -= 2; g.font = `700 ${fs}px ${MONO}`; } /* 旗面放不下就缩字号，不裁字 */ g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(label, 128, 66); });
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.23), new THREE.MeshBasicMaterial({ map: flagTex, side: THREE.DoubleSide, toneMapped: false })); flag.position.set(0.33, 0.78, 0); grp.add(flag);
   grp.position.set(tx(ct), 0, V1Z); grp.visible = false; lower.add(grp); return { grp, ct, flag };
 });
@@ -596,6 +596,23 @@ window.renderAt = async (t) => {
 };
 window.seek = window.renderAt;
 window.material = () => window.lastAreas;
+// 版面检查用（scripts/layout_check.mjs）：这一帧角色、图钉旗、字幕在画面上的外框
+const lb3 = new THREE.Box3(), lbP = new THREE.Box3(), lbV = new THREE.Vector3();
+function screenBox(obj) {   // 只算看得见的部件：藏起来的问号、气泡不算进外框
+  lb3.makeEmpty(); obj.traverseVisible((o) => { if (!o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); lbP.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); lb3.union(lbP); });
+  if (lb3.isEmpty()) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < 8; i++) { lbV.set(i & 1 ? lb3.max.x : lb3.min.x, i & 2 ? lb3.max.y : lb3.min.y, i & 4 ? lb3.max.z : lb3.min.z).project(cam); if (lbV.z > 1) return null;
+    const x = (lbV.x + 1) * W / 2, y = (1 - lbV.y) * H / 2; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return [x0, y0, x1, y1].map((v) => +v.toFixed(1));
+}
+window.layout = () => {
+  const out = [], t = window.__layoutT === "build" ? 0 : Number(window.__layoutT) || 0;
+  const landing = HOPS.some((h) => t >= h.t && t < h.t + h.d + 0.5);
+  const kb = screenBox(kid); if (kb) out.push({ id: "角色", kind: "actor", box: kb, must_show: qs.some((s) => s.visible) || dots.visible || landing });
+  pins.forEach((p, i) => { if (p.grp.visible && lower.visible !== false) { const b = screenBox(p.flag); if (b) out.push({ id: `图钉旗 ${i + 1}`, kind: "label", box: b }); } });
+  for (const el of [zh, en]) if (el.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); out.push({ id: "字幕", kind: "caption", box: [r.left, r.top, r.right, r.bottom] }); }
+  return out;
+};
 window.sceneInfo = { duration: DUR, fps: FPS, width: W, height: H, pkg: PKG, shots: SHOTS,
   marks: Object.fromEntries(Object.keys(MARKS).map((k) => [k, +T("$" + k).toFixed(3)])), pins: PINS ? CUTS.map((c, i) => ({ cut: c, land: +(pinAt(i) + FR.pinDrop / FPS).toFixed(3) })) : [] };
 await window.renderAt(0);

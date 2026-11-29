@@ -338,9 +338,21 @@ def composition_gate(edit):
     report = json.loads(record.read_text(encoding='utf-8-sig'))
     if not report.get('ok'):
         return ['verify/preflight.json did not pass: fix the plan and run plan_tools.py preflight again']
-    if not plan.is_file() or hashlib.sha256(plan.read_bytes()).hexdigest() != report.get('plan_sha256'):
-        return ['visual-plan.json changed after preflight: run plan_tools.py preflight again and re-render']
-    return []
+    if not plan.is_file():
+        return ['visual-plan.json is missing: the composition must come from the picture plan']
+    raw = plan.read_bytes()
+    if hashlib.sha256(raw).hexdigest() == report.get('plan_sha256'):
+        return []
+    # plan_tools.py stamp only adds render keys after a render; that is not a plan change.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from plan_tools import plan_content_sha
+    try:
+        content = plan_content_sha(json.loads(raw.decode('utf-8-sig')))
+    except ValueError:
+        content = None
+    if content and content == report.get('plan_content_sha256'):
+        return []
+    return ['visual-plan.json changed after preflight: run plan_tools.py preflight again and re-render']
 
 
 # ---------------------------------------------------------------- intermediate files after delivery
