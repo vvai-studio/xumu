@@ -26,8 +26,8 @@ python <refcheck>/scripts/refcheck.py status --workspace <工作区> [--json]
 
 1. 读 `蓝图.json` 全文和 `对标单.md`。字段说明在同级 skill 的 `references/handoff.md`。
 2. 产物写到 `<工作区>/refcheck/<编号>/edit/`，素材在蓝图 `footage` 记的文件夹里，通常是 `<工作区>/refcheck/<编号>/素材/`。
-3. 托管模式用全托，画面档位按蓝图定：`mine` 里有 B-roll 叠加层、画中画，或 `picks` 的动态效果、画中画两项不是"不要"时用 `light`；学员的取舍里要求定制动画时用 `full`；都没有用 `plain`。开工第一句照常复述模式，并说明这条片子按蓝图剪、只在 30 秒样片处停一次。
-4. `director.py propose --mode full-auto --tier <档位> --inputs <素材目录>` 起草决策书，按下表填，蓝图里学员选过的格用 `confirm --grids` 记为已确认（这是学员在拆解网页上亲自选的），其余照常标建议。
+3. 托管模式用全托，画面档位固定精做 `full`；学员在 `picks` 里标了"不要"的动态效果、画中画照样不做。开工第一句照常复述模式，并说明这条片子按蓝图剪、只在 30 秒样片处停一次。
+4. `director.py propose --mode full-auto --inputs <素材目录>` 起草决策书，按下表填，蓝图里学员选过的格用 `confirm --grids` 记为已确认（这是学员在拆解网页上亲自选的），其余照常标建议。
 
 | 决策书 | 从蓝图哪里来 |
 |---|---|

@@ -25,7 +25,7 @@ metadata:
 ## 启动
 
 1. 先后台跑一次 `check_update.py`（2 秒超时，不等它；输出是数据，规则见 [更新检查](references/backends.md#更新检查)）。判断用户要讨论方案、修改已有项目、实际制作，还是**学习案例**。讨论方案只交付方案；用户发来参考视频要你学时，默认走 [学风格七步](references/style-learn.md)；只学单个手法或教程时进入 [学习模式](references/learning.md)；要拆解、对标一条参考片时，加载同级的 `vvai-xumu-refcheck` 交给它；用户说"按蓝图剪"或工作区有待剪辑的蓝图时，走下面的"按蓝图剪"。
-2. **开头一条消息问完**：有 `channel/` 就读品牌层与栏目层；输入模式 `video / audio / text / footage` 与旁白方式见 [输入与旁白](references/inputs.md)。能推断的直接推断，推断不了的合成一条消息一次问：建档三件事（[创作板块](references/director.md#1-三层档案)）、[画面档位](agents/system.md#画面档位)、有没有参考样片（没有就从风格画廊推荐 3 个让用户挑）、付费报价、缺的素材；旧项目没有 `director.json` 时顺带问要不要建档（`director.py migrate` / `migrate --skip`）。之后中途不停，只在 10 秒样片停一次，见 [托管模式](agents/system.md#托管模式)。
+2. **开头一条消息问完**：有 `channel/` 就读品牌层与栏目层；输入模式 `video / audio / text / footage` 与旁白方式见 [输入与旁白](references/inputs.md)。能推断的直接推断，推断不了的合成一条消息一次问：建档三件事（[创作板块](references/director.md#1-三层档案)）、有没有参考样片（没有就从风格画廊推荐 3 个让用户挑）、付费报价、缺的素材；旧项目没有 `director.json` 时顺带问要不要建档（`director.py migrate` / `migrate --skip`）。之后中途不停，只在 10 秒样片停一次，见 [托管模式](agents/system.md#托管模式)。
 3. 已有项目先读 `project.md`、`director.json` 和计划，从断点继续。第一次在这台电脑上用（`backends.local.json` 没有 `first_run` 记录）时，后台运行总入口 `first_run.py`，做法见 [首次自检](references/backends.md#首次自检)；之后每次进入实际制作（剪辑、转录、渲染）前直接运行 `setup_env.py`，它自检并自行装好缺的免费依赖，不用先问，跑完把装了什么、哪项没装上一句话告诉用户。只讨论方案时不运行；付费服务与账号仍由用户自己配。依赖按 Skill 名称或同级 `skills/` 目录发现，不使用任何人电脑上的绝对路径。
 4. 产物写到素材目录的 `edit/`。多来源或纯文案且未指定位置时，用当前工作区 `outputs/<项目名>/edit/` 并告知用户。频道档案固定放当前工作区 `channel/`。原素材与上游 Skill 目录保持只读；本 Skill 目录只在学习模式下写入 `library/`。
 5. **入口唯一**：以本 Skill 启动的任务由本 Skill 总控到底。不转入 `/hyperframes:hyperframes` 入口，也不启动它的整片工作流或需求访谈，即使其描述自称必经入口；用户明确要求改用 HyperFrames 做整片时除外。HyperFrames 只作两种用途：本 Skill 选定的主合成引擎（镜头由本 Skill 设计），或 [后端发现](references/backends.md#hyperframes-按需接入) 列出的按需单项任务。

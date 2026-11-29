@@ -100,7 +100,7 @@ ffmpeg -ss <秒> -i <成片> -vf "scale=320:-1,tile=12x1" -frames:v 1 verify/str
   python <skill>/scripts/media_tools.py deliver-check <成片> --source <原素材> --edit <edit> --report verify/deliver_check.json
   ```
 
-  `--edit` 让用合成引擎做的片子（edit 下有 `remotion/`、`hyperframes/` 或 `visual-plan.json`）同时检查 `verify/preflight.json` 存在、通过且与当前计划一致；素剪的片子不受影响。交付规格默认等于原素材的尺寸（竖屏口播通常 1080×1920 起）；用户另定规格或多来源时用 `--spec 1080x1920` 指定。报告列出分辨率、帧率、码率、时长、`color_transfer` 与声道。
+  `--edit` 让用合成引擎做的片子（edit 下有 `remotion/`、`hyperframes/` 或 `visual-plan.json`）同时检查 `verify/preflight.json` 存在、通过且与当前计划一致；只用 `voice_edit` / FFmpeg 剪出来、没有合成工程的文件不受影响。交付规格默认等于原素材的尺寸（竖屏口播通常 1080×1920 起）；用户另定规格或多来源时用 `--spec 1080x1920` 指定。报告列出分辨率、帧率、码率、时长、`color_transfer` 与声道。
 - 非零退出即不得交付：成片短边或长边低于规格、横竖方向变了、文件名带草稿/预览字样、没有音轨。先查是哪一步降了尺寸（草稿渲染、合成画布、导出参数），修好重渲再跑，不要改规格去迁就成片。
 - 警告逐条在验收记录里写明处理结果：HDR 原片（PQ/HLG）的成片仍带 HDR 传输特性，要做色调映射到 BT.709，除非已约定交 HDR；帧率、声道比原片少；码率低到草稿级；成片比原片短时确认是剪辑所致而不是渲染截断。
 - 草稿与预览渲染只用于自查和给用户看方向，输出文件名必须带"草稿"或"预览"字样（如 `成片_草稿.mp4`），不得作为成片交付或改名后交付。例如 Video Use `render.py --draft` 为 720p CRF 28，只用于核对剪点；`--preview` 为 1080p CRF 22，用于质检；HyperFrames 参考片用 `PREVIEW_END` 截短，见 [制作路线](production.md#hyperframes)。

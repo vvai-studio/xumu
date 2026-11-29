@@ -166,7 +166,7 @@ python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until 
 
 `render-manifest.json` 保留帧时序、route、engine、style，增加 `start_seconds`、`duration_seconds`，SFX 另加全片 `from_frame`。项目级 Remotion/FFmpeg 实现从这里读取数值。
 
-`preflight <edit> [--data <合成数据>…]` 是合成渲染之前的门：要求 `director.json` 写明模式和画面档位（档位为 `plain` 时不放行合成），`visual-plan.json` 存在且 `check` 通过，每个 `--data` 文件（合成引擎读的 data.json、变量文件）是 JSON 对象且 `source_plan_sha256` 等于当前计划文件的 SHA256。通过后写 `verify/preflight.json`；`media_tools.py deliver-check --edit` 对用合成引擎做的片子（edit 下有 `remotion/`、`hyperframes/` 或 `visual-plan.json`）检查这份记录与当前计划一致。生成合成数据的脚本要读 `visual-plan.json`，并把它的哈希写进输出。
+`preflight <edit> [--data <合成数据>…]` 是合成渲染之前的门：要求 `director.json` 存在并写明模式（第 7 格还写着已取消的 `plain` / `light` 时不放行，改成 `full`），`visual-plan.json` 存在且 `check` 通过，每个 `--data` 文件（合成引擎读的 data.json、变量文件）是 JSON 对象且 `source_plan_sha256` 等于当前计划文件的 SHA256。通过后写 `verify/preflight.json`；`media_tools.py deliver-check --edit` 对用合成引擎做的片子（edit 下有 `remotion/`、`hyperframes/` 或 `visual-plan.json`）检查这份记录与当前计划一致。生成合成数据的脚本要读 `visual-plan.json`，并把它的哈希写进输出。
 
 ## 与原片时间的关系
 

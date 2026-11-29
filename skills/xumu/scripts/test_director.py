@@ -97,31 +97,28 @@ class DirectorTests(unittest.TestCase):
             'reasons': ['栏目已定白板，沿用'],
         }
 
-    def test_visual_tier_required_before_merge(self):
+    def test_propose_writes_full_tier(self):
+        # 素剪、轻包装已取消：propose 直接写精做，不再等用户回答档位。
         run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--inputs', str(self.ws / 'talk.mp4'))
-        self.assertIn('还没定', (self.edit / '创作决策书.md').read_text(encoding='utf-8'))
-        draft = self.filled_draft()
-        draft['grids']['7']['visual_tier'] = ''
-        path = self.ws / 'draft.json'
-        path.write_text(json.dumps(draft, ensure_ascii=False), encoding='utf-8')
-        run('update', '--edit', str(self.edit), '--from', str(path))
-        run('confirm', '--edit', str(self.edit), '--all')
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
-            main(['check', '--edit', str(self.edit), '--ready'])
-        self.assertIn('visual_tier', out.getvalue())
-        doc = self.doc()
-        doc['grids']['7']['visual_tier'] = '精做'
-        (self.edit / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
-            main(['check', '--edit', str(self.edit)])
-        self.assertIn('plain', out.getvalue())
+        self.assertEqual(self.doc()['grids']['7']['visual_tier'], 'full')
+        self.assertIn('精做', (self.edit / '创作决策书.md').read_text(encoding='utf-8'))
 
-    def test_propose_tier_flag(self):
-        run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--tier', 'plain')
-        self.assertEqual(self.doc()['grids']['7']['visual_tier'], 'plain')
-        self.assertIn('素剪', (self.edit / '创作决策书.md').read_text(encoding='utf-8'))
+    def test_retired_tiers_are_rejected(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel))
+        for tier in ('plain', 'light', '精做'):
+            doc = self.doc()
+            doc['grids']['7']['visual_tier'] = tier
+            (self.edit / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+                main(['check', '--edit', str(self.edit)])
+            self.assertIn('full', out.getvalue())
+        with self.assertRaises(SystemExit):
+            main(['propose', '--edit', str(self.ws / 'other'), '--channel', str(self.channel), '--tier', 'plain'])
+
+    def test_propose_tier_flag_still_accepts_full(self):
+        run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--tier', 'full')
+        self.assertEqual(self.doc()['grids']['7']['visual_tier'], 'full')
 
     def test_full_auto_merge_marks_unasked_grids(self):
         run('propose', '--edit', str(self.edit), '--channel', str(self.channel), '--inputs', str(self.ws / 'talk.mp4'))
