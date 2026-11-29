@@ -228,6 +228,31 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(code, 0, report['errors'])
         self.assertTrue((self.root / 'verify' / 'preflight.json').exists())
 
+    def test_preflight_needs_a_style_check_when_a_main_style_is_set(self):
+        from style_tools import style_fingerprint
+        doc = {'mode': 'full-auto', 'grids': {'6': {'style_choice': 'whiteboard-world'}, '7': {'visual_tier': 'full'},
+                                              '9': {'freedom': 'L1'}}}
+        (self.root / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+        (self.root / 'visual-plan.json').write_text(json.dumps(self.plan, ensure_ascii=False), encoding='utf-8')
+        self.take_stills()
+        code, report = self.preflight_run()
+        self.assertEqual(code, 1)
+        self.assertTrue(any('style-check.json is missing' in e for e in report['errors']))
+        record = self.root / 'verify' / 'style-check.json'
+        failed = {'ok': False, 'errors': ['s1: L1 不允许从零定制'], 'freedom': 'L1',
+                  'fingerprint': style_fingerprint(self.plan, 'L1', 'whiteboard-world')}
+        record.write_text(json.dumps(failed, ensure_ascii=False), encoding='utf-8')
+        code, report = self.preflight_run()
+        self.assertTrue(any('style check did not pass' in e for e in report['errors']))
+        record.write_text(json.dumps({**failed, 'waiver': '一镜到底的 3D 风格，暂无模板'}, ensure_ascii=False), encoding='utf-8')
+        code, report = self.preflight_run()
+        self.assertEqual(code, 0, report['errors'])
+        self.assertEqual(report['style_check']['waiver'], '一镜到底的 3D 风格，暂无模板')
+        doc['grids']['9']['freedom'] = 'L3'
+        (self.root / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+        code, report = self.preflight_run()
+        self.assertTrue(any('changed after the style check' in e for e in report['errors']))
+
     def test_preflight_reports_plan_errors(self):
         self.write_director('full')
         del self.plan['shots'][0]['sentence_role']

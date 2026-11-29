@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>录屏助手 · 演示页（示意）</title>
+<style>
+body { margin:0; background:#f5f6f8; font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; color:#1d1f24; }
+header { height:64px; display:flex; align-items:center; padding:0 40px; background:#fff; border-bottom:1px solid #e3e5ea; font-size:22px; font-weight:800; gap:16px; }
+header small { font-size:14px; font-weight:700; color:#fff; background:#89867B; padding:2px 10px; border-radius:6px; }
+form { width:520px; margin:90px auto 0; background:#fff; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.08); padding:36px 40px; }
+h2 { margin:0 0 8px; font-size:28px; } p { margin:0 0 24px; color:#667; font-size:16px; }
+input { width:100%; box-sizing:border-box; font-size:18px; padding:12px 14px; border:2px solid #d3d6dd; border-radius:10px; }
+button { margin-top:18px; font-size:18px; font-weight:800; padding:12px 28px; border:0; border-radius:10px; background:#3E56D6; color:#fff; cursor:pointer; }
+#msg { margin-top:16px; font-size:16px; font-weight:700; color:#2f8f5b; min-height:24px; }
+</style></head>
+<body>
+<header>演示产品 <small>示意</small></header>
+<form id="f" onsubmit="event.preventDefault(); document.getElementById('msg').textContent='✓ 已保存';">
+  <h2>连接你的账号</h2>
+  <p>录屏助手的演示页：填一个名字，点保存。</p>
+  <input id="name" placeholder="输入名字" autocomplete="off">
+  <button id="go" type="submit">保存</button>
+  <div id="msg"></div>
+</form>
+</body></html>

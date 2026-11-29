@@ -23,7 +23,7 @@
     "关键词标签",
     "暖金"
   ],
-  "template": null,
+  "template": "assets/templates/tierlist-koubo",
   "reference": null,
   "needs_assets": true,
   "components": [],

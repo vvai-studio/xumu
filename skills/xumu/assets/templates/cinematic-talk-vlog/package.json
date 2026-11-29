@@ -1,0 +1,14 @@
+{
+  "name": "xumu-template-cinematic-talk-vlog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "序幕模板：暗调对谈跳切 vlog（字幕层 HTML + Python/ffmpeg 合成）",
+  "scripts": {
+    "placeholders": "python example/make_placeholders.py",
+    "render": "node render.mjs example/content.json"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

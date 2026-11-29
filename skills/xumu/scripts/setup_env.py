@@ -48,6 +48,7 @@ PY_DEPS = {  # import name -> pip name
     "PIL": "pillow",
     "numpy": "numpy",
     "faster_whisper": "faster-whisper",
+    "edge_tts": "edge-tts",
 }
 
 results: list[tuple[str, bool, str]] = []

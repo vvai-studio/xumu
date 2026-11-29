@@ -1,0 +1,146 @@
+{
+  "_说明": "示例内容：口播与时间沿用样片《2038 年问题》v3.2；所有素材都是 make_placeholders.py 生成的示意占位。字段说明见 README.md。",
+  "video": { "width": 1920, "height": 1080, "fps": 30 },
+  "glyphs": ["0", "1", "$", "#", "@", "{", "}", "<", ">", "/", "▚", "▞", "%", "&", "◆"],
+  "cue": {
+    "duration": 35.111,
+    "phrases": [
+      { "id": "A1", "sub": "2038年1月19日，", "t0": 0.29, "t1": 1.611 },
+      { "id": "A2", "sub": "很多电脑的时钟会跳回1901年。", "t0": 1.762, "t1": 4.111 },
+      { "id": "B1", "sub": "这不是段子，", "t0": 4.451, "t1": 5.217 },
+      { "id": "B2", "sub": "Linux圈已经为它改了好几年。", "t0": 5.358, "t1": 7.243 },
+      { "id": "C1", "sub": "它们用32位记秒，", "t0": 8.133, "t1": 9.312 },
+      { "id": "C2", "sub": "数到21亿就满了，", "t0": 9.453, "t1": 10.764 },
+      { "id": "C3", "sub": "再多一秒，", "t0": 10.875, "t1": 11.54 },
+      { "id": "C4", "sub": "就变成负数。", "t0": 11.621, "t1": 12.427 },
+      { "id": "D1", "sub": "看四个年份：", "t0": 12.787, "t1": 13.501 },
+      { "id": "D2", "sub": "1970 2000 2038 2106", "tts": "1970、2000、2038、2106。", "t0": 13.564, "t1": 16.403,
+        "words": [ { "w": "1970", "t0": 13.564, "t1": 14.0 }, { "w": "2000", "t0": 14.287, "t1": 14.725 }, { "w": "2038", "t0": 14.841, "t1": 15.394 }, { "w": "2106", "t0": 15.537, "t1": 16.403 } ] },
+      { "id": "E1", "sub": "那就从头说起。", "t0": 16.743, "t1": 17.802 },
+      { "id": "F1", "sub": "1970年1月1日起，", "t0": 20.392, "t1": 21.793 },
+      { "id": "F2", "sub": "每秒加一。", "t0": 21.904, "t1": 22.67 },
+      { "id": "G1", "sub": "32位最多数到这儿。", "t0": 23.43, "t1": 24.912 },
+      { "id": "H1", "sub": "为什么偏偏是2038年？", "t0": 25.302, "t1": 26.725 },
+      { "id": "H2", "sub": "第一，", "t0": 27.146, "t1": 27.463 },
+      { "id": "H3", "sub": "21亿秒约等于68年；", "t0": 27.588, "t1": 29.271 },
+      { "id": "H4", "sub": "第二，", "t0": 29.463, "t1": 29.733 },
+      { "id": "H5", "sub": "1970加68，", "t0": 29.867, "t1": 31.213 },
+      { "id": "H6", "sub": "正好2038。", "t0": 31.338, "t1": 32.281 }
+    ]
+  },
+
+  "materials": {
+    "page_long":   { "kind": "real_screenshot", "path": "media/page_long.png", "size": [2200, 1790], "badge": "示意 · 百科条目 · CC BY-SA 4.0 · 截取日期",
+                     "marks": [ [ { "x": 60, "y": 278, "w": 1100, "h": 38 }, { "x": 60, "y": 330, "w": 700, "h": 38 } ], [ { "x": 60, "y": 1578, "w": 900, "h": 38 } ], [ { "x": 60, "y": 1422, "w": 800, "h": 38 } ] ] },
+    "page_head":   { "kind": "real_screenshot", "path": "media/page_head.png", "size": [1600, 300], "badge": "示意 · 邮件列表 · 发布公告 · 日期", "third_party": true },
+    "page_news":   { "kind": "real_screenshot", "path": "media/page_news.png", "size": [1600, 700], "badge": "示意 · 邮件列表 · 发布公告 · 日期", "third_party": true,
+                     "marks": [ [ { "x": 60, "y": 278, "w": 900, "h": 38 } ], [ { "x": 60, "y": 382, "w": 800, "h": 38 } ] ] },
+    "page_report": { "kind": "real_screenshot", "path": "media/page_report.png", "size": [1600, 900], "badge": "示意 · 媒体 · 作者 · 日期", "third_party": true,
+                     "marks": [ [ { "x": 60, "y": 434, "w": 1000, "h": 38 } ] ] },
+    "page_manual": { "kind": "real_screenshot", "path": "media/page_manual.png", "size": [1440, 976], "badge": "示意 · 手册页 · 版本 · 日期", "third_party": true,
+                     "marks": [ [ { "x": 60, "y": 226, "w": 900, "h": 38 }, { "x": 60, "y": 278, "w": 700, "h": 38 } ], [ { "x": 60, "y": 798, "w": 700, "h": 38 } ] ] },
+    "term":        { "kind": "screen_recording", "frames": "media/term/%04d.jpg", "count": 337, "fps": 30, "size": [1200, 466], "badge": "示意 · 终端录屏 · 本片自录" },
+    "clip_a":      { "kind": "real_footage", "frames": "media/clip_a/%04d.jpg", "count": 108, "fps": 30, "badge": "示意 · 实拍 A · 公有领域" },
+    "clip_b":      { "kind": "real_footage", "frames": "media/clip_b/%04d.jpg", "count": 108, "fps": 30, "usable": 2.4, "badge": "示意 · 实拍 B · 公有领域" }
+  },
+
+  "title": { "text": "2038年问题", "sub": "时钟会跳回 1901 年？", "sub_accent": "1901", "label": "03:14:07 UTC" },
+
+  "evidence": {
+    "material": "page_long", "width": 1680, "view_h": 760,
+    "at": { "p": "A2", "w": "时钟", "d": -0.1 },
+    "hl": [ { "mark": 0, "at": { "p": "A2", "w": "时钟", "d": 0.05 } }, { "mark": 1, "at": { "p": "A2", "w": "1901", "d": -0.05 } } ],
+    "scroll_at": { "p": "A2", "w": "跳回", "d": -0.2 }, "scroll": "bottom",
+    "tr": { "text": "会被当成 1901 年 12 月 13 日 20:45:52", "at": { "p": "A2", "w": "1901", "d": 0.12 } }
+  },
+
+  "flip": {
+    "at": ["B1.t0", -0.08],
+    "flip_at": { "p": "B2", "w": "改了", "d": -0.55 },
+    "a": { "header": { "material": "page_head", "width": 1240 }, "card": { "material": "page_news", "width": 1560 }, "marks": [0, 1],
+           "hl_at": { "p": "B2", "w": "Linux", "d": -0.08 }, "tag": "2021 · glibc 2.34", "tr": "x86 这类 32 位平台也能用 64 位时间了" },
+    "b": { "card": { "material": "page_report", "width": 1560 }, "marks": [0], "tag": "2025 · Debian 13", "tr": "Debian：除了最老的硬件，全部改用 64 位时间" }
+  },
+
+  "terminal": {
+    "material": "term", "at": { "p": "C1", "w": "它们", "d": -0.12 },
+    "title": "终端窗口录屏 · 本片自录", "scale": 1.3,
+    "rows": { "x0": 52, "x1": 1000, "top": 52, "pitch": 52, "h": 48, "max": 5, "neg": 6 },
+    "remap": [ [["C1@32位", -0.75], 1.88], ["C1@32位", 2.633], [["C2@21亿", -0.6], 3.47], ["C2@21亿", 4.067], ["C2@满了", 5.233], [["C3@一秒", -0.04], 5.8], [["C3@一秒", 0.7], 6.53] ],
+    "hit_at": ["C2@满了", "1f"], "neg_at": ["C3@一秒", "1f"],
+    "tag_max_html": "最大值 2<sup style=\"font-size:.6em\">31</sup> − 1",
+    "tag_neg": "+1 秒 → 负数",
+    "caption": "示意：自写的 32 位回绕演示"
+  },
+
+  "crash": {
+    "at": { "p": "C4", "w": "变成", "d": -0.05 }, "hold": 1.55,
+    "footage": "clip_a", "footage_start": 0.35,
+    "number": "−2,147,483,648", "label": "＝ ", "label_red": "1901-12-13 20:45:52",
+    "tag": "倒退约 136 年", "note": "换算 · 2038-01-19 → 1901-12-13 · 本片换算"
+  },
+
+  "timeline": {
+    "badge": "资料 · Unix 纪元 · 千年虫 · 32 位上限 · 本片整理",
+    "nodes": [
+      { "year": "1970", "tag": "开始计数", "at": ["D2@1970", -0.08] },
+      { "year": "2000", "tag": "千年虫", "at": ["D2@2000", -0.08] },
+      { "year": "2038", "tag": "32 位溢出", "focus": true, "at": ["D2@2038", -0.08] },
+      { "year": "2106", "tag": "无符号也满", "at": ["D2@2106", -0.08] }
+    ]
+  },
+
+  "ritual": {
+    "at": { "p": "E1", "w": "说起", "edge": "end", "d": 0.12 },
+    "question_bg_at": ["E1.t0", 0.25],
+    "q_small": "UNIX TIME × 32 BIT", "q_big": "WHY 2038?", "lets_go": "LET'S GO",
+    "no": "01", "title": "秒表数到头", "en": "THE OVERFLOW"
+  },
+
+  "epoch": { "footage": "clip_b", "speed": 0.72, "label": "1970-01-01 00:00:00 UTC", "label_at": ["F1@1970", -0.08], "caption": "示意 · 同时代的计算机房" },
+
+  "manual": {
+    "material": "page_manual", "width": 1560, "view_h": 660, "mark": 0, "zmax": 1.6,
+    "at": { "p": "F2", "w": "每秒", "d": -0.35 }, "hl_at": { "p": "F2", "w": "每秒", "d": 0.02 },
+    "tr": "从 1970-01-01 00:00:00 起数的秒数"
+  },
+
+  "counter": {
+    "roll_at": { "p": "G1", "w": "32位", "d": -0.05 }, "land_at": { "p": "G1", "w": "这儿", "d": 0.05 },
+    "to": 2147483647, "unit": "秒", "year_from": 1970, "year_to": 2038, "year_unit": "年",
+    "ring_label": "32 位用掉", "label": "每秒 +1 · 1970 年起",
+    "cap_html": "上限 2<sup style=\"font-size:.6em\">31</sup> − 1",
+    "badge": "换算 · 2³¹ − 1 = 2,147,483,647 秒 · 本片换算"
+  },
+
+  "question": {
+    "at": { "p": "H1", "w": "为什么", "d": -0.1 }, "decode_at": { "p": "H1", "w": "2038", "d": -0.75 },
+    "part1": "为什么偏偏是", "part2": "2038年？", "part2_keep": [0, 1, 2, 3],
+    "footage": "clip_a", "speed": 0.5
+  },
+
+  "first": {
+    "at": { "p": "H2", "w": "第一", "d": -0.05 }, "badge_text": "第一",
+    "card": { "material": "page_long", "width": 1680, "view_h": 760, "mark": 2, "scroll": "bottom" },
+    "formula_at": { "p": "H3", "w": "约等于", "d": -0.05 },
+    "formula_html": "2,147,483,647 <span style=\"font-family:var(--sans)\">÷</span> 31,556,952 <span style=\"font-family:var(--sans);font-size:.8em\">秒 / 年</span>",
+    "result": { "prefix": "约", "value": 68, "unit": "年" },
+    "land_at": { "p": "H3", "w": "68", "d": -0.03 },
+    "badge": "换算 · 一年按 365.2425 天 = 31,556,952 秒 · 本片换算"
+  },
+
+  "second": {
+    "at": { "p": "H4", "w": "第二", "d": -0.1 }, "badge_text": "第二",
+    "eq_at": { "p": "H5", "w": "1970加68", "d": -0.1 }, "go_at": { "p": "H5", "w": "加68", "d": -0.05 }, "land_at": { "p": "H6", "w": "2038", "d": -0.12 },
+    "start": "1970", "add": 68, "add_unit": "年", "result": "2038",
+    "card": { "material": "page_manual", "width": 1300, "view_h": 210, "mark": 1, "scroll": "mark", "zmax": 2.2 },
+    "tr": "手册：2038-01-19 03:14:08 UTC 起溢出",
+    "badge": "换算 · 1970 + 68 = 2038 · 本片换算"
+  },
+
+  "ending": {
+    "at": { "p": "H6", "w": "2038", "d": 1.78 },
+    "big": "2038-01-19 03:14:07 UTC", "caption": "32 位 Unix 时间的最后一秒",
+    "sign": "序幕 · 章节仪式解码讲解", "footage": "clip_b"
+  }
+}

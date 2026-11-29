@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>软件台面小剧场 · 模板</title>
+<link rel="icon" href="data:,">
+<!-- 字体不随模板分发：装 Noto Sans SC（思源黑体）、JetBrains Mono；英文副行用 Segoe UI（Windows 自带）或 Inter。family 由 main.js 写进 --sans / --latin -->
+<style>
+:root { --sans: "Noto Sans SC", "Microsoft YaHei", sans-serif; --latin: "Segoe UI", "Inter", sans-serif; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #070818; }
+#gl { position: absolute; inset: 0; }
+#subs { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; }
+/* 字幕（spec.captions.running）：中文 700 48 px 白字、无底框无描边、多层柔和投影；当前词黄；英文 29 px 副行不高亮 */
+#zh { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 48px; line-height: 1; color: #fff;
+      text-shadow: 0 2px 6px rgba(0,0,0,.7), 0 0 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.75), 0 0 26px rgba(0,0,0,.55); letter-spacing: 1px; white-space: pre; }
+#en { position: absolute; left: 0; right: 0; top: 962px; text-align: center; font-family: var(--latin); font-weight: 400; font-size: 29px; line-height: 1; color: #fff;
+      text-shadow: 0 2px 5px rgba(0,0,0,.7), 0 0 3px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.7); white-space: pre; }
+#zh .hl { color: #FAD508; }
+</style>
+<script>
+  // 构建出错时把原因交给 render.mjs（而不是一直等 ready）
+  window.addEventListener("error", (e) => { window.buildError = String(e.message || e.error); });
+  window.addEventListener("unhandledrejection", (e) => { window.buildError = String((e.reason && e.reason.message) || e.reason); });
+</script>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<div id="band" style="position:absolute;left:0;right:0;bottom:0;height:240px;background:linear-gradient(to top,rgba(5,6,20,.78) 0%,rgba(5,6,20,.6) 45%,rgba(5,6,20,0) 100%);"></div>
+<div id="subs"><div id="zh"></div><div id="en"></div></div>
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
+<script type="module" src="main.js"></script>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>新闻时间轴解说 模板</title>
+<style>
+/* 字体与色板由 main.js 顶部的常量写进这些变量；这里只放版式骨架 */
+:root { --sans:"Noto Sans SC", sans-serif; --serif:"Noto Serif SC", serif; --cond:"Bahnschrift", sans-serif; --bg:#080B0D; --white:#F3F4F6; --srcsq:#F0C137; }
+html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--bg); font-family:var(--sans); color:var(--white); }
+.scene { position:absolute; inset:0; overflow:hidden; display:none; }
+.abs { position:absolute; }
+.cond { font-family:var(--cond); font-variation-settings:"wdth" 75, "wght" 700; font-weight:700; }
+.din { font-family:var(--cond); font-variation-settings:"wdth" 100, "wght" 700; font-weight:700; }
+canvas.full { position:absolute; left:0; top:0; width:1920px; height:1080px; }
+#subs { position:absolute; left:0; right:0; top:966px; height:64px; line-height:64px; text-align:center; font-weight:800; font-size:50px; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.7), 0 0 2px rgba(0,0,0,.85); letter-spacing:1px; }
+#src { position:absolute; left:84px; top:46px; font-size:30px; color:#DFE1E4; font-weight:500; display:flex; align-items:center; gap:12px; text-shadow:0 1px 4px rgba(0,0,0,.8); }
+#src i { width:14px; height:14px; background:var(--srcsq); display:inline-block; }
+#grain { position:absolute; inset:0; width:1920px; height:1080px; pointer-events:none; opacity:.03; mix-blend-mode:screen; }
+#fade { position:absolute; inset:0; background:#000; opacity:0; }
+#err { position:absolute; left:40px; top:40px; right:40px; color:#ff6b6b; font:28px/1.4 monospace; white-space:pre-wrap; display:none; }
+</style></head>
+<body>
+<div id="root"></div>
+<div id="src"><i></i><span></span></div>
+<div id="subs"></div>
+<canvas id="grain" width="960" height="540"></canvas>
+<div id="fade"></div>
+<div id="err"></div>
+<script>window.addEventListener("error", (e) => { const d = document.getElementById("err"); d.style.display = "block"; d.textContent += (e.message || e) + "\n"; });
+window.addEventListener("unhandledrejection", (e) => { const d = document.getElementById("err"); d.style.display = "block"; d.textContent += String(e.reason && e.reason.message || e.reason) + "\n"; window.loadError = String(e.reason && e.reason.message || e.reason); });</script>
+<script type="module" src="main.js"></script>
+</body></html>

@@ -19,7 +19,7 @@
     "红箭头",
     "画外音"
   ],
-  "template": null,
+  "template": "assets/templates/paper-canvas-product-demo",
   "reference": null,
   "needs_assets": true,
   "components": [],

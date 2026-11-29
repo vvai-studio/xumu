@@ -1,0 +1,18 @@
+{
+  "name": "xumu-template-software-stage-mascot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "序幕模板：软件台面小剧场（Three.js 一镜到底，逐帧确定性渲染）",
+  "scripts": {
+    "placeholders": "python example/make_placeholders.py",
+    "info": "node render.mjs info",
+    "shots": "node render.mjs shots",
+    "check": "node render.mjs check",
+    "video": "node render.mjs video"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1",
+    "three": "0.170.0"
+  }
+}

@@ -14,6 +14,7 @@
 分数之外的判断（像不像这种风格）仍靠看帧。
 """
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -299,12 +300,32 @@ def frame_palette_share(image, palette, tolerance=60.0):
 def shot_is_custom(shot, specs):
     """没有模板也没有参考片源码的 mg、3D、外部生成，都算定制。"""
     route = shot.get('route')
-    if route in ('three', 'external'):
+    if route == 'external':
         return True
-    if route in ('mg', 'illustration'):
+    if route in ('mg', 'illustration', 'three'):
         spec = specs.get(shot.get('style', ''))
         return not (spec and (spec.get('template') or spec.get('reference')))
     return False
+
+
+def word_list(value):
+    """栏目 avoid / 品牌 forbidden 应是列表；被存成一整串文字（如 "[平面浮窗,模板转场]"）时按逗号、顿号拆开，
+    不能 list() 成单个汉字，否则镜头说明里任何含这些字的正常中文都会误报禁用项。"""
+    if not value:
+        return []
+    if isinstance(value, str):
+        parts = re.split(r'[,，、;；\s]+', value)
+        junk = ' []"\''
+        return [w.strip(junk) for w in parts if w.strip(junk)]
+    return [str(w) for w in value if w]
+
+
+def style_fingerprint(plan, freedom, main_style):
+    """风格检查覆盖的内容：自由度、主风格、每个镜头的 id / 路线 / 风格 / 引擎 / 角色。plan_tools preflight 用它判断
+    检查是不是对着当前计划做的；渲染后 stamp 写回的哈希、时间戳不在里面，所以 stamp 不会让检查过期。"""
+    shots = [[s.get('id'), s.get('route'), s.get('style'), s.get('engine'), s.get('role')] for s in plan.get('shots', [])]
+    blob = json.dumps({'freedom': freedom or 'L1', 'main': main_style or '', 'shots': shots}, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(blob.encode('utf-8')).hexdigest()
 
 
 def check_plan(plan, specs, freedom, main_style, assist_style=None, forbidden=(), fps=None):
@@ -370,7 +391,7 @@ def cmd_check(args):
             brand, series_item = director.channel_for(doc)
             layers = director.resolve_inherited(brand, series_item, doc.get('overrides'))
             assist = assist or layers['series'].get('style', {}).get('assist')
-            forbidden += list(layers['series'].get('style', {}).get('avoid') or []) + list(layers['brand'].get('forbidden') or [])
+            forbidden += word_list(layers['series'].get('style', {}).get('avoid')) + word_list(layers['brand'].get('forbidden'))
         except (SystemExit, OSError, KeyError):
             pass
     freedom = freedom or 'L1'
@@ -401,7 +422,11 @@ def cmd_check(args):
                     warnings.append(f'{img.name}: 只有 {share:.0%} 的有色像素在色板附近（下限 {args.palette_min:.0%}）')
     report = {'freedom': freedom, 'main_style': main_style, 'assist_style': assist, 'forbidden': forbidden,
               'shots': len(plan.get('shots', [])), 'custom_shots': custom,
-              'errors': errors, 'warnings': warnings, 'frames': frames, 'ok': not errors and not (args.strict and warnings)}
+              'errors': errors, 'warnings': warnings, 'frames': frames, 'ok': not errors and not (args.strict and warnings),
+              'fingerprint': style_fingerprint(plan, freedom, main_style)}
+    waiver = (args.waive or '').strip()
+    if waiver:
+        report['waiver'] = waiver
     if edit:
         verify = edit / 'verify'
         verify.mkdir(exist_ok=True)
@@ -417,7 +442,9 @@ def cmd_check(args):
     for w in warnings:
         print('! ' + w)
     print(f'自由度 {freedom}，主风格 {main_style or "(未定)"}，{report["shots"]} 个镜头，定制 {len(custom)} 个' + ('，通过' if report['ok'] else '，不通过'))
-    if not report['ok']:
+    if not report['ok'] and waiver:
+        print(f'不通过的项已记下理由，preflight 会放行：{waiver}')
+    elif not report['ok']:
         raise SystemExit(1)
 
 
@@ -532,7 +559,7 @@ def cmd_recommend(args):
             brand, series_item = director.channel_for(doc)
             if series_item:
                 query += ' ' + ' '.join((series_item.get('title', ''), series_item.get('description', ''), series_item.get('content_hint', '')))
-                avoid |= set(series_item.get('style', {}).get('avoid') or [])
+                avoid |= set(word_list(series_item.get('style', {}).get('avoid')))
             replaced = recently_replaced(Path(doc['channel_path']) / 'changelog.md')
             query += ' ' + (doc['grids']['3'].get('promise') or '')
         except (SystemExit, OSError, KeyError):
@@ -1311,6 +1338,7 @@ def main(argv=None):
     p.add_argument('--frames', help='渲染静帧目录，按主风格色板比对')
     p.add_argument('--palette-min', type=float, default=0.6)
     p.add_argument('--strict', action='store_true', help='提醒也算不通过')
+    p.add_argument('--waive', help='不通过但有正当理由时写一句理由（如"一镜到底的 3D 风格，暂无模板"），记进报告，preflight 才放行')
     p.add_argument('--root')
     p.set_defaults(func=cmd_check)
 

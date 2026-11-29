@@ -10,7 +10,7 @@ import sys
 
 
 ROUTES = ('real', 'shotcraft', 'mg', 'illustration', 'external', 'three')
-ENGINES = ('remotion', 'hyperframes', 'html', 'manim', 'ffmpeg', 'external')
+ENGINES = ('remotion', 'hyperframes', 'html', 'manim', 'ffmpeg', 'external', 'three')
 STATES = ('planned', 'awaiting_approval', 'waiting_external', 'rendered', 'verified')
 # Moving shots whose shortlisted samples must have been looked at (motion_index.py frames) before render.
 VIEWED_ROUTES = ('shotcraft', 'mg')
@@ -673,6 +673,33 @@ def snapshot_problem(edit, plan_sha):
     return None
 
 
+def style_check_problems(edit, doc, plan, report):
+    """When grid 6 names a main style, the composition renders only after style_tools.py check passed on the current
+    plan, or failed with a written waiver (style_tools.py check --waive "<reason>")."""
+    grids = doc.get('grids') or {}
+    main_style = (grids.get('6') or {}).get('style_choice')
+    if not main_style:
+        return []
+    freedom = (grids.get('9') or {}).get('freedom') or 'L1'
+    record = edit / 'verify' / 'style-check.json'
+    if not record.is_file():
+        return [f'main style {main_style} is set but verify/style-check.json is missing: run '
+                'style_tools.py check --edit <edit> --frames <stills> first']
+    try:
+        check = json.loads(record.read_text(encoding='utf-8-sig'))
+    except ValueError as exc:
+        return [f'verify/style-check.json cannot be read ({exc}): run style_tools.py check --edit <edit> again']
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from style_tools import style_fingerprint
+    report['style_check'] = {'ok': check.get('ok'), 'freedom': check.get('freedom'), 'waiver': check.get('waiver')}
+    if check.get('fingerprint') != style_fingerprint(plan, freedom, main_style):
+        return ['the shots, main style or freedom changed after the style check: run style_tools.py check --edit <edit> again']
+    if not check.get('ok') and not (check.get('waiver') or '').strip():
+        return ['style check did not pass (see verify/style-check.md): fix the plan, or if the failure is justified run '
+                'style_tools.py check --edit <edit> --waive "<reason>" so the reason is on record']
+    return []
+
+
 def preflight(edit, data_files=()):
     """Gate before rendering a composition (Remotion / HyperFrames / HTML): the decision record says how much
     picture this film gets, visual-plan.json exists and checks, and every composition data file says which plan it
@@ -725,6 +752,8 @@ def preflight(edit, data_files=()):
             if recorded != sha:
                 errors.append(f'{value}: source_plan_sha256 {"is missing" if recorded is None else "is stale"}; '
                               'regenerate it from the current visual-plan.json and write the plan hash into it')
+        if plan.get('shots') and director_file.is_file():
+            errors += style_check_problems(edit, doc, plan, report)
     report.update(ok=not errors, errors=errors)
     if not errors:
         verify = edit / 'verify'

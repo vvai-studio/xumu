@@ -1,0 +1,14 @@
+{
+  "name": "xumu-template-glow-oneshot-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "序幕模板：暗场辉光一镜到底（Canvas 2D 逐帧确定性渲染）",
+  "scripts": {
+    "stills": "node render.mjs example/content.json --frames 0,450,880",
+    "render": "node render.mjs example/content.json"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

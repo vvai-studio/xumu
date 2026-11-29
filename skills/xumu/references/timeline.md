@@ -42,6 +42,8 @@ v1 规则：整数 fps、整数帧、半开窗口 `[from, from+duration)`，背�
 - `schema_version`：整数 1。
 - `input_mode`：`video | audio | text`。
 - `timeline`：非空 `revision`、布尔 `locked`、整数 `fps`（1–120）、`total_frames`、正偶数 `width`/`height`。首次镜头规划与最终渲染分别记录锁定状态。
+  - **一镜到底的整片**（3D 台面、长镜头世界这类风格）：整片是一个合成工程，计划里记成 **1 个镜头**（`route` 按实现写 `three` 或 `mg`，`engine` 写 `three` / `html`），段落和节点写进 `inner_cues`，不要为了凑格式拆成几个假镜头；截帧时刻照样从 `inner_cues` 生成。
+  - 出处角标、落版的出处行是风格要求的标注，不算 `screen_text`，不受 `text_limits` 和阅读速度限制；写在镜头 `purpose` 或 `props.attribution` 里。
   - 可选 `text_limits`：`{"max_chars_per_line": N, "max_lines": M}`，`check` 按它查每个镜头 `screen_text` 的行数与每行字数；超了在计划里断行或缩短，不在渲染时将就。
   - 可选 `caption_area`：字幕区 `{"x", "y", "w", "h"}`（画布比例 0～1）。与任何镜头的 `reserved` 相交即报错。
 - `narration.kind`：`original | tts | none`。非 none 时包含 `file`、`locked`、`timeline_revision`；就绪时文件存在、旁白已锁定、revision 与时间线一致。none 时不带旁白文件。是否保留底片音轨按下文"唯一主声音"处理。

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>粉焰一镜评测 · 模板</title>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<!-- 色板、字体由 main.js 顶部的风格常量写进 CSS 变量；这里只放结构和部件外形。 -->
+<style>
+html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--bg); font-family:var(--font); color:var(--white); }
+#w3 { position:absolute; inset:0; overflow:hidden; }
+#gl { position:absolute; left:0; top:0; width:1920px; height:1080px; }
+#css { position:absolute; inset:0; }
+#vign { position:absolute; inset:0; pointer-events:none; background: radial-gradient(ellipse 80% 75% at 50% 45%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 45%, rgba(4,1,1,.55) 85%, rgba(2,0,0,.8) 100%); }
+#fx { position:absolute; left:0; top:0; width:1920px; height:1080px; pointer-events:none; }
+#hud { position:absolute; inset:0; pointer-events:none; }
+.abs { position:absolute; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); }
+#subs { position:absolute; left:0; right:0; top:966px; height:64px; line-height:64px; text-align:center; font-weight:700; font-size:var(--sub-size); color:#fffdff; text-shadow:0 2px 6px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.9); letter-spacing:1px; white-space:nowrap; }
+#title { position:absolute; left:125px; top:104px; font-weight:900; font-size:var(--title-size); line-height:1.16; letter-spacing:2px; white-space:nowrap; }
+#win { position:absolute; overflow:hidden; display:none; background:#0c0c0c; }
+#win .inner { position:absolute; inset:0; transform-origin:0 0; }
+#win img { width:100%; height:100%; display:block; }
+#dark { position:absolute; inset:0; background:var(--bg); opacity:0; }
+#flash { position:absolute; inset:0; background:#fff1f4; opacity:0; }
+.month { font-size:44px; color:#b9a9ae; font-weight:600; white-space:nowrap; }
+.label3d { white-space:nowrap; }
+.toc { width:600px; height:360px; box-sizing:border-box; border-radius:22px; background:rgba(28,7,16,.92); border:4px solid var(--hot); display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+.toc span { font-size:176px; font-weight:900; letter-spacing:6px; background:linear-gradient(180deg,#ffffff 20%, #ff9cbc 95%); -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap; }
+.toc .sheen { position:absolute; top:-20%; height:140%; width:140px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); transform:skewX(-18deg); }
+.tier { width:1500px; height:800px; box-sizing:border-box; padding:20px; border-radius:18px; background:rgba(20,6,12,.94); border:2px solid #4a1a2c; display:flex; flex-direction:column; gap:12px; }
+.tier .row { flex:1; display:flex; gap:12px; }
+.tier .lab { width:250px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:64px; color:#fff; white-space:nowrap; }
+.tier .slots { flex:1; border-radius:10px; background:#170710; border:1px solid #34111f; }
+.scard { width:480px; height:270px; box-sizing:border-box; border-radius:12px; border:3px solid rgba(255,255,255,.85); overflow:hidden; position:relative; background:#000; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+.scard img { width:100%; height:100%; display:block; object-fit:cover; }
+.scard .lb { position:absolute; left:12px; top:12px; padding:2px 12px; border-radius:6px; background:var(--pink); font-size:30px; font-weight:800; color:#fff; }
+.colLab { text-align:center; white-space:nowrap; }
+/* 真实截图卡：原图不改字，只在上面加荧光笔条；底下一行出处 */
+.shot { box-sizing:border-box; border-radius:14px; background:#fff; border:3px solid rgba(255,255,255,.9); box-shadow:0 30px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(255,81,135,.25); overflow:hidden; position:relative; }
+.shot img { display:block; width:100%; }
+.shot .hl { position:absolute; background:rgba(255,81,135,.30); mix-blend-mode:multiply; transform-origin:0 50%; border-radius:4px; }
+.shot .src { background:#1a0610; color:#d9cfd3; font-size:26px; letter-spacing:.06em; padding:10px 18px; white-space:nowrap; }
+.shot .src b { color:var(--hot); font-weight:700; margin-right:12px; }
+.ph { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; background:repeating-linear-gradient(135deg,#2a0d1a 0 22px,#220a15 22px 44px); color:#c9bfc3; font-size:40px; font-weight:700; }
+.ph .mono { font-size:26px; letter-spacing:.3em; color:var(--hot); }
+</style></head>
+<body>
+<div id="w3"><canvas id="gl" width="1920" height="1080"></canvas><div id="css"></div><div id="vign"></div></div>
+<canvas id="fx" width="1920" height="1080"></canvas>
+<div id="dark"></div>
+<div id="win"><div class="inner"><img id="smimg" alt=""></div></div>
+<div id="hud"></div>
+<div id="title"></div>
+<div id="subs"></div>
+<div id="flash"></div>
+<svg width="0" height="0" style="position:absolute"><filter id="mb" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter></svg>
+<script type="module" src="main.js"></script>
+</body></html>

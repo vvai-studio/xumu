@@ -18,7 +18,7 @@
     "双语字幕",
     "开源发布"
   ],
-  "template": null,
+  "template": "assets/templates/software-stage-mascot",
   "reference": null,
   "needs_assets": true,
   "components": [],

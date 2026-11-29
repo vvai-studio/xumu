@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>暗场资料飞行讲解 · 模板</title>
+<style>
+/* 色板与字体在 main.js 顶部定义；这里只放骨架。字体按家族名引用，不打包字体文件。 */
+html,body { margin:0; overflow:hidden; background:#0A0C10; }
+#root { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; transform-origin:0 0;
+  font-family:"Noto Sans SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+  color:#F1F4F5; font-variant-numeric: tabular-nums; }
+#viewport { position:absolute; inset:0; overflow:hidden; }
+#bg { position:absolute; inset:0; background: radial-gradient(ellipse 75% 70% at 50% 46%, #11141B 0%, #0A0C10 62%, #050608 100%); }
+#stage { position:absolute; inset:0; perspective:1600px; perspective-origin:960px 540px; }
+#world { position:absolute; left:960px; top:540px; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0 0; }
+.o { position:absolute; left:0; top:0; transform-style:preserve-3d; backface-visibility:hidden; }
+#hud { position:absolute; inset:0; }
+.abs { position:absolute; }
+#subs { position:absolute; left:0; right:0; top:966px; height:64px; line-height:64px; text-align:center; font-weight:800; font-size:50px; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.9); letter-spacing:1px; white-space:nowrap; }
+#src { position:absolute; left:84px; top:46px; font-size:28px; color:#A2A6A7; font-weight:500; display:flex; align-items:center; gap:12px; white-space:nowrap; }
+#src i { width:12px; height:12px; background:#8FA2FF; display:inline-block; }
+#grain { position:absolute; inset:0; width:1920px; height:1080px; pointer-events:none; opacity:.025; mix-blend-mode:screen; }
+#fade { position:absolute; inset:0; background:#000; opacity:0; }
+</style></head>
+<body>
+<div id="root">
+  <div id="viewport"><div id="bg"></div><div id="stage"><div id="world"></div></div></div>
+  <div id="hud"></div>
+  <svg width="0" height="0" style="position:absolute"><filter id="mb" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter></svg>
+  <div id="src"><i></i><span></span></div>
+  <div id="subs"></div>
+  <canvas id="grain" width="960" height="540"></canvas>
+  <div id="fade"></div>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>

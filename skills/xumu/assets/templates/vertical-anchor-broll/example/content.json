@@ -1,0 +1,63 @@
+{
+ "meta": {"title": "竖屏主播 B-roll 快切 · 模板演示（示意）", "width": 1080, "height": 1920, "fps": 30, "duration": 21.2},
+ "audio": {"track": null},
+ "logo": "序幕 · 示意",
+ "presenter": {
+  "video": null,
+  "in": 0,
+  "position": "50% 35%",
+  "pip_crop": [280, 460, 520],
+  "label": "主播位 · 示意",
+  "note": "正式片放真人书房中景（人物居中，占宽约 55%）",
+  "placeholder": true
+ },
+ "media": {
+  "clip_a": {"path": "media/footage_wide_a.mp4", "kind": "real_footage", "in": 0, "dur": 8, "badge": "示意 · 占位视频（ffmpeg testsrc2）"},
+  "clip_b": {"path": "media/footage_wide_b.mp4", "kind": "real_footage", "in": 0, "dur": 8, "badge": "示意 · 占位视频（ffmpeg testsrc2）"},
+  "clip_v": {"path": "media/footage_tall.mp4", "kind": "real_footage", "in": 0, "dur": 6, "badge": "示意 · 占位竖视频（ffmpeg testsrc2）"},
+  "page_a": {"path": "media/page_a.png", "kind": "real_screenshot", "size": [1080, 1400], "badge": "示意 · 占位截图（代码生成，不是真实网页）",
+             "highlights": [[[60, 390, 700, 40], [60, 450, 520, 40]]]},
+  "page_b": {"path": "media/page_b.png", "kind": "real_screenshot", "size": [1080, 1900], "badge": "示意 · 占位截图（代码生成，不是真实网页）",
+             "highlights": [[[60, 730, 760, 40], [60, 790, 640, 40]]]},
+  "portrait": {"path": "media/portrait.png", "kind": "real_footage", "badge": "示意 · 说话人照片位（占位渐变）"},
+  "end_img": {"path": "media/end.png", "kind": "real_footage", "badge": "示意 · 收尾象征画面（占位渐变）"}
+ },
+ "phrases": [
+  {"id": "s01", "t0": 0.04, "t1": 1.40, "subs": [{"text": "这是一条模板演示", "t0": 0.04}],
+   "words": [{"w": "这是", "t0": 0.04, "t1": 0.30}, {"w": "一条", "t0": 0.30, "t1": 0.62}, {"w": "模板", "t0": 0.62, "t1": 1.00}, {"w": "演示", "t0": 1.00, "t1": 1.40}]},
+  {"id": "s02", "t0": 1.58, "t1": 3.30, "subs": [{"text": "画面里的素材", "t0": 1.58}, {"text": "全是占位", "t0": 2.62}],
+   "words": [{"w": "画面", "t0": 1.58, "t1": 1.90}, {"w": "里的", "t0": 1.90, "t1": 2.12}, {"w": "素材", "t0": 2.12, "t1": 2.50}, {"w": "全是", "t0": 2.62, "t1": 2.92}, {"w": "占位", "t0": 2.92, "t1": 3.30}]},
+  {"id": "s03", "t0": 3.50, "t1": 4.90, "subs": [{"text": "真实截图放进横带", "t0": 3.50}],
+   "words": [{"w": "真实", "t0": 3.50, "t1": 3.80}, {"w": "截图", "t0": 3.80, "t1": 4.15}, {"w": "放进", "t0": 4.15, "t1": 4.50}, {"w": "横带", "t0": 4.50, "t1": 4.90}]},
+  {"id": "s04", "t0": 5.05, "t1": 7.80, "subs": [{"text": "公开视频按镜头快切", "t0": 5.05}, {"text": "一点三秒一刀", "t0": 6.55}],
+   "words": [{"w": "公开", "t0": 5.05, "t1": 5.35}, {"w": "视频", "t0": 5.35, "t1": 5.70}, {"w": "按", "t0": 5.70, "t1": 5.85}, {"w": "镜头", "t0": 5.85, "t1": 6.15}, {"w": "快切", "t0": 6.15, "t1": 6.45}, {"w": "一点三秒", "t0": 6.55, "t1": 7.30}, {"w": "一刀", "t0": 7.30, "t1": 7.80}]},
+  {"id": "s05", "t0": 7.95, "t1": 9.40, "subs": [{"text": "竖素材放进圆角窗", "t0": 7.95}],
+   "words": [{"w": "竖", "t0": 7.95, "t1": 8.15}, {"w": "素材", "t0": 8.15, "t1": 8.50}, {"w": "放进", "t0": 8.50, "t1": 8.80}, {"w": "圆角窗", "t0": 8.80, "t1": 9.40}]},
+  {"id": "s06", "t0": 9.55, "t1": 12.30, "subs": [{"text": "数字用压暗数据卡", "t0": 9.55}, {"text": "比如一百二十八", "t0": 11.00}],
+   "words": [{"w": "数字", "t0": 9.55, "t1": 9.90}, {"w": "用", "t0": 9.90, "t1": 10.05}, {"w": "压暗", "t0": 10.05, "t1": 10.40}, {"w": "数据卡", "t0": 10.40, "t1": 10.90}, {"w": "比如", "t0": 11.00, "t1": 11.30}, {"w": "一百二十八", "t0": 11.30, "t1": 12.30}]},
+  {"id": "s07", "t0": 12.50, "t1": 14.20, "subs": [{"text": "观点和结论", "t0": 12.50}, {"text": "回到主播", "t0": 13.40}],
+   "words": [{"w": "观点", "t0": 12.50, "t1": 12.85}, {"w": "和", "t0": 12.85, "t1": 13.00}, {"w": "结论", "t0": 13.00, "t1": 13.35}, {"w": "回到", "t0": 13.40, "t1": 13.75}, {"w": "主播", "t0": 13.75, "t1": 14.20}]},
+  {"id": "s08", "t0": 14.40, "t1": 17.40, "subs": [{"text": "原话用引语阶梯", "t0": 14.40}, {"text": "一个字一个字打出来", "t0": 15.80}],
+   "words": [{"w": "原话", "t0": 14.40, "t1": 14.75}, {"w": "用", "t0": 14.75, "t1": 14.90}, {"w": "引语", "t0": 14.90, "t1": 15.30}, {"w": "阶梯", "t0": 15.30, "t1": 15.65}, {"w": "一个字", "t0": 15.80, "t1": 16.40}, {"w": "一个字", "t0": 16.40, "t1": 16.95}, {"w": "打出来", "t0": 16.95, "t1": 17.40}]},
+  {"id": "s09", "t0": 17.60, "t1": 19.20, "subs": [{"text": "最后回到主播说结论", "t0": 17.60}],
+   "words": [{"w": "最后", "t0": 17.60, "t1": 17.95}, {"w": "回到", "t0": 17.95, "t1": 18.30}, {"w": "主播", "t0": 18.30, "t1": 18.70}, {"w": "说结论", "t0": 18.70, "t1": 19.20}]}
+ ],
+ "shots": [
+  {"at": 0, "kind": "anchor", "zoom": 1, "insert": {"media": "clip_a", "tag": "占位视频 · 示意", "in_at": 0.1, "tag_at": 0.9}},
+  {"at": {"p": "s02"}, "kind": "anchor", "zoom": "tight"},
+  {"at": {"p": "s03"}, "kind": "broll", "layout": "band", "media": "page_a", "highlight": 0, "offset_y": 40},
+  {"at": {"p": "s04"}, "kind": "broll", "layout": "band", "media": "clip_a", "from": 1.0},
+  {"at": {"p": "s04", "sub": 1}, "kind": "broll", "layout": "band", "media": "clip_b"},
+  {"at": {"p": "s05"}, "kind": "broll", "layout": "window", "media": "page_b", "highlight": 0, "push": 0.006},
+  {"at": {"p": "s06"}, "kind": "broll", "layout": "band", "media": "clip_b", "from": 2.0,
+   "card": {"title": "示意数据卡 · 标题", "en": "PLACEHOLDER DATA CARD", "from": 0, "to": 128, "unit": "个", "sub": "示意数字，不是真实数据", "source": "来源 · 示意 · 模板演示"}},
+  {"at": {"p": "s06", "sub": 1}, "kind": "broll", "layout": "window", "media": "clip_v"},
+  {"at": {"p": "s07"}, "kind": "anchor", "zoom": 1},
+  {"at": {"p": "s07", "sub": 1}, "kind": "anchor", "zoom": "tight"},
+  {"at": {"p": "s08"}, "kind": "quote", "media": "portrait", "type_at": {"p": "s08", "sub": 1, "frames": -1},
+   "lines": ["一个字", "一个字", "打出来"], "en": "“Placeholder quote for the template demo.”\n— 示意", "source2": "原话 · 示意（模板演示）"},
+  {"at": {"p": "s09"}, "kind": "anchor", "zoom": 1, "slow_push": 0.01},
+  {"at": {"p": "s09", "edge": "end", "offset": 0.05}, "lead": false, "kind": "end", "media": "end_img", "big": ["示", "意"]}
+ ],
+ "chapter_label": {"text": "模板演示", "en": "TEMPLATE DEMO · 示意", "from": {"shot": 3}}
+}

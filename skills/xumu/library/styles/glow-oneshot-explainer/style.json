@@ -15,7 +15,7 @@
     "地图",
     "无旁白"
   ],
-  "template": null,
+  "template": "assets/templates/glow-oneshot-explainer",
   "reference": null,
   "needs_assets": false,
   "components": [
