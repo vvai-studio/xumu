@@ -701,15 +701,15 @@ def style_check_problems(edit, doc, plan, report):
 
 
 def preflight(edit, data_files=()):
-    """Gate before rendering a composition (Remotion / HyperFrames / HTML): the decision record says how much
-    picture this film gets, visual-plan.json exists and checks, and every composition data file says which plan it
-    was generated from. A plain cut rendered with voice_edit / ffmpeg does not need this."""
+    """Gate before rendering a composition (Remotion / HyperFrames / HTML): the decision record exists,
+    visual-plan.json exists and checks, and every composition data file says which plan it was generated from.
+    A cut rendered with voice_edit / ffmpeg alone does not need this."""
     edit = Path(edit).resolve()
     errors, report = [], {'edit': str(edit)}
     director_file = edit / 'director.json'
     if not director_file.is_file():
         errors.append('no director.json: run director.py propose (for an existing cut, fill grids 1, 2 and 5 from '
-                      'what was cut) and record mode and grid 7 visual_tier before rendering a composition')
+                      'what was cut) and record the mode before rendering a composition')
     else:
         doc = json.loads(director_file.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
         report['mode'] = doc.get('mode')
@@ -717,12 +717,11 @@ def preflight(edit, data_files=()):
         report['visual_tier'] = tier
         if doc.get('mode') not in ('full-auto', 'semi', 'pro'):
             errors.append('director.json mode must be full-auto, semi or pro')
-        if tier not in ('plain', 'light', 'full'):
-            errors.append('director.json grid 7 visual_tier must be plain, light or full: ask the user once '
-                          'whether to just cut the video or to add pictures')
-        elif tier == 'plain':
-            errors.append('visual_tier is plain (cut only) but a composition is being rendered: the task grew into '
-                          'adding pictures, so set grid 7 to light or full and write the picture plan first')
+        if tier in ('plain', 'light'):
+            errors.append(f'director.json grid 7 visual_tier is {tier}: the plain and light tiers were removed, '
+                          'every film is full now; set it to full (director.py check names the grid)')
+        elif tier not in (None, '', 'full'):
+            errors.append('director.json grid 7 visual_tier must be full')
     plan_file = edit / 'visual-plan.json'
     if not plan_file.is_file():
         errors.append('no visual-plan.json: the composition must be generated from the picture plan, '

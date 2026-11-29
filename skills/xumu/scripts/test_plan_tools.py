@@ -205,12 +205,20 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(any('no visual-plan.json' in e for e in report['errors']))
         self.assertFalse((self.root / 'verify' / 'preflight.json').exists())
 
-    def test_preflight_plain_tier_cannot_render_composition(self):
-        self.write_director('plain')
+    def test_preflight_rejects_retired_tiers(self):
+        # 素剪、轻包装已取消：旧项目里写着这两档时，提示改成 full。
         (self.root / 'visual-plan.json').write_text(json.dumps(self.plan, ensure_ascii=False), encoding='utf-8')
+        for tier in ('plain', 'light'):
+            self.write_director(tier)
+            code, report = self.preflight_run()
+            self.assertEqual(code, 1)
+            self.assertTrue(any(f'visual_tier is {tier}' in e and 'set it to full' in e for e in report['errors']))
+
+    def test_preflight_missing_tier_counts_as_full(self):
+        (self.root / 'visual-plan.json').write_text(json.dumps(self.plan, ensure_ascii=False), encoding='utf-8')
+        (self.root / 'director.json').write_text(json.dumps({'mode': 'semi', 'grids': {}}), encoding='utf-8')
         code, report = self.preflight_run()
-        self.assertEqual(code, 1)
-        self.assertTrue(any('visual_tier is plain' in e for e in report['errors']))
+        self.assertFalse(any('visual_tier' in e for e in report['errors']))
 
     def test_preflight_data_must_name_current_plan(self):
         self.write_director('full')
