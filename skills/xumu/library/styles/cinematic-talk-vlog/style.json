@@ -22,7 +22,7 @@
     "横屏",
     "无BGM"
   ],
-  "template": null,
+  "template": "assets/templates/cinematic-talk-vlog",
   "reference": null,
   "needs_assets": true,
   "components": [],

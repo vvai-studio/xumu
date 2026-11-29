@@ -1,0 +1,16 @@
+{
+  "name": "xumu-template-blackgold-isometric-city",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "序幕模板：黑金等距城（Canvas 2D + DOM，逐帧确定性渲染）",
+  "scripts": {
+    "placeholders": "python example/make_placeholders.py",
+    "info": "node render.mjs info",
+    "check": "node render.mjs check",
+    "video": "node render.mjs video"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

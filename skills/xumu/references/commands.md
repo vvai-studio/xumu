@@ -27,7 +27,7 @@ python <skill>/scripts/director.py migrate --edit <edit> --channel <工作区>/c
 python <skill>/scripts/board.py serve --workspace <工作区> [--edit <edit>] [--port 8765]   # 本地看板：决策书 / 频道 / 素材 / 画廊 / 进度，只做点风格、确认格、过确认点
 python <skill>/scripts/mg_inspiration.py --use <用途> --max-energy <强度>   # 定制 MG 时筛灵感
 python <skill>/scripts/style_tools.py list | show <风格key>                 # 风格规范：色板、字体、动作档位、标志动作
-python <skill>/scripts/style_tools.py check --edit <edit> [--frames <静帧目录>] [--strict]   # 自由度与风格合规，报告进 verify/
+python <skill>/scripts/style_tools.py check --edit <edit> [--frames <静帧目录>] [--strict] [--waive "<理由>"]   # 自由度与风格合规，报告进 verify/；preflight 会读
 python <skill>/scripts/style_tools.py set <风格key> --set 'spec.palette=[…]' --set spec.palette_status=verified   # 首次成片后回写规范
 python <skill>/scripts/style_tools.py recommend --edit <edit> [--content 教程] [--tone 克制] [--apply]   # 3 个不同大类的方向配代表帧 → 第 6 格
 python <skill>/scripts/style_tools.py learn --ref <参考视频> --key <风格key> [--title <新风格>] [--source <链接>]   # 参考片进库（仅本机）
@@ -37,12 +37,12 @@ python <skill>/scripts/craft.py recipes [词] | suggest --edit <edit> | apply <�
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
-python <skill>/scripts/plan_tools.py stamp <edit>/visual-plan.json --shot <id> --force   # 镜头渲染验收后记录指纹
+python <skill>/scripts/plan_tools.py stamp <edit>/visual-plan.json --shot <id> --force   # 镜头渲染验收后记录指纹。stamp 会改计划，所以顺序是：渲染镜头 → stamp → snapshots 截帧记录 → preflight → 渲染合成 → deliver-check；在 preflight 之后再 stamp，就要重截帧、重跑 preflight
 python <skill>/scripts/plan_tools.py diff <旧计划> <新计划>      # 修改影响：重渲 / 复用 / 只重新合成
 python <skill>/scripts/plan_tools.py stale <edit>/visual-plan.json   # 哪些镜头文件已过期
 python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>]   # 合成渲染前的截帧时刻表（每镜起止、衔接前后 0.1 秒、中点）→ verify/snapshot_times.json，`at` 字段可直接给 hyperframes snapshot --at
-python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json --frames-dir <截图目录>   # 截过、看过之后记录（HyperFrames 的 snapshot 写在工程 .hyperframes/artifacts/snapshots/<本次>/）；不够数退出码 1
-python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json>   # 合成渲染前：决策书模式与档位、计划检查、截帧记录、数据来自当前计划 → verify/preflight.json
+python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json --frames-dir <截图目录（相对 visual-plan.json 所在目录）>   # 截过、看过之后记录（HyperFrames 的 snapshot 写在工程 .hyperframes/artifacts/snapshots/<本次>/）；不够数退出码 1
+python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json>   # 合成渲染前：决策书模式与档位、计划检查、截帧记录、数据来自当前计划、有主风格时风格检查已通过（或 --waive 记了理由）→ verify/preflight.json
 python <skill>/scripts/compose_scaffold.py hyperframes --edit <edit> [--out <edit>/compose/hyperframes] [--force] [--preview-end <秒>]   # 从 visual-plan.json 生成 HyperFrames 工程骨架：index.html（每镜一个计时片段）+ compositions/shot-<id>.html（待填的子合成）+ assets/ + data.json（带 source_plan_sha256）+ package.json（锁 0.8.230）；--preview-end 出参考片
 ```
 

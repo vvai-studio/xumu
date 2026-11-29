@@ -1,0 +1,14 @@
+{
+  "name": "xumu-template-news-timeline-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "序幕 news-timeline-explainer 风格模板：HTML 逐帧确定性渲染",
+  "scripts": {
+    "check": "node render.mjs check",
+    "video": "node render.mjs video"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

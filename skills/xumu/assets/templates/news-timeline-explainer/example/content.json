@@ -1,0 +1,109 @@
+{
+  "_说明": "示例内容：口播与时间沿用样片《多出来的一秒》的逐句时间；所有素材都是 make_placeholders.py 生成的示意占位。字段说明见 README.md。",
+  "video": { "width": 1920, "height": 1080, "fps": 30, "tail": 0.4 },
+  "drawn_badge": "示意画面",
+  "cue": {
+    "duration": 33.716,
+    "phrases": [
+      { "id": "q1", "sub": "假如一篇小说这样开头：", "t0": 0.25, "t1": 1.751 },
+      { "id": "q2", "sub": "全世界的时间，同一晚多出一秒。", "tts": "全世界的时间，同一晚，多出一秒。", "t0": 1.851, "t1": 4.008 },
+      { "id": "q3a", "sub": "订票系统宕机，", "t0": 4.248, "t1": 5.115 },
+      { "id": "q3b", "sub": "网站接连出错；", "t0": 5.665, "t1": 6.624 },
+      { "id": "q5", "sub": "钟面上跳出 23:59:60。", "tts": "钟面上跳出，二十三点五十九分六十秒。", "t0": 6.924, "t1": 9.316,
+        "sub_split": [ { "text": "钟面上跳出", "until": { "p": "q5", "w": "六十", "d": -0.05 } }, { "text": "23:59:60" } ] },
+      { "id": "q6", "sub": "太假？这不是小说。", "t0": 9.556, "t1": 11.314 },
+      { "id": "q8", "sub": "地球自转并不均匀，", "tts": "地球自转，并不均匀，", "t0": 11.864, "t1": 13.361 },
+      { "id": "q9", "sub": "原子钟却分秒不差。", "t0": 13.461, "t1": 14.724 },
+      { "id": "q10", "sub": "差出来的这一秒，怎么办？", "t0": 14.964, "t1": 16.446 },
+      { "id": "q11", "sub": "快速过一遍。", "t0": 16.806, "t1": 17.518 },
+      { "id": "q12", "sub": "1972 年，第一次加闰秒；", "tts": "一九七二年，第一次加闰秒；", "t0": 18.218, "t1": 19.821 },
+      { "id": "q13", "sub": "2012 年，宕机那一次；", "tts": "二零一二年，宕机那一次；", "t0": 19.921, "t1": 21.408 },
+      { "id": "q14", "sub": "2016 年底，最后一次，", "tts": "二零一六年底，最后一次，", "t0": 21.508, "t1": 22.969 },
+      { "id": "q15", "sub": "前后一共 27 次。", "tts": "前后一共二十七次。", "t0": 23.069, "t1": 24.332 },
+      { "id": "q16", "sub": "2022 年，计量大会定下：最晚 2035 年。", "tts": "二零二二年，计量大会定下，最晚二零三五年。", "t0": 24.832, "t1": 27.749 },
+      { "id": "q17", "sub": "2026 年 10 月，又提前了：", "tts": "二零二六年十月，又提前了：", "t0": 27.989, "t1": 29.512 },
+      { "id": "q18", "sub": "2027 年 5 月 20 日起，不再加这一秒。", "tts": "二零二七年五月二十日起，不再加这一秒。", "t0": 29.812, "t1": 32.076 }
+    ]
+  },
+
+  "materials": {
+    "hook_a":  { "kind": "real_screenshot", "path": "media/page_a.png", "size": [1920, 1200], "badge": "示意 · 发布方 A · 日期 · 博客原文", "third_party": true, "highlights": [ [ [72, 377, 1611, 34] ] ] },
+    "hook_b":  { "kind": "real_screenshot", "path": "media/page_b.png", "size": [1920, 1200], "badge": "示意 · 发布方 B · 日期 · 报道原文", "third_party": true, "highlights": [ [ [72, 421, 1348, 34] ] ] },
+    "hook_c":  { "kind": "real_screenshot", "path": "media/page_c.png", "size": [1920, 1200], "badge": "示意 · 发布方 C · 日期 · 报道原文", "third_party": true, "highlights": [ [ [72, 597, 1696, 34], [72, 641, 1433, 34] ] ] },
+    "small":   { "kind": "real_screenshot", "path": "media/small.png", "size": [340, 110], "badge": "示意 · 一张很小的原图 · 公有领域" },
+    "earth":   { "kind": "real_footage", "frames": "media/frames/f%03d.jpg", "count": 90, "fps": 30, "badge": "示意 · 实拍延时（帧序列）· 公有领域" },
+    "photo":   { "kind": "real_footage", "path": "media/photo.jpg", "size": [1920, 1080], "badge": "示意 · 实物照片 · 公有领域" },
+    "tl_bg":   { "kind": "real_footage", "path": "media/photo.jpg", "size": [1920, 1080], "badge": "示意 · 背景照片 · 公有领域" },
+    "node_a":  { "kind": "real_screenshot", "path": "media/page_a.png", "size": [1920, 1200], "badge": "示意 · 机构 · 数据表", "highlights": [ [ [72, 597, 1696, 34] ] ] },
+    "node_b":  { "kind": "real_screenshot", "placeholder": true, "size": [1920, 1200], "badge": "示意 · 原位为 发布方 B · 2012 · 报道原文" },
+    "node_c":  { "kind": "real_screenshot", "path": "media/page_c.png", "size": [1920, 1200], "badge": "示意 · 发布方 D · 事故复盘" },
+    "count_card": { "kind": "real_screenshot", "path": "media/page_a.png", "size": [1920, 1200], "badge": "示意 · 发布方 A · 博客原文", "highlights": [ [ [72, 773, 1344, 34] ] ] },
+    "win_a":   { "kind": "real_screenshot", "path": "media/page_b.png", "size": [1920, 1200], "badge": "示意 · 机构 · 第 4 号决议 · 2022", "highlights": [ [ [72, 641, 1433, 34] ] ] },
+    "win_b":   { "kind": "real_screenshot", "path": "media/page_c.png", "size": [1920, 1200], "badge": "示意 · 媒体 · 报道原文", "highlights": [ [ [72, 817, 1081, 34] ] ] },
+    "win_c":   { "kind": "real_screenshot", "path": "media/page_a.png", "size": [1920, 1200], "badge": "示意 · 机构 · 第 5 号决议 · 2026", "highlights": [ [ [72, 949, 1692, 34] ] ] }
+  },
+
+  "cold_open": {
+    "book": {
+      "chapter": "第 一 章",
+      "title": "多出来的一秒",
+      "subtitle": "一个关于时间的故事",
+      "lines": ["那一晚，全世界的时间", "都多出了一秒。", "零点之前，钟面没有归零，", "而是停在一个不存在的时刻。", "服务器以为时间倒流，", "订票柜台前排起了长队。", "有人盯着手表，以为是眼花。"],
+      "highlight_lines": [0, 1],
+      "strike_lines": [2, 3, 4, 5, 6],
+      "hl_at": 0.8,
+      "stamp": "真事"
+    },
+    "cut_in": { "p": "q2", "w": "全世界", "d": -0.05 },
+    "shots": [
+      { "material": "hook_a", "crop": [40, 200, 1800, 560], "width": 1500, "hl": [0], "y": 450, "zoom": 0.3, "tr": "一分钟走到第 60 秒：多出来的 1 秒" },
+      { "material": "hook_b", "at": ["q3a.t0", -0.06], "crop": [40, 100, 1840, 860], "width": 1560, "hl": [0], "hl_at": { "p": "q3a", "w": "宕机", "d": -0.1 }, "y": 440, "zoom": 0.5, "tr": "订票系统宕机：航班延误、取消" },
+      { "material": "hook_c", "at": ["q3b.t0", -0.08], "crop": [40, 420, 1840, 470], "width": 1580, "hl": [0], "hl_at": ["q3b.t0", 0.053], "hl_frames": 8, "hl_gap": 1, "y": 440, "zoom": 0.15, "tr": "多家网站同时出故障" },
+      { "material": "small", "at": ["q5.t0", -0.06], "crop": [0, 0, 340, 110], "width": 1400, "y": 450, "box": { "rect": [94, 26, 184, 42], "at": { "p": "q5", "w": "六十", "d": -0.05 } } }
+    ],
+    "return_at": ["q6.t0", -0.12],
+    "strike_at": ["q6.t0", -0.02],
+    "stamp_at": { "p": "q6", "w": "小说", "d": "-4f" },
+    "sink_at": ["q6.t1", 0.3]
+  },
+
+  "opposition": {
+    "left":  { "material": "earth", "word": "地球", "label": "自转 · !时快时慢!", "at": { "p": "q8", "w": "地球", "d": -0.05 }, "label_at": { "p": "q8", "w": "并不均匀", "d": -0.1 } },
+    "right": { "material": "photo", "word": "原子钟", "label": "走时 · *分秒不差*", "at": { "p": "q9", "w": "原子钟", "d": -0.1 }, "label_at": { "p": "q9", "w": "分秒", "d": -0.1 } },
+    "question": { "text": "差出来的这一秒，怎么办？", "red_from": 8, "at": ["q10.t0", -0.08] },
+    "end_at": ["q10.t1", 0.05]
+  },
+
+  "timeline": {
+    "title": "事件经过",
+    "kicker": "TIMELINE · 1972 — 2016",
+    "bg": "tl_bg",
+    "break_after": 0,
+    "nodes": [
+      { "x": 330, "year": "1972", "date": "07-01", "event": "第一次加闰秒", "at": { "p": "q12", "w": "一九七二", "d": 0.02 },
+        "card": { "material": "node_a", "crop": [40, 560, 1700, 300], "width": 900, "hl": [0] }, "tr": "1972-07-01 起：第一个闰秒" },
+      { "x": 860, "year": "2012", "date": "06-30", "event": "订票、网站宕机", "red": true, "at": { "p": "q13", "w": "二零一二", "d": 0.02 },
+        "card": { "material": "node_b", "crop": [40, 90, 1840, 178], "width": 1340 }, "tr": "闰秒 bug 让多家网站的服务器瘫痪" },
+      { "x": 1330, "year": "2016", "date": "12-31", "event": "最后一次", "at": { "p": "q14", "w": "二零一六", "d": 0.02 },
+        "card": { "material": "node_c", "crop": [40, 100, 1100, 420], "width": 620 }, "tr": "元旦零点：闰秒让 DNS 出错" }
+    ],
+    "count": { "card": { "material": "count_card", "crop": [40, 760, 1700, 150], "width": 1200, "hl": [0] }, "tr": "自 1972 年起一共调整了 27 次", "value": 27, "unit": "次闰秒", "at": ["q15.t0", -0.15] },
+    "end_at": ["q15.t1", 0.32]
+  },
+
+  "briefing": {
+    "windows": [
+      { "material": "win_a", "crop": [40, 580, 1700, 600], "hl": [0], "hl_at": { "p": "q16", "w": "二零三五", "d": -0.1 }, "zoom": 0.35, "hl_frames": 12, "bg_dim": 0.16, "tr": "上限：最晚 2035 年放宽" },
+      { "material": "win_b", "at": ["q17.t0", -0.1], "crop": [40, 760, 1700, 420], "hl": [0], "hl_at": { "p": "q17", "w": "提前", "d": -0.12 }, "zoom": 0.3, "zoom_dur": 0.6, "hl_gap": 3, "bg_dim": 0.2, "tr": "2027 年 5 月 20 日起，不再加闰秒" },
+      { "material": "win_c", "at": ["q18.t0", -0.15], "crop": [40, 880, 1700, 300], "hl": [0], "hl_at": { "p": "q18", "w": "二零二七", "d": -0.233 }, "zoom": 0.25, "hl_gap": 8, "bg_dim": 0.16, "tr": "2027 年 5 月 20 日起，UTC 连续运行" }
+    ],
+    "info": [
+      { "date": "2022-11-18", "title": "国际计量大会", "line1": "第 27 届 · 法国凡尔赛", "line2": "最晚 2035 年改规则" },
+      { "date": "2026-10-15", "title": "再次表决", "line1": "第 28 届 · 法国凡尔赛", "line2": "停用闰秒*提前*" }
+    ],
+    "name": { "name": "CGPM", "sub": "国际计量大会", "sub_grey": "各成员国代表表决" },
+    "data_card": { "title": "闰秒", "subtitle": "2026 年决议", "label": "停用闰秒、UTC 连续运行的日期", "value": "2027", "value_small": "-05-20", "at": { "p": "q18", "w": "二零二七", "d": -0.1 } },
+    "stamp": { "text": "停用", "at": { "p": "q18", "w": "这一秒", "d": "-2f" } },
+    "outro": { "material": "earth" }
+  }
+}

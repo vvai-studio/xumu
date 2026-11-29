@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>章节仪式解码讲解 模板</title>
+<style>
+/* 字体与色板由 main.js 顶部的常量写进这些变量；这里只放版式骨架 */
+:root { --sans:"Noto Sans SC", sans-serif; --num:"Bahnschrift", sans-serif; --bg:#060A0B; --g:#4EF5A6; --hl:#4CFCAC; --red:#EC3C54; --white:#F1F4F5; --grey:#A2A6A7; --lab:#121615; --mark:#7DF7BF; }
+html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--bg); font-family:var(--sans); color:var(--white); font-variant-numeric: tabular-nums; }
+.abs { position:absolute; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+#root { position:absolute; inset:0; overflow:hidden; background:var(--bg); }
+#scene { position:absolute; inset:0; transform-origin:960px 540px; background: radial-gradient(ellipse 80% 75% at 50% 45%, #0A1012 0%, var(--bg) 60%, #030506 100%); }
+#world, #fore, #rit, #grpE, #foot { position:absolute; inset:0; }
+#foot img { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+.card { position:absolute; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 18px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08); }
+.card img.base { position:absolute; left:0; top:0; }
+.card .veil { position:absolute; inset:0; background:#fff; opacity:0; }
+.mk { position:absolute; overflow:hidden; }
+.mk .bar { position:absolute; inset:0; background:var(--mark); transform-origin:0 50%; }
+.mk img { position:absolute; mix-blend-mode:multiply; }
+.tr { position:absolute; background:#0B0F0E; color:#F5F6F7; font-weight:700; font-size:54px; line-height:1; padding:20px 26px; border-radius:4px; white-space:nowrap; }
+.ph { position:absolute; inset:0; background:repeating-linear-gradient(135deg,#E9ECEB 0 22px,#DDE2E0 22px 44px); color:#59615E; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; font-weight:800; }
+#floor { position:absolute; left:0; top:0; }
+.lab { background:var(--lab); color:var(--white); font-weight:700; font-size:56px; line-height:1; padding:20px 26px; border-radius:4px; white-space:nowrap; }
+.gbox { background:var(--hl); color:#05120B; font-weight:800; line-height:1; padding:18px 22px; border-radius:4px; white-space:nowrap; }
+.glass { background:rgba(53,87,74,.30); border:1.5px solid rgba(78,245,166,.75); box-shadow:0 0 28px rgba(78,245,166,.22), inset 0 0 40px rgba(78,245,166,.06); border-radius:14px; }
+#subs { position:absolute; left:0; right:0; top:958px; height:70px; line-height:70px; text-align:center; font-weight:600; font-size:56px; color:#F5F6F7; text-shadow:0 2px 6px rgba(0,0,0,.7); letter-spacing:1px; }
+#src { position:absolute; left:72px; top:40px; padding:7px 34px 7px 12px; border-radius:4px; background:rgba(4,8,8,.84); font-size:28px; color:#D2D4D3; font-weight:500; display:flex; align-items:center; gap:12px; white-space:nowrap; }
+#src i { width:10px; height:28px; background:var(--g); display:inline-block; }
+#fx { position:absolute; left:0; top:0; pointer-events:none; }
+#flash { position:absolute; inset:0; background:#F4F6F5; opacity:0; }
+#black { position:absolute; inset:0; background:#000; opacity:0; }
+#err { position:absolute; left:40px; top:40px; right:40px; color:#ff6b6b; font:28px/1.4 monospace; white-space:pre-wrap; display:none; }
+</style></head>
+<body>
+<div id="root">
+  <div id="scene">
+    <div id="foot"><img id="footImg" alt=""><div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.62))"></div></div>
+    <div id="world"><canvas id="floor" width="1920" height="1080"></canvas></div>
+    <div id="fore"><div id="grpE"></div></div>
+    <canvas id="fx" width="1920" height="1080"></canvas>
+    <div id="src"><i></i><span></span></div>
+  </div>
+  <div id="rit"></div>
+  <div id="subShade" style="position:absolute;left:0;right:0;bottom:0;height:280px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.45) 45%,rgba(0,0,0,.72));pointer-events:none"></div>
+  <div id="subs"></div>
+  <div id="flash"></div>
+  <div id="black"></div>
+</div>
+<div id="err"></div>
+<script>window.addEventListener("error", (e) => { const d = document.getElementById("err"); d.style.display = "block"; d.textContent += (e.message || e) + "\n"; });
+window.addEventListener("unhandledrejection", (e) => { const d = document.getElementById("err"); d.style.display = "block"; d.textContent += String(e.reason && e.reason.message || e.reason) + "\n"; window.loadError = String(e.reason && e.reason.message || e.reason); });</script>
+<script type="module" src="main.js"></script>
+</body></html>

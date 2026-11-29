@@ -97,7 +97,7 @@ Video Use 负责转录；剪辑点、拼接与时间表由 `voice_edit.py` 完�
 - Remotion 透明导出按当前官方 render 参考（如 VP9 WebM + yuva420p，或 ProRes 4444）。本机 FFmpeg 读取 VP9 Alpha 时，在该输入前加 `-c:v libvpx-vp9`；正式执行前先做小样。
 - 素材的实际尺寸、fps、时长与计划一致。小样检查半透明边缘与首尾帧；用 `setpts=PTS-STARTPTS+T/TB` 让局部第 0 帧落在指定起点，窗口按半开区间处理。
 - 主旁白只混一次；SFX 按局部帧偏移单独成轨（本地合成见 `sfx_synth.py`）；BGM 单独控制，旁白出现时压低（`audio_cloud.py music fit` / `music mix`，见 [声音后端](backends.md#声音后端)）；生成镜头自带的人声静音。
-- 字幕在所有覆盖画面之后烧录（例外：使用 HyperFrames 背后字幕的人物段已自带字幕，按 [后端发现](backends.md#背后字幕的衔接) 的衔接规则处理）。全部混音完成后，先用 `media_tools.py measure <成片> --ranges <开场段>,<正文段>` 分段测响度：来源不同的段（如开场网络素材）与口播差距明显时，先单独调整该段。再用 `media_tools.py normalize` 做两遍归一化（短视频平台常用约 -14 到 -16 LUFS、峰值低于 -1 dBTP，以发布平台规格为准），检查削波。
+- 字幕在所有覆盖画面之后烧录（例外：使用 HyperFrames 背后字幕的人物段已自带字幕，按 [后端发现](backends.md#背后字幕的衔接) 的衔接规则处理）。全部混音完成后，先用 `media_tools.py measure <成片> --ranges <开场段>,<正文段>` 分段测响度（所有 LUFS 数字都指最终立体声混音的积分响度，按 ffmpeg ebur128 / `measure` 的读数；单声道配音复制成双声道会比单声道读数高约 3 LU，混音前先按立体声算）：来源不同的段（如开场网络素材）与口播差距明显时，先单独调整该段。再用 `media_tools.py normalize` 做两遍归一化（短视频平台常用约 -14 到 -16 LUFS、峰值低于 -1 dBTP，以发布平台规格为准），检查削波。
 - Windows 路径含空格、中文或盘符时，用参数数组与 JSON 文件传参；SRT/libass 与 concat 路径做实渲验证。
 
 ## HyperFrames

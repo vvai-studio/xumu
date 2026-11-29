@@ -57,6 +57,14 @@ class CompositionGateTests(unittest.TestCase):
 
 
 class DeliverCheckTests(unittest.TestCase):
+    def test_full_range_pixels_are_flagged(self):
+        bad = json.loads(json.dumps(GOOD))
+        for s in bad['streams']:
+            if s.get('codec_type') == 'video':
+                s['pix_fmt'] = 'yuvj420p'
+        report = deliver_check('final.mp4', 'source.mov', probe=fake_probe({'final.mp4': bad, 'source.mov': SOURCE}))
+        self.assertTrue(any('full range' in w for w in report['warnings']))
+
     def test_full_size_deliverable_passes(self):
         report = deliver_check('final.mp4', 'source.mov', probe=fake_probe({'final.mp4': GOOD, 'source.mov': SOURCE}))
         self.assertTrue(report['ok'], report)

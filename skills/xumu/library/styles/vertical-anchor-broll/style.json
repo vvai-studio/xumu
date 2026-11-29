@@ -20,7 +20,7 @@
     "数据卡",
     "引语"
   ],
-  "template": null,
+  "template": "assets/templates/vertical-anchor-broll",
   "reference": null,
   "needs_assets": true,
   "components": [],

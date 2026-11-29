@@ -418,6 +418,9 @@ def deliver_check(final, source=None, spec=None, probe=None):
                       f'{need[0]}x{need[1]} ({"spec" if spec else "source"})')
     if out['audio_channels'] == 0:
         errors.append('deliverable has no audio track')
+    if str(out.get('pix_fmt') or '').startswith('yuvj'):
+        warnings.append(f'pixel format {out["pix_fmt"]} is full range (often from piping JPEG frames): re-encode with '
+                        '-pix_fmt yuv420p and -color_range tv -colorspace bt709 so phones show the right levels')
     if out['fps'] and out['bitrate_mbps']:
         bpp = out['bitrate_mbps'] * 1e6 / (out['width'] * out['height'] * out['fps'])
         if bpp < MIN_BITS_PER_PIXEL:

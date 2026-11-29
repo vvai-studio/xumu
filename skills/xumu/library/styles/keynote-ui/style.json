@@ -9,7 +9,7 @@
   "fits": "产品介绍、AI 工具、数据复盘、商业拆解、收入盘点、知识口播的 B-roll",
   "implementation": "HTML 逐帧或 HyperFrames；`gn:rolling-digits` `hf:data-chart`；先比较 Shotcraft：`cursor-flyover` `blur-slide` `orbit-ring-title-open` `list-stack-press` `doc-park-left-pill-deal` `aurora-bloom-bg-flip`；近亲 `clean-ui`（要真实截图）、`opuscar-dark-keynote`（全片暗色）；界面为示意重绘，数字来自来源文件",
   "tags": [],
-  "template": null,
+  "template": "assets/templates/keynote-ui",
   "reference": null,
   "needs_assets": false,
   "components": [
@@ -56,7 +56,9 @@
     "frame_kind": "render",
     "sample_pack": "assets/gallery/keynote-ui.mp4"
   },
-  "verified_in": [],
+  "verified_in": [
+    "2026-11 序幕风格样片 15 秒（发布会式界面动效，用户认可\"准\"；画廊样片即这条），2026-11-30 打包成模板 assets/templates/keynote-ui"
+  ],
   "learned": {
     "refs": 1,
     "cuts_per_min": 10.2,

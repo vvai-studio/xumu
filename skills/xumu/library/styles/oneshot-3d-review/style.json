@@ -19,7 +19,7 @@
     "样片展示",
     "画外音"
   ],
-  "template": null,
+  "template": "assets/templates/oneshot-3d-review",
   "reference": null,
   "needs_assets": true,
   "components": [],

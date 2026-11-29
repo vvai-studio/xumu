@@ -20,7 +20,7 @@
     "计数器",
     "取景器HUD"
   ],
-  "template": null,
+  "template": "assets/templates/blackgold-isometric-city",
   "reference": null,
   "needs_assets": true,
   "components": [],

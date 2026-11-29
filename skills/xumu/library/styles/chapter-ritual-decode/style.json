@@ -20,7 +20,7 @@
     "数据",
     "画外音"
   ],
-  "template": null,
+  "template": "assets/templates/chapter-ritual-decode",
   "reference": null,
   "needs_assets": true,
   "components": [],

@@ -1,0 +1,62 @@
+{
+  "meta": { "title": "示例：DemoTool 评测（示意）", "size": [1920, 1080], "fps": 30, "duration": 45.9 },
+  "words": [],
+  "times": {
+    "wallUp": 0.15, "shotA": 1.48, "price": 2.84, "whip0": 4.54, "product": 5.07, "shotB": 6.0, "date": 7.25, "hit": 8.09,
+    "disc": 9.08, "discTx": 9.9, "discOut": 11.2, "winIn": 11.4, "winGrow": 11.87, "recap": 12.55, "name": 13.35, "gong": 13.65,
+    "smp": 14.82, "back": 28.62, "tocA": 29.55, "selA": 30.62, "toc": 37.22, "sel": 38.3,
+    "colA": 40.44, "ghostB": 42.87, "drop": 43.26, "end": 43.98, "wall2": 44.13, "comet2": 44.68
+  },
+  "titles": [
+    { "tin": 3.04, "tout": 4.34, "lines": ["云端修图", { "text": "价格像一堵墙", "accent": [3, 4, 5] }] },
+    { "tin": 8.39, "tout": 8.96, "lines": ["墙上", { "text": "第一道裂缝", "accent": [3, 4] }] },
+    { "tin": 43.98, "lines": ["本机运行", { "text": "一分钱不花", "accent": [0, 1, 2] }] }
+  ],
+  "captions": [
+    { "text": "修图这件事", "t0": 0.2, "t1": 1.3 },
+    { "text": "云端按月收费", "t0": 1.4, "t1": 2.7 },
+    { "text": "价格像一堵墙", "t0": 2.8, "t1": 4.3 },
+    { "text": "开源的 DemoTool", "t0": 4.5, "t1": 5.9 },
+    { "text": "号称快四倍", "t0": 6.0, "t1": 7.1 },
+    { "text": "今天砸一下这堵墙", "t0": 7.2, "t1": 8.9 },
+    { "text": "先声明", "t0": 9.0, "t1": 9.8 },
+    { "text": "本期没有商业合作", "t0": 9.9, "t1": 11.3 },
+    { "text": "先看效果", "t0": 13.3, "t1": 14.6 },
+    { "text": "先说准度", "t0": 30.4, "t1": 32.2 },
+    { "text": "模式 C 夯", "t0": 32.9, "t1": 34.0 },
+    { "text": "模式 B 顶级", "t0": 34.9, "t1": 35.9 },
+    { "text": "模式 A 拉完了", "t0": 35.9, "t1": 37.1 },
+    { "text": "再说价格", "t0": 37.9, "t1": 39.9 },
+    { "text": "云端一年一千多美元", "t0": 40.4, "t1": 42.7 },
+    { "text": "本机一分钱不花", "t0": 42.8, "t1": 44.6 }
+  ],
+  "timeline": {
+    "labels": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月"],
+    "marker": 10.9,
+    "date": { "left": "11", "sep": "·", "right": "28", "sub": "示意日期" }
+  },
+  "wall": { "big": "$99", "unit": "/ 月", "note": "示意价格 · 正式片写型号与口径（如“现行型号最低价”）" },
+  "product": { "name": "DemoTool", "chip": ["开源", "示意 · 占位产品"], "kicker": "OPEN SOURCE · DEMO · 示意" },
+  "shots": {
+    "a": { "src": "media/shot_a.png", "aspect": 0.5625, "highlight": [4, 62, 92, 12], "badge": "示意", "source": "占位截图 · 正式片写：发布方 · 网址 · 截取日期" },
+    "b": { "src": null, "aspect": 0.283, "placeholder": "官方 README 截图（随包不含）", "source": "正式片换成真实截图并写出处" }
+  },
+  "disclaimer": { "label": "DISCLAIMER · 声明", "text": "本期无商业合作", "accent_from": 3, "sub": "示意数据 · 占位素材 · 正式片写实测口径" },
+  "window_caption": "DemoTool · 示意录屏",
+  "gong": "LET'S GO",
+  "samples": [
+    { "name": "模式 A", "frames": "media/sample_a/f%03d.jpg", "count": 138, "start_number": 1, "chip": ["自测", "模式 A"], "counter": "DemoTool · 01 / 03 · 示意录屏", "speed": 2, "live_from": 100,
+      "result": "41%", "stats": { "main": "41%", "main_label": "失败率", "second": "1.6 s", "second_label": "用时", "note": "示意数据" }, "tier": 4, "fly_at": 36.1 },
+    { "name": "模式 B", "frames": "media/sample_b/f%03d.jpg", "count": 138, "start_number": 1, "chip": ["自测", "模式 B"], "counter": "DemoTool · 02 / 03 · 示意录屏", "speed": 8, "live_from": 100,
+      "result": "4%", "stats": { "main": "4%", "main_label": "失败率", "second": "12.2 s", "second_label": "用时" }, "tier": 1, "fly_at": 35.15 },
+    { "name": "模式 C", "frames": "media/sample_c/f%03d.jpg", "count": 138, "start_number": 1, "chip": ["自测", "模式 C"], "counter": "DemoTool · 03 / 03 · 示意录屏", "speed": 14, "live_from": 100,
+      "result": "2%", "stats": { "main": "2%", "main_label": "失败率", "second": "22.2 s", "second_label": "用时" }, "tier": 0, "fly_at": 33.05 }
+  ],
+  "recap": [[3, 1.0], [2, 2.2], [2, { "sample": 0, "frame": 100 }], [3, 3.3], [2, 5.4], [2, { "sample": 1, "frame": 100 }], [3, 6.6], [2, 7.5], [2, { "sample": 2, "frame": 100 }], [3, 9.4]],
+  "ranking": { "title": "三个模式 · 失败率", "accent": "排名", "sub": "示意数据 · 同一批测试图" },
+  "toc": ["准度", "价格"],
+  "compare": {
+    "a": { "label": "云端 · 一年", "prefix": "$", "value": 1188, "decimals": 0, "formula": "$99 / 月 × 12（示意）", "height": 760 },
+    "b": { "label": "DemoTool · 本机", "drop": "$0", "drop_sub": "示意 · 不计电费" }
+  }
+}

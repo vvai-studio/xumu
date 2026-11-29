@@ -1,0 +1,94 @@
+{
+  "_说明": "示意内容：全部是占位文字和占位素材，用来演示模板的每种板。换成新片时照 README 第 3 节改。",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration": 28.5,
+  "source": "示意 · 占位内容，不是真实数据",
+  "lines": [
+    { "text": "读一份报告，先看结论。", "t0": 0.30, "t1": 3.20 },
+    { "text": "这份示意报告说，效率提高了二点六倍。", "t0": 3.50, "t1": 7.40 },
+    { "text": "原文第三页写着：样本只有四十家公司。", "t0": 7.70, "t1": 11.90 },
+    { "text": "三个指标里，两个上涨，一个下跌。", "t0": 12.20, "t1": 16.00 },
+    { "text": "再看现场画面，和数据对不对得上。", "t0": 16.30, "t1": 19.90 },
+    { "text": "真正值得记住的，只有这一条。", "t0": 20.20, "t1": 23.00 },
+    { "text": "先看出处，再看结论。", "t0": 23.40, "t1": 25.80 }
+  ],
+  "boards": [
+    {
+      "kind": "title",
+      "at": 0,
+      "kicker": "示意 · 怎么读一份报告",
+      "text": "先看结论",
+      "accent": "结论",
+      "effect": "decode",
+      "text_at": 0.15
+    },
+    {
+      "kind": "number",
+      "at": "@这份-0.6",
+      "source": "示意报告 · 第 1 页",
+      "tag": "示意数据 · 报告第 1 页",
+      "title": "效率提升",
+      "from": 0,
+      "to": 2.6,
+      "decimals": 1,
+      "unit": "倍",
+      "roll_at": "@二点六倍-0.3",
+      "roll_frames": 30,
+      "sub": { "text": "样本 40 家（示意）", "at": "@二点六倍>end" }
+    },
+    {
+      "kind": "evidence",
+      "at": "@原文-0.7",
+      "source": "示意报告 · 第 3 页",
+      "heading": { "kicker": "01", "text": "原文这样写" },
+      "card": { "source": "示意报告 · 第 3 页 · 截图（占位）", "width": 0.82 },
+      "material": {
+        "path": "media/screenshot_01.png",
+        "kind": "real_screenshot",
+        "badge": "示意 · 占位截图",
+        "rects": [ { "x": 110, "y": 356, "w": 880, "h": 56, "at": "@四十家-0.3" } ]
+      },
+      "note": { "text": "样本只有 40 家", "at": "@四十家+0.3", "target": 0 }
+    },
+    {
+      "kind": "bars",
+      "at": "@三个指标-0.7",
+      "source": "示意数据 · 同比",
+      "kicker": "02",
+      "title": "三个指标",
+      "tag": "示意数据 · 同比变化",
+      "unit": "%",
+      "items": [
+        { "label": "指标 A", "value": 12, "at": "@两个-0.2" },
+        { "label": "指标 B", "value": 8, "at": "@上涨-0.1" },
+        { "label": "指标 C", "value": -5, "at": "@一个下跌-0.2" }
+      ]
+    },
+    {
+      "kind": "evidence",
+      "at": "@现场画面-0.7",
+      "source": "现场 · 示意画面",
+      "card": { "source": "现场画面（占位测试图）", "width": 0.8 },
+      "material": { "path": "media/footage_01.mp4", "kind": "real_footage", "badge": "示意 · 占位画面", "in": 0.5 }
+    },
+    {
+      "kind": "drop",
+      "at": "@真正-0.6",
+      "source": "示意 · 本片结论",
+      "heading": { "kicker": "03", "text": "值得记住的" },
+      "kicker": "只记这一条",
+      "text": "看样本量",
+      "drop_at": "@这一条-0.35"
+    },
+    {
+      "kind": "quote",
+      "at": "@先看出处-0.75",
+      "transition": "dip",
+      "source": "",
+      "lines": [ { "text": "先看出处，再看结论", "accent": "出处", "at": "@先看出处-0.2", "accent_at": "@出处-0.2" } ]
+    }
+  ],
+  "ending": { "at": "@结论#2>end+0.3" }
+}

@@ -576,3 +576,21 @@ class SevenStepStylesTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WordListTests(unittest.TestCase):
+    def test_avoid_saved_as_one_string_is_split_into_words_not_characters(self):
+        self.assertEqual(style_tools.word_list('[平面浮窗,模板转场，过冲]'), ['平面浮窗', '模板转场', '过冲'])
+        self.assertEqual(style_tools.word_list(['平面浮窗']), ['平面浮窗'])
+        self.assertEqual(style_tools.word_list(None), [])
+
+
+class TemplatedStyleTests(unittest.TestCase):
+    def test_styles_with_a_template_pass_l1_even_for_three_shots(self):
+        specs = {'stage': {'template': 'assets/templates/stage', 'spec': {}}, 'bare': {'template': None, 'spec': {}}}
+        plan = {'timeline': {'fps': 30}, 'shots': [{'id': 's1', 'route': 'three', 'style': 'stage', 'duration_frames': 900}]}
+        self.assertEqual(style_tools.check_plan(plan, specs, 'L1', 'stage')[0], [])
+        plan['shots'][0]['style'] = 'bare'
+        self.assertTrue(style_tools.check_plan(plan, specs, 'L1', 'bare')[0])
+        plan['shots'][0].update(route='external', style='stage')
+        self.assertTrue(style_tools.check_plan(plan, specs, 'L1', 'stage')[0])

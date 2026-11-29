@@ -1,0 +1,16 @@
+{
+  "name": "xumu-template-paper-canvas-product-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "序幕模板：纸面画布产品演示（paper-canvas-product-demo）",
+  "scripts": {
+    "placeholders": "python example/make_placeholders.py",
+    "stills": "node render.mjs stills 1,6,12,20",
+    "check": "node render.mjs check",
+    "video": "node render.mjs video"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

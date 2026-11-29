@@ -1,0 +1,1 @@
+{"name":"xumu-template-tierlist-koubo","version":"1.0.0","private":true,"type":"module","description":"序幕模板：梯队榜口播（逐帧确定性渲染）","dependencies":{"puppeteer-core":"23.11.1"}}

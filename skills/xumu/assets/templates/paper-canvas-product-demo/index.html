@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>纸面画布产品演示 · 模板</title>
+<!-- 颜色、字体、字号都由 main.js 顶部的风格常量写进下面这些 CSS 变量；这里只放结构。 -->
+<style>
+html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--paper); font-family:var(--font); color:var(--ink); }
+.abs { position:absolute; }
+#paperV { position:absolute; inset:0; overflow:hidden; background:var(--paper); }
+#grid { position:absolute; inset:0; }
+#cam { position:absolute; left:0; top:0; width:0; height:0; transform-origin:0 0; }
+.grp { position:absolute; width:0; height:0; }
+#vig { position:absolute; inset:0; pointer-events:none; background:var(--vignette); }
+#recV { position:absolute; inset:0; overflow:hidden; display:none; }
+#wall { position:absolute; inset:0; background:var(--wallpaper); }
+#recCam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+#win { position:absolute; overflow:hidden; background:#fff; box-shadow:0 40px 90px rgba(10,20,30,.35), 0 0 0 1px rgba(0,0,0,.10); }
+#win img { display:block; }
+#fx { position:absolute; inset:0; pointer-events:none; }
+#badge { position:absolute; right:64px; top:58px; padding:6px 16px; border-radius:8px; background:rgba(17,17,14,.72); color:#fff; font-size:24px; font-weight:700; letter-spacing:1px; white-space:nowrap; display:none; }
+#wm { position:absolute; right:64px; top:54px; font-size:var(--wm-size); font-weight:700; color:rgba(255,255,255,.82); text-shadow:0 1px 3px rgba(0,0,0,.25); letter-spacing:1px; white-space:nowrap; }
+#subs { position:absolute; left:0; right:0; top:var(--sub-top); height:100px; line-height:100px; text-align:center; font-weight:700; font-size:var(--sub-size); color:#FFFEFF; letter-spacing:0.03em;
+  -webkit-text-stroke: var(--sub-stroke) var(--sub-stroke-color); paint-order: stroke fill; text-shadow: 0 3px 10px rgba(0,0,0,.4); white-space:nowrap; }
+.emoji { font-family:var(--emoji); }
+.node { border-radius:50%; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(60,55,40,.18); }
+.card { background:var(--card); border-radius:14px; box-shadow:0 30px 70px rgba(70,65,45,.16), 0 4px 12px rgba(70,65,45,.08); }
+.bar { height:14px; border-radius:7px; background:var(--bar); opacity:.55; }
+.tag { display:flex; align-items:center; gap:14px; padding:12px 22px 12px 14px; border-radius:14px; background:#fff; border:3px solid; font-size:var(--tag-size); font-weight:800; white-space:nowrap; box-shadow:0 10px 24px rgba(60,55,40,.12); }
+.tag i { width:48px; height:48px; border-radius:10px; display:inline-block; }
+.sticky { background:var(--sticky); padding:16px 26px; font-size:var(--sticky-size); font-weight:800; box-shadow:0 8px 18px rgba(80,70,20,.18); white-space:nowrap; }
+.tile { width:104px; height:104px; border-radius:26px; background:#fff; box-shadow:0 14px 30px rgba(60,55,40,.16); display:flex; align-items:center; justify-content:center; }
+.it { font-weight:900; color:var(--teal); -webkit-text-stroke:7px #fff; paint-order:stroke fill; text-shadow:0 0 3px rgba(0,0,0,.55), 0 8px 14px rgba(0,0,0,.45); white-space:nowrap; }
+</style></head>
+<body>
+<div id="paperV"><div id="grid"></div><div id="cam"></div><div id="vig"></div></div>
+<div id="recV"><div id="wall"></div><div id="recCam"><div id="win"><img id="recImg" alt=""></div></div></div>
+<div id="fx"></div>
+<div id="badge"></div>
+<div id="wm"></div>
+<div id="subs"></div>
+<script type="module" src="main.js"></script>
+</body></html>

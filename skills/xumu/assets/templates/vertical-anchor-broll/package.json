@@ -1,0 +1,1 @@
+{"name":"xumu-template-vertical-anchor-broll","version":"1.0.0","private":true,"type":"module","description":"序幕模板：竖屏主播 B-roll 快切（逐帧确定性渲染）","dependencies":{"puppeteer-core":"23.11.1"}}

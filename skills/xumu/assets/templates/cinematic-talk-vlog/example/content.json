@@ -1,0 +1,81 @@
+{
+  "name": "示意_暗调对谈跳切",
+  "fps": 30,
+  "size": [1920, 1080],
+  "edition": "full",
+  "source_size": [1280, 720],
+  "talk_asset": "talk",
+  "mirror": false,
+  "logo_mask": null,
+  "framings": {
+    "A": { "w": 760, "h": 428, "x": 175, "y": 78 },
+    "B": { "w": 880, "h": 495, "x": 140, "y": 40 },
+    "C": { "w": 820, "h": 461, "x": 128, "y": 62 },
+    "D": { "w": 700, "h": 394, "x": 196, "y": 96 }
+  },
+  "segments": [
+    {
+      "id": "t1", "kind": "talk", "src": [2.0, 4.6], "framing": "A", "part": "teaser",
+      "subs": [ { "at": 2.0, "mode": "stair", "l1": "当素材换成真的", "l2": "这里放金句", "l2_at": 3.0, "red": ["金句"] } ]
+    },
+    {
+      "id": "t2", "kind": "talk", "src": [5.0, 8.0], "framing": "C", "part": "teaser", "fade_out": 9,
+      "subs": [ { "at": 5.0, "mode": "stair", "l1": "第二句预告", "l2": "红字点关键词", "l2_at": 6.2, "red": ["关键词"] } ]
+    },
+    {
+      "id": "title", "kind": "title", "frames": 57, "hold": 43, "text_fade": 11, "silence_tail_frames": 11,
+      "lines": [ { "t": "2026.11.29", "size": 64 }, { "t": "一场关于" }, { "t": "示意主题", "red": true }, { "t": "的漫长谈话" } ]
+    },
+    {
+      "id": "c1", "kind": "talk", "src": [9.0, 15.0], "framing": "B", "part": "no1", "fade_in": 5,
+      "chapter": { "no": "NO1.", "title": "第一章小标题", "frames": 69 },
+      "cuts": [ { "at": 11.0, "framing": "D" }, { "at": 13.0, "framing": "C" } ],
+      "subs": [
+        { "at": 9.0, "text": "这是正文第一条字幕" },
+        { "at": 11.0, "text": "跳切落在换字幕这一帧" },
+        { "at": 13.0, "text": "说到具体对象时切 B-roll" }
+      ],
+      "broll": [ { "from": 13.0, "to": 15.0, "asset": "broll", "asset_in": 1.0 } ]
+    },
+    {
+      "id": "c2", "kind": "talk", "src": [15.2, 18.0], "framing": "A", "part": "no1",
+      "subs": [ { "at": 15.2, "text": "网页截图放在暗底上" } ],
+      "broll": [ { "from": 15.2, "to": 18.0, "asset": "page" } ]
+    },
+    {
+      "id": "card2", "kind": "black", "frames": 16, "sfx": "card",
+      "chapter_start": { "no": "NO2.", "title": "第二章", "frames": 70 }
+    },
+    {
+      "id": "c3", "kind": "talk", "src": [18.4, 22.0], "framing": "C", "part": "no2", "fade_in": 15, "sub_lead": 1,
+      "cuts": [ { "at": 20.0, "framing": "A" } ],
+      "subs": [
+        { "at": 18.4, "text": "章节卡后画面渐亮" },
+        { "at": 20.0, "text": "说完最后一句直接断" }
+      ]
+    }
+  ],
+  "roomtone": { "asset": "talk", "src": [7.82, 8.18] },
+  "assets": {
+    "talk": {
+      "file": "media/talk.mp4", "kind": "real_footage",
+      "badge": "示意 · 占位画面（光斑），原位为对谈实拍"
+    },
+    "broll": {
+      "file": "media/broll.mp4", "kind": "real_footage",
+      "badge": "示意 · 占位 B-roll（mandelbrot）"
+    },
+    "page": {
+      "file": "media/page.png", "kind": "real_screenshot",
+      "badge": "示意 · 占位截图（色块），原位为网页截图节选",
+      "pack_text": "示意 · 原位为网页截图",
+      "pieces": [
+        { "crop": [70, 5, 900, 105], "scale": 0.85, "at": [150, 150] },
+        { "crop": [85, 316, 730, 362], "scale": 1.45, "at": [150, 262] },
+        { "crop": [670, 1017, 1126, 1050], "scale": 3.3, "at": [150, 420], "hl": true },
+        { "crop": [1126, 1017, 1567, 1050], "scale": 3.3, "at": [150, 548], "hl": true }
+      ],
+      "highlight": { "on_frame": 6 }
+    }
+  }
+}

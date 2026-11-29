@@ -18,7 +18,7 @@
     "荧光笔",
     "画外音"
   ],
-  "template": null,
+  "template": "assets/templates/dark-evidence-flythrough",
   "reference": null,
   "needs_assets": true,
   "components": [],
