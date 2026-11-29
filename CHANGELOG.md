@@ -8,7 +8,7 @@
 
 ## v0.38.1 — 2026-11-30 · 取消素剪和轻包装：所有成片都按精做
 
-PR [#58](https://github.com/vvai-studio/xumu/pull/58)（改动）
+PR [#59](https://github.com/vvai-studio/xumu/pull/59)（发版）· [#58](https://github.com/vvai-studio/xumu/pull/58)（改动）
 
 画面档位原来有三档：素剪（只去卡壳、加字幕）、轻包装（标题卡和现成组件）、精做（B-roll、定制动画、Shotcraft 镜头）。这一版只留精做。
 
