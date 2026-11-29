@@ -28,6 +28,12 @@ SKIP_DIRS = {'node_modules', '__pycache__', 'dist', 'build', 'out'}
 SNAPSHOT_RECORD = Path('verify') / 'snapshot_times.json'
 IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp')
 EDGE_PAD_S = 0.1
+# Built shots longer than this get a still every STILL_EVERY_S inside them: a one-take keeps moving (actors hop,
+# cards rise), and its start / middle / end stills miss most of what can go wrong (2026-11-29 test: 19 stills,
+# five frame problems found only after the full render).
+LONG_SHOT_S = 4
+STILL_EVERY_S = 1
+BUILT_ROUTES = ('shotcraft', 'mg', 'illustration', 'three')
 
 
 def integer(value, minimum=0):
@@ -120,6 +126,20 @@ def render_parts(plan, shot, root, exclude=frozenset()):
 
 def render_key(parts):
     blob = json.dumps(parts, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(blob.encode('utf-8')).hexdigest()
+
+
+def plan_content_sha(plan):
+    """Hash of what the plan says, leaving out the render bookkeeping `stamp` writes (asset.render_key and
+    asset.timeline_revision). Stamping after a render then no longer invalidates the stills record, preflight or
+    deliver-check, which all accept either this hash or the raw file hash."""
+    copy = json.loads(json.dumps(plan))
+    for shot in copy.get('shots', []) if isinstance(copy, dict) else []:
+        asset = shot.get('asset') if isinstance(shot, dict) else None
+        if isinstance(asset, dict):
+            asset.pop('render_key', None)
+            asset.pop('timeline_revision', None)
+    blob = json.dumps(copy, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     return hashlib.sha256(blob.encode('utf-8')).hexdigest()
 
 
@@ -592,8 +612,9 @@ def reject_constant(value):
 
 def snapshot_times(plan, until=None):
     """Where to take stills before rendering a composition: first and last frame, every shot's start and end with
-    0.1 s either side of each join, each shot's middle and each inner cue. Built from the plan so that no join is
-    left to memory; `until` (seconds) limits the list to a preview's length."""
+    0.1 s either side of each join, each shot's middle and each inner cue, and one still a second inside built
+    shots longer than LONG_SHOT_S. Built from the plan so that no join is left to memory; `until` (seconds) limits
+    the list to a preview's length."""
     timeline = plan.get('timeline') or {}
     fps, total = timeline.get('fps'), timeline.get('total_frames')
     if not integer(fps, 1) or not integer(total, 1):
@@ -626,6 +647,11 @@ def snapshot_times(plan, until=None):
             for name, local in inner.items():
                 if integer(local):
                     mark(start + local, f'{sid} {name}', start)
+        step = max(1, round(STILL_EVERY_S * fps))
+        if shot.get('route') in BUILT_ROUTES and duration > LONG_SHOT_S * fps:
+            for local in range(step, duration - 1, step):
+                if not any(abs(start + local - f) < pad for f in reasons):
+                    mark(start + local, f'{sid} every {STILL_EVERY_S}s', start)
     return [{'frame': f, 't': round(f / fps, 3), 'why': reasons[f]} for f in sorted(reasons)]
 
 
@@ -634,12 +660,16 @@ def snapshot_record(plan_path, raw, plan, frames_dir=None, until=None):
     holds at least as many stills taken after the plan was last changed."""
     plan_path = Path(plan_path).resolve()
     times = snapshot_times(plan, until)
-    record = {'plan_sha256': hashlib.sha256(raw).hexdigest(), 'fps': plan['timeline']['fps'], 'until': until,
+    record = {'plan_sha256': hashlib.sha256(raw).hexdigest(), 'plan_content_sha256': plan_content_sha(plan),
+              'fps': plan['timeline']['fps'], 'until': until,
               'count': len(times), 'at': ','.join(str(t['t']) for t in times), 'times': times,
               'covered': False, 'frames_dir': None, 'images': 0, 'stale_images': 0}
     if frames_dir is not None:
         folder = Path(frames_dir)
-        folder = (folder if folder.is_absolute() else plan_path.parent / folder).resolve()
+        if not folder.is_absolute():
+            # Relative to the plan's folder; a path given relative to the working directory also works.
+            folder = plan_path.parent / folder if (plan_path.parent / folder).is_dir() or not folder.is_dir() else folder
+        folder = folder.resolve()
         plan_mtime = plan_path.stat().st_mtime
         fresh = stale = 0
         if folder.is_dir():
@@ -653,8 +683,9 @@ def snapshot_record(plan_path, raw, plan, frames_dir=None, until=None):
     return record
 
 
-def snapshot_problem(edit, plan_sha):
-    """Why the stills record does not clear the current plan, or None."""
+def snapshot_problem(edit, plan_sha, content_sha=None):
+    """Why the stills record does not clear the current plan, or None. A record taken before `stamp` only added
+    render keys still clears the plan (same content hash)."""
     record_file = Path(edit) / SNAPSHOT_RECORD
     how = ('run plan_tools.py snapshots <edit>/visual-plan.json, take a still at every listed time '
            '(hyperframes snapshot --at <record.at>, or your engine\'s still render) into verify/snapshots, look at '
@@ -665,7 +696,7 @@ def snapshot_problem(edit, plan_sha):
         record = json.loads(record_file.read_text(encoding='utf-8-sig'))
     except (OSError, ValueError):
         return f'{SNAPSHOT_RECORD.as_posix()} is unreadable; {how}'
-    if record.get('plan_sha256') != plan_sha:
+    if record.get('plan_sha256') != plan_sha and not (content_sha and record.get('plan_content_sha256') == content_sha):
         return f'{SNAPSHOT_RECORD.as_posix()} belongs to an older plan: retake the stills, then {how}'
     if not record.get('covered'):
         return (f'{SNAPSHOT_RECORD.as_posix()}: {record.get("images", 0)} stills newer than the plan cover '
@@ -730,9 +761,10 @@ def preflight(edit, data_files=()):
         raw = plan_file.read_bytes()
         plan = json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
         report['plan_sha256'] = sha = hashlib.sha256(raw).hexdigest()
+        report['plan_content_sha256'] = content_sha = plan_content_sha(plan)
         errors += [f'visual-plan.json: {e}' for e in validate(plan, plan_file.parent)]
         if plan.get('shots'):
-            problem = snapshot_problem(edit, sha)
+            problem = snapshot_problem(edit, sha, content_sha)
             if problem:
                 errors.append(problem)
             else:
@@ -748,7 +780,7 @@ def preflight(edit, data_files=()):
                 errors.append(f'{value}: cannot read as a JSON object ({exc})')
                 continue
             report['data'].append({'file': str(path), 'source_plan_sha256': recorded})
-            if recorded != sha:
+            if recorded not in (sha, content_sha):
                 errors.append(f'{value}: source_plan_sha256 {"is missing" if recorded is None else "is stale"}; '
                               'regenerate it from the current visual-plan.json and write the plan hash into it')
         if plan.get('shots') and director_file.is_file():
@@ -834,10 +866,15 @@ def main(argv=None):
         if args.command == 'stamp':
             stamped = stamp_shots(plan, plan_path.parent, args.shot)
             out = plan_path if args.force else args.out
+            times = plan_path.stat()
             # --out creates a new file only; --force is the explicit in-place update.
             with out.open('w' if args.force else 'x', encoding='utf-8') as stream:
                 json.dump(plan, stream, ensure_ascii=False, indent=2, allow_nan=False)
                 stream.write('\n')
+            if args.force:
+                # Render keys are bookkeeping, not a plan change: keep the old modified time so stills taken
+                # before the stamp still count as newer than the plan.
+                os.utime(plan_path, ns=(times.st_atime_ns, times.st_mtime_ns))
             print(json.dumps({'ok': True, 'stamped': stamped, 'out': str(out)}, ensure_ascii=False, indent=2))
             return 0
         ready = args.command == 'export' or args.ready

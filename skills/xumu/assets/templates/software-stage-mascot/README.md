@@ -30,6 +30,8 @@ node render.mjs shots                         # 镜头表（见 3.4）
 
 新片复制 `example/` 为 `film/`，改 `film/content.json`，渲染时加 `--content film/content.json`。素材路径都相对 content.json。
 
+整片渲染前先跑版面检查（几秒，不截图）：`node <本Skill>/scripts/layout_check.mjs . --content film/content.json --out <edit>/verify/layout.json`。本模板提供 `window.layout()`，会报角色或图钉旗出画、角色冒问号 / 冒气泡 / 落位时整个在画外、压到字幕、贴图上的字被裁。随包版加 `--pack` 再跑一次。附带的示例本身就能查出几处（例如 2.2–3 s 角色冒问号时在画外），改镜头机位或角色落点即可。
+
 ### 3.1 content.json 字段
 
 | 字段 | 改什么 |

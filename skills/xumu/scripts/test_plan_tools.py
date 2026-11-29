@@ -178,6 +178,61 @@ class PlanTests(unittest.TestCase):
         code, report = self.preflight_run()
         self.assertTrue(any('older plan' in e for e in report['errors']))
 
+    def test_long_built_shot_gets_a_still_every_second(self):
+        # The 2026-11-29 case: a 31 s one-take got 19 stills; an actor out of frame for 5 s was found only after
+        # the full render.
+        self.plan['timeline']['total_frames'] = 300
+        self.plan['shots'][0]['duration_frames'] = 300
+        frames = {t['frame']: t['why'] for t in snapshot_times(self.plan)}
+        for second in range(1, 10):
+            self.assertTrue(any(abs(f - second * 30) <= 3 for f in frames), (second, sorted(frames)))
+        self.assertTrue(any('every 1s' in ' '.join(why) for why in frames.values()))
+        self.plan['shots'][0]['route'] = 'real'
+        frames = {t['frame'] for t in snapshot_times(self.plan)}
+        self.assertLess(len(frames), 10, sorted(frames))
+
+    def test_stamp_after_render_keeps_stills_preflight_and_delivery_valid(self):
+        # The 2026-11-29 case: stamp --force rewrote the plan, so stills, preflight and deliver-check all had to
+        # be redone although only render keys were added.
+        from media_tools import composition_gate
+        self.write_director('full')
+        plan_file = self.root / 'visual-plan.json'
+        plan_file.write_text(json.dumps(self.plan, ensure_ascii=False), encoding='utf-8')
+        self.assertEqual(self.take_stills(), 0)
+        code, report = self.preflight_run()
+        self.assertEqual(code, 0, report['errors'])
+        before = plan_file.stat().st_mtime_ns
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['stamp', str(plan_file), '--shot', 's1', '--force']), 0)
+        self.assertIn('render_key', json.loads(plan_file.read_text(encoding='utf-8'))['shots'][0]['asset'])
+        self.assertEqual(plan_file.stat().st_mtime_ns, before)
+        self.assertEqual(composition_gate(self.root), [])
+        self.assertEqual(self.take_stills(), 0)
+        code, report = self.preflight_run()
+        self.assertEqual(code, 0, report['errors'])
+        # A real change still counts.
+        self.plan['shots'][0]['screen_text'] = '改了'
+        plan_file.write_text(json.dumps(self.plan, ensure_ascii=False), encoding='utf-8')
+        self.assertTrue(composition_gate(self.root))
+
+    def test_frames_dir_may_be_relative_to_the_working_directory(self):
+        import os
+        plan_file = self.root / 'visual-plan.json'
+        plan_file.write_text(json.dumps(self.plan, ensure_ascii=False), encoding='utf-8')
+        folder = self.root / 'verify' / 'snapshots'
+        folder.mkdir(parents=True)
+        for k in range(len(snapshot_times(self.plan))):
+            (folder / f'still_{k}.png').write_bytes(b'png fixture')
+        old = os.getcwd()
+        os.chdir(self.root.parent)
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(['snapshots', str(plan_file), '--frames-dir', str(Path(self.root.name) / 'verify' / 'snapshots')])
+        finally:
+            os.chdir(old)
+        self.assertEqual(code, 0, out.getvalue())
+
     def test_caption_cannot_cover_a_reserved_element(self):
         self.plan['timeline']['caption_area'] = {'x': 0.1, 'y': 0.8, 'w': 0.8, 'h': 0.12}
         self.plan['shots'][0]['reserved'] = [{'name': '作品墙', 'x': 0.0, 'y': 0.75, 'w': 1.0, 'h': 0.25}]
