@@ -2,9 +2,11 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from library_tools import main
 
@@ -91,6 +93,82 @@ class LibraryTests(unittest.TestCase):
         path.write_text(text.replace('media: []', 'media: [assets/gallery/whiteboard-world.jpg]'), encoding='utf-8')
         code, result = self.run_cli('check')
         self.assertEqual(code, 0, result)
+
+
+class StyleCardsTests(unittest.TestCase):
+    setUp, run_cli, fill, new_card = LibraryTests.setUp, LibraryTests.run_cli, LibraryTests.fill, LibraryTests.new_card
+
+    def card(self, name, kind='motion', style='demo', confirm=True):
+        card_id, path = self.new_card(name, kind)
+        self.fill(path)
+        text = path.read_text(encoding='utf-8')
+        path.write_text(text.replace('style:\n', f'style: {style}\n'), encoding='utf-8')
+        if confirm:
+            self.assertEqual(self.run_cli('confirm', card_id)[0], 0)
+        return card_id
+
+    def style(self, segments, learned=None, key='demo'):
+        folder = self.library / 'styles' / key
+        folder.mkdir(parents=True, exist_ok=True)
+        data = {'key': key, 'name': '示例风格', 'content': {'segments': segments}}
+        if learned is not None:
+            data['learned'] = learned
+        (folder / 'style.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        return folder
+
+    def test_workflow_first_then_segment_order_with_roles(self):
+        hook = self.card('钩子')
+        body = self.card('拆原因')
+        flow = self.card('做一期', kind='workflow')
+        other = self.card('别的风格借来的', style='other')
+        self.card('无关', style='other')
+        self.style([{'role': '钩子', 'cards': [body, hook]},
+                    {'role': '收束', 'cards': [hook, other, 'L0999']}])
+        code, result = self.run_cli('style-cards', 'demo')
+        self.assertEqual(code, 0, result)
+        self.assertEqual([c['id'] for c in result['cards']], [flow, body, hook, other])
+        by_id = {c['id']: c for c in result['cards']}
+        self.assertEqual(by_id[hook]['segments'], ['钩子', '收束'])
+        self.assertEqual(by_id[other]['linked_by'], ['segments'])
+        self.assertEqual(by_id[flow]['linked_by'], ['style'])
+        self.assertEqual(result['workflow'], [flow])
+        self.assertEqual(result['missing'], ['L0999'])
+        self.assertFalse(result['drafts_included'])
+
+    def test_inbox_cards_only_when_style_has_no_confirmed_card(self):
+        draft = self.card('新学的', confirm=False)
+        _, result = self.run_cli('style-cards', 'demo')
+        self.assertEqual([c['id'] for c in result['cards']], [draft])
+        self.assertTrue(result['cards'][0]['draft'])
+        self.assertTrue(result['drafts_included'])
+        kept = self.card('已确认的')
+        _, result = self.run_cli('style-cards', 'demo')
+        self.assertEqual([c['id'] for c in result['cards']], [kept])
+        self.assertEqual(result['skipped_inbox'], [draft])
+        _, result = self.run_cli('style-cards', 'demo', '--include-inbox')
+        self.assertEqual(sorted(c['id'] for c in result['cards']), sorted([draft, kept]))
+
+    def test_breakdown_pointer_resolves_against_media_root(self):
+        self.card('钩子')
+        media = self.library / 'media'
+        with mock.patch.dict(os.environ, {'XUMU_LIBRARY_MEDIA': str(media)}):
+            self.style([], learned={'breakdown': 'styles/demo/refs/1/拆解.md'})
+            _, result = self.run_cli('style-cards', 'demo')
+            self.assertFalse(result['breakdown']['exists'])
+            self.assertEqual(Path(result['breakdown']['path']), media / 'styles/demo/refs/1/拆解.md')
+            target = media / 'styles' / 'demo' / 'refs' / '1' / '拆解.md'
+            target.parent.mkdir(parents=True)
+            target.write_text('# 拆解', encoding='utf-8')
+            _, result = self.run_cli('style-cards', 'demo')
+            self.assertTrue(result['breakdown']['exists'])
+        self.style([])
+        _, result = self.run_cli('style-cards', 'demo')
+        self.assertIsNone(result['breakdown'])
+
+    def test_unknown_style_fails(self):
+        code, result = self.run_cli('style-cards', 'nosuch')
+        self.assertEqual(code, 1)
+        self.assertIn('nosuch', result['errors'][0])
 
 
 if __name__ == '__main__':

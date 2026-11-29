@@ -97,6 +97,7 @@ python <skill>/scripts/motion_index.py samples --ids sc:whip-pan mg15:09-bauhaus
 ```text
 python <skill>/scripts/library_tools.py new --name "<名称>" --kind <类别>
 python <skill>/scripts/library_tools.py search <关键词…>
+python <skill>/scripts/library_tools.py style-cards <风格 key> [--include-inbox]   # 这个风格的全部卡，流程卡在前；定了主风格必跑
 python <skill>/scripts/library_tools.py confirm <卡片 ID>
 python <skill>/scripts/library_tools.py list | check
 ```

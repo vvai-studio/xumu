@@ -187,6 +187,76 @@ def cmd_search(library, args):
     return {'ok': True, 'results': results[:args.limit]}
 
 
+def style_values(meta):
+    value = meta.get('style') or []
+    return [v for v in (value if isinstance(value, list) else [value]) if v]
+
+
+def resolve_breakdown(raw, style_dir):
+    """learned.breakdown is written by `style_tools.py archive` relative to the media root (like gallery
+    paths); absolute paths and paths relative to the style folder or the skill are accepted as fallbacks."""
+    if not raw:
+        return None
+    path = Path(str(raw))
+    root = media_root()
+    if path.is_absolute():
+        candidates = [path]
+    else:
+        candidates = ([root / path] if root is not None else []) + [style_dir / path, SKILL_ROOT / path]
+    for candidate in candidates:
+        if candidate.is_file():
+            return {'path': str(candidate), 'exists': True}
+    return {'path': str(candidates[0]), 'exists': False}
+
+
+def cmd_style_cards(library, args):
+    """Every card of one style: tagged `style: <key>` or listed in style.json content.segments[].cards."""
+    key = args.key.strip()
+    style_dir = library / 'styles' / key
+    style_file = style_dir / 'style.json'
+    style = {}
+    if style_file.is_file():
+        style = json.loads(style_file.read_text(encoding='utf-8-sig'))
+    segments = (style.get('content') or {}).get('segments') or []
+    roles = {}   # card id -> segment roles, in segment order
+    for segment in segments:
+        for card_id in segment.get('cards') or []:
+            roles.setdefault(card_id, [])
+            if segment.get('role') and segment['role'] not in roles[card_id]:
+                roles[card_id].append(segment['role'])
+    found = {}
+    for path in card_files(library, True):
+        meta, _ = read_card(path)
+        card_id = meta.get('id') or path.name.split('-', 1)[0]
+        tagged = key in style_values(meta)
+        if not tagged and card_id not in roles:
+            continue
+        found[card_id] = {'id': card_id, 'name': meta.get('name'), 'kind': meta.get('kind'),
+                          'status': meta.get('status'), 'draft': path.parent.name != 'cards',
+                          'segments': roles.get(card_id, []), 'segment_role': meta.get('segment_role'),
+                          'linked_by': [n for n, hit in (('style', tagged), ('segments', card_id in roles)) if hit],
+                          'triggers': meta.get('triggers'), 'path': str(path)}
+    if not style and not found:
+        raise ValueError(f'style not found and no card names it: {key}')
+    # 风格还没有已确认的卡时，才默认带上 inbox 草稿卡（新学的风格）
+    has_confirmed = any(not c['draft'] for c in found.values())
+    include_inbox = args.include_inbox or not has_confirmed
+    cards = [c for c in found.values() if include_inbox or not c['draft']]
+    skipped = sorted(c['id'] for c in found.values() if c not in cards)
+    order = {card_id: index for index, card_id in enumerate(roles)}
+    cards.sort(key=lambda c: (c['kind'] != 'workflow', order.get(c['id'], len(order)), c['id']))
+    learned = style.get('learned') if isinstance(style.get('learned'), dict) else {}
+    result = {'ok': True, 'style': key, 'name': style.get('name'), 'style_found': bool(style),
+              'workflow': [c['id'] for c in cards if c['kind'] == 'workflow'],
+              'drafts_included': include_inbox and any(c['draft'] for c in cards),
+              'breakdown': resolve_breakdown(learned.get('breakdown'), style_dir),
+              'cards': cards,
+              'missing': [card_id for card_id in roles if card_id not in found]}
+    if skipped:
+        result['skipped_inbox'] = skipped
+    return result
+
+
 def cmd_list(library, args):
     cards = []
     for path in card_files(library, args.include_inbox):
@@ -256,12 +326,15 @@ def main(argv=None):
     search.add_argument('terms', nargs='+')
     search.add_argument('--include-inbox', action='store_true')
     search.add_argument('--limit', type=int, default=10)
+    style_cards = sub.add_parser('style-cards', help='all cards of one style, workflow card first')
+    style_cards.add_argument('key')
+    style_cards.add_argument('--include-inbox', action='store_true')
     listing = sub.add_parser('list')
     listing.add_argument('--include-inbox', action='store_true')
     sub.add_parser('check')
     args = parser.parse_args(argv)
     commands = {'new': cmd_new, 'confirm': cmd_confirm, 'search': cmd_search,
-                'list': cmd_list, 'check': cmd_check}
+                'style-cards': cmd_style_cards, 'list': cmd_list, 'check': cmd_check}
     try:
         result = commands[args.command](args.library.resolve(), args)
     except (OSError, ValueError) as exc:

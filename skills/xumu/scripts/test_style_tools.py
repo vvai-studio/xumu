@@ -1,5 +1,6 @@
 """风格规范生成与合规检查；静帧比对需要 ffmpeg。"""
 import contextlib
+import importlib.util
 import io
 import json
 from pathlib import Path
@@ -120,7 +121,7 @@ class CatalogTests(unittest.TestCase):
     def test_real_catalog_entries(self):
         rows = style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8'))
         full = any(s.get('inspired_by') for s in style_tools.all_specs().values())   # 免费版不带这 171 种
-        expected = 304 if full else 127
+        expected = 309 if full else 127
         self.assertEqual(len(rows), expected)
         self.assertEqual(len({r['key'] for r in rows}), expected)
 
@@ -351,6 +352,226 @@ class PackedSampleTest(unittest.TestCase):
                 style_tools.write_gallery_html({'collage': style_tools.all_specs()['collage']}, Path(d), out)
             self.assertIn('collage.mp4', out.read_text(encoding='utf-8'))
             self.assertIn('看样片', out.read_text(encoding='utf-8'))
+
+
+class _Word:
+    def __init__(self, word, start, end):
+        self.word, self.start, self.end = word, start, end
+
+
+class _Seg:
+    def __init__(self, start, end, text, words):
+        self.start, self.end, self.text, self.words = start, end, text, words
+
+
+class _FakeWhisper:
+    """faster-whisper 的替身：两句、词级时间戳，第二句前停 0.6 秒。"""
+    def __init__(self, model):
+        self.model = model
+
+    def transcribe(self, samples, **kw):
+        assert kw.get('word_timestamps') is True
+        segs = [_Seg(0.2, 1.4, '你好世界', [_Word('你好', 0.2, 0.7), _Word('世界', 0.8, 1.4)]),
+                _Seg(2.0, 3.1, '再见 AI', [_Word('再见', 2.0, 2.6), _Word(' AI', 2.7, 3.1)])]
+        return iter(segs), None
+
+
+class DeepUnitTests(unittest.TestCase):
+    def test_timecodes_and_srt(self):
+        self.assertEqual(style_tools.fmt_tc(83.467), '1:23.47')
+        self.assertEqual(style_tools.tc_name(83.4671), '0083.467')
+        self.assertEqual(style_tools.srt_time(3723.5), '01:02:03,500')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 't.srt'
+            style_tools.write_srt([{'start': 0.2, 'end': 1.4, 'text': '你好'}], path)
+            self.assertEqual(path.read_text(encoding='utf-8').splitlines()[:3], ['1', '00:00:00,200 --> 00:00:01,400', '你好'])
+
+    def test_whisper_segments_with_fake_model(self):
+        segs = style_tools.whisper_segments('x.wav', 'medium', 'zh', loader=_FakeWhisper, decode=lambda p: [])
+        self.assertEqual([s['text'] for s in segs], ['你好世界', '再见 AI'])
+        self.assertEqual(segs[1]['words'][1], {'text': 'AI', 'start': 2.7, 'end': 3.1})
+        self.assertEqual(style_tools.count_chars('再见 AI，GPT-4o 发布了'), 7)   # 再 见 AI GPT-4o 发 布 了
+        self.assertEqual(style_tools.pauses(segs), [(1.4, 0.6)])
+
+    def test_chunk_plan_and_stats(self):
+        self.assertEqual(style_tools.chunk_plan(170, []), [])
+        segs = [{'start': float(t), 'end': t + 2.0, 'text': '一二三', 'words': []} for t in range(0, 400, 20)]
+        chunks = style_tools.chunk_plan(400, segs)
+        self.assertEqual([(c['start'], c['end']) for c in chunks], [(0.0, 180.0), (180.0, 360.0), (360.0, 400.0)])
+        chunks = style_tools.chunk_plan(380, segs)           # 尾巴不到 30 s 并进最后一段
+        self.assertEqual([(c['start'], c['end']) for c in chunks], [(0.0, 180.0), (180.0, 380.0)])
+        self.assertEqual(chunks[0]['sheets'], [1, 12])                # 15 秒一张长图
+        self.assertEqual(chunks[0]['srt_lines'], [1, 9])
+        md = style_tools.stats_md('ref.mp4', 60.0, [10.0, 25.0, 40.0], 0.25, segs[:3], [])
+        self.assertIn('| 镜头总数 | 4 |', md)
+        self.assertIn('| 每分钟切 | 3.0 次 |', md)
+        self.assertIn('停顿（词间 ≥0.25 s）', md)
+        self.assertIn('没有转写', style_tools.stats_md('ref.mp4', 60.0, [], 0.25, [], []))
+
+    def test_cell_size_keeps_orientation(self):
+        self.assertEqual(style_tools.cell_size(1920, 1080), (320, 180))
+        self.assertEqual(style_tools.cell_size(576, 1024), (180, 320))
+
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'needs ffmpeg')
+@unittest.skipUnless(importlib.util.find_spec('PIL'), 'needs Pillow (setup_env.py installs it)')
+class DeepLearnTests(unittest.TestCase):
+    def test_deep_kit_and_strip(self):
+        with tempfile.TemporaryDirectory(prefix='xumu-deep-') as tmp:
+            root = Path(tmp)
+            styles, media = root / 'styles', root / 'media'
+            styles.mkdir()
+            clip = root / 'ref.mp4'
+            subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-y', '-f', 'lavfi', '-i', 'testsrc=duration=4:size=320x240:rate=10',
+                            '-f', 'lavfi', '-i', 'color=c=0x1F3B2E:duration=12:size=320x240:rate=10',
+                            '-f', 'lavfi', '-i', 'sine=frequency=440:duration=16',
+                            '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a',
+                            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(clip)], check=True, capture_output=True)
+            args = ['learn', '--deep', '--ref', str(clip), '--key', 'provisional-key', '--root', str(styles), '--media', str(media)]
+            # 转写用替身：直接调 cmd_learn，把 loader 塞进 args
+            parser_args = style_tools.argparse.Namespace(ref=str(clip), key='provisional-key', title=None, source=None, note=None,
+                                                         keyframes=4, scene=None, deep=True, whisper_model='medium', language='zh',
+                                                         no_transcribe=False, media=str(media), root=str(styles),
+                                                         loader=_FakeWhisper, decode=lambda p: [])
+            with contextlib.redirect_stdout(io.StringIO()) as buf:
+                style_tools.cmd_learn(parser_args)
+            self.assertIn('深度', buf.getvalue())
+            self.assertFalse((styles / 'provisional-key').exists())          # 深度模式不写规范，key 可以是暂定名
+            kit = media / 'styles' / 'provisional-key' / 'refs' / '01'
+            meta = json.loads((kit / 'meta.json').read_text(encoding='utf-8'))
+            self.assertEqual(meta['deep']['scene'], 0.25)
+            self.assertTrue(meta['deep']['transcript'])
+            self.assertEqual(Path(meta['file']), clip.resolve())
+            # 转写
+            self.assertIn('00:00:00,200 --> 00:00:01,400', (kit / 'transcript.srt').read_text(encoding='utf-8'))
+            words = json.loads((kit / 'words.json').read_text(encoding='utf-8'))
+            self.assertEqual(words['segments'][0]['words'][0]['text'], '你好')
+            # 切点：testsrc → 纯色至少一个切点，每个镜头一张起点图
+            cuts = [l for l in (kit / 'cuts.txt').read_text(encoding='utf-8').splitlines() if not l.startswith('#')]
+            self.assertGreaterEqual(len(cuts), 2)
+            self.assertEqual(len(list((kit / 'cuts').glob('*.jpg'))), len(cuts))
+            self.assertTrue((kit / 'cuts' / '0000.000.jpg').exists())
+            # 长图：16 s × 4 fps = 64 格 → 两张，第一张 6×10 满格
+            sheets = sorted((kit / 'sheets').glob('sheet_*.jpg'))
+            self.assertEqual([p.name for p in sheets], ['sheet_01.jpg', 'sheet_02.jpg'])
+            from PIL import Image
+            cw, ch = style_tools.cell_size(320, 240)
+            with Image.open(sheets[0]) as im:
+                self.assertEqual(im.size, (cw * 6, ch * 10))
+            # 统计、关键帧候选；16 s 不分段
+            stats = (kit / 'stats.md').read_text(encoding='utf-8')
+            for needle in ('镜头总数', '平均 / 中位镜头', '每分钟切', '每秒字数', '停顿'):
+                self.assertIn(needle, stats)
+            self.assertEqual(len(list((kit / 'key').glob('cand_*.jpg'))), 5)
+            self.assertFalse((kit / 'chunks.json').exists())
+            # 帧条 + top-5 关键帧
+            out = run('strip', '--dir', str(kit), '--at', '4.0', '--before', '0.2', '--after', '0.8', '--fps', '10', '--key')
+            self.assertIn('f01 = 3.800 s', out)
+            strip = kit / 'strips' / 'strip_0004.000.jpg'
+            self.assertTrue(strip.exists())
+            with Image.open(strip) as im:
+                self.assertEqual(im.size[0], cw * 10)
+            self.assertTrue((kit / 'key' / 'key_01_0004.000.jpg').exists())
+            # 不转写也能跑；第二份参考编号 02
+            run(*args, '--no-transcribe')
+            meta2 = json.loads((media / 'styles' / 'provisional-key' / 'refs' / '02' / 'meta.json').read_text(encoding='utf-8'))
+            self.assertFalse(meta2['deep']['transcript'])
+            self.assertIn('没有转写', (media / 'styles' / 'provisional-key' / 'refs' / '02' / 'stats.md').read_text(encoding='utf-8'))
+
+
+class LearnDimsTests(unittest.TestCase):
+    def test_dims_status_and_sync_keeps_them(self):
+        with tempfile.TemporaryDirectory(prefix='xumu-dims-') as tmp:
+            root = Path(tmp)
+            catalog = root / 'catalog.md'
+            catalog.write_text(CATALOG, encoding='utf-8')
+            styles = root / 'styles'
+            run('sync-catalog', '--catalog', str(catalog), '--out', str(styles))
+            spec_file = styles / 'isometric' / 'style.json'
+            spec = json.loads(spec_file.read_text(encoding='utf-8'))
+            self.assertTrue(all(status == '空' for _, _, status in style_tools.learn_dims(spec)))
+            spec['spec'].update({
+                'captions': {'running': {'font': 'Noto Sans SC', 'weight': 900, 'size_px': 56}, 'emphasis': {'size_px': 140}},
+                'broll': {'size': '62% 宽', 'per_min': 9, 'relation': '盖住人'},
+                'presenter': None,                       # 没人出镜也算填了
+                'sound': {'bgm_vs_voice_lu': -14.5, 'uncertain': ['BGM 速度听不准']},
+                'graphics': {'icons': '面性 3D'},
+                'variation': {'templates': ['信息卡'], 'layout_change_s': 6}})
+            spec.setdefault('content', {})['warmup'] = '第 0 帧就是大字钩子'
+            spec['content']['ending'] = ''
+            spec_file.write_text(json.dumps(spec, ensure_ascii=False), encoding='utf-8')
+            status = {name: st for name, _, st in style_tools.learn_dims(spec)}
+            self.assertEqual(status['出镜人物'], '已填')
+            self.assertEqual(status['声音'], '有不确定')
+            self.assertEqual(status['开头与结尾'], '空')       # ending 还空着
+            out = run('dims', 'isometric', '--root', str(styles))
+            self.assertIn('空 1（开头与结尾）', out)
+            with self.assertRaises(SystemExit):
+                run('dims', 'isometric', '--root', str(styles), '--strict')
+            # 目录再同步：人填的七项原样保留
+            run('sync-catalog', '--catalog', str(catalog), '--out', str(styles))
+            again = json.loads(spec_file.read_text(encoding='utf-8'))
+            self.assertEqual(again['spec']['captions']['running']['weight'], 900)
+            self.assertIsNone(again['spec']['presenter'])
+            self.assertEqual(again['content']['warmup'], '第 0 帧就是大字钩子')
+
+
+class ArchiveTests(unittest.TestCase):
+    def test_archive_copies_breakdown_and_points_style_to_it(self):
+        with tempfile.TemporaryDirectory(prefix='xumu-archive-') as tmp:
+            root = Path(tmp)
+            styles, media, work = root / 'styles', root / 'media', root / 'work'
+            (styles / 'k').mkdir(parents=True)
+            (styles / 'k' / 'style.json').write_text(json.dumps({'key': 'k', 'spec': {}, 'learned': {'refs': 1}}), encoding='utf-8')
+            for n in ('01', '02'):
+                (media / 'styles' / 'k' / 'refs' / n).mkdir(parents=True)
+            (work / 'chunks' / 'strips_段01').mkdir(parents=True)
+            (work / '拆解.md').write_text('# 拆解', encoding='utf-8')
+            (work / '区分说明.md').write_text('# 区分', encoding='utf-8')
+            (work / 'chunks' / '拆解_段01.md').write_text('# 段一', encoding='utf-8')
+            (work / 'chunks' / 'strips_段01' / 'strip.jpg').write_bytes(b'x')
+            out = run('archive', '--key', 'k', '--work', str(work), '--media', str(media), '--root', str(styles))
+            kit = media / 'styles' / 'k' / 'refs' / '02'               # 默认最新一份
+            self.assertIn('chunks/ 1 份', out)
+            self.assertEqual((kit / '拆解.md').read_text(encoding='utf-8'), '# 拆解')
+            self.assertTrue((kit / '区分说明.md').exists())
+            self.assertTrue((kit / 'chunks' / '拆解_段01.md').exists())
+            self.assertFalse((kit / 'chunks' / 'strips_段01').exists())   # 帧条不搬
+            spec = json.loads((styles / 'k' / 'style.json').read_text(encoding='utf-8'))
+            self.assertEqual(spec['learned'], {'refs': 1, 'breakdown': 'styles/k/refs/02/拆解.md'})
+            # 指定第 1 份；没有 style.json 时只提示怎么写
+            out = run('archive', '--key', 'new-key', '--work', str(work), '--media', str(media), '--root', str(styles), '--ref', '1')
+            self.assertIn('"breakdown": "styles/new-key/refs/01/拆解.md"', out)
+            self.assertTrue((media / 'styles' / 'new-key' / 'refs' / '01' / '拆解.md').exists())
+            with self.assertRaises(SystemExit):
+                run('archive', '--key', 'k', '--work', str(root / 'nowhere'), '--media', str(media), '--root', str(styles))
+
+
+class SevenStepStylesTests(unittest.TestCase):
+    """2026-11-29 按学风格七步学进来的五种风格：七项、真实素材下限、拆解指针、草稿卡片都在。"""
+    KEYS = ('vertical-anchor-broll', 'blackgold-isometric-city', 'cinematic-talk-vlog', 'software-stage-mascot', 'tierlist-koubo')
+    REAL = ('real_screenshot', 'real_footage', 'screen_recording')
+
+    def test_learned_with_seven_steps(self):
+        specs = style_tools.all_specs()
+        if not all(k in specs for k in self.KEYS):
+            self.skipTest('这几种风格只在完整版')
+        for k in self.KEYS:
+            s = specs[k]
+            self.assertTrue(all(st != '空' for _, _, st in style_tools.learn_dims(s)), k)
+            c = s['content']
+            self.assertTrue(c.get('measured_from'), k)                     # 参考片实测配比，0 也要写
+            low = sum((c['material_mix'].get(m) or [0, 0])[0] for m in self.REAL)
+            self.assertGreaterEqual(low + 1e-9, 0.25, k)                   # 序幕规定：真实素材下限 ≥ 0.25
+            self.assertTrue(s['needs_assets'], k)
+            self.assertTrue(s['learned']['breakdown'].startswith(f'styles/{k}/refs/'), k)   # 拆解只在本机，规范只存指针
+            self.assertEqual(s['gallery']['frame_kind'], 'render', k)
+            self.assertTrue((style_tools.SKILL / s['gallery']['frame']).is_file(), k)
+            self.assertTrue(s['verified_in'], k)
+            library = style_tools.SKILL / 'library'
+            cards = [p for d in ('inbox', 'cards') for p in (library / d).glob('L0*.md')
+                     if f'style: {k}' in p.read_text(encoding='utf-8')]
+            self.assertGreaterEqual(len(cards), 5, k)
 
 
 if __name__ == '__main__':

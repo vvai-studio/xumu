@@ -22,9 +22,17 @@
 | `spec.signature_moves` | 标志动作，从目录拆出；整片自检"风格一致"按它逐条核对 | 自动 + 人 |
 | `spec.forbidden` | 这种风格里不该出现的东西（词），和栏目 `avoid`、品牌 `forbidden` 合并后检查 | 人 |
 | `spec.brief` | 文字参考，六段：`scene` 画面构成、`material` 色彩与材质（注意：不是素材，素材写在 `content`）、`type` 文字与版式、`motion` 运动语法、`camera` 镜头与节奏、`narration` 口播适配。有这一项的风格，写镜头 brief 时以它为准 | 人 |
+| `spec.captions` | 字幕与大字强调，分两块 `running`（滚动字幕）和 `emphasis`（大字）：`font`（或最接近的免费字体）、`weight`、`size_px`（@1080）、`color`、`stroke`、`shadow`、`box`、`position`、`max_chars_per_line`、`line_break`、`highlight`、`entrance`（逐字 / 逐词 / 整行、几帧、曲线）、`exit` | 人（学风格时量） |
+| `spec.broll` | 画中画与 B-roll 的框：`size`、`position`、`radius`、`border`、`shadow`、`enter` / `exit`（几帧、曲线、方向）、`per_min`、`dwell_s`、`triggers`（名词 / 数字 / 例子…）、`relation`（盖住人 / 并排 / 人在前） | 人 |
+| `spec.presenter` | 出镜人物：`framing`（景别与头的位置）、`eyeline`、`jump_cuts_per_min`、`punch_in`（放大多少、几帧）、`background`、`keyed`、`gestures`；没人出镜写 `null` | 人 |
+| `spec.sound` | 声音：`bgm`（类型、BPM）、`bgm_vs_voice_lu`（BGM 比人声低多少 LU，实测）、`ducking`、`sfx`（种类、每分钟几个、配什么动画）、`silences`、`voice`（语速、处理） | 人 |
+| `spec.graphics` | 图标、贴纸与图表：`icons`（画法）、`charts`（种类）、`numbers`（数字怎么跳） | 人 |
+| `spec.variation` | 重复与变化：`templates`（固定版式及次数）、`layout_change_s`（多久换一次版式）、`max_same_move_per_segment` | 人 |
 | `spec.concept_prompt` | 图片参考的提示词：一段直接描述画面的文字，`gallery concept` 优先用它出示意帧；为空时按观感和标志动作拼 | 人 |
 | `gallery.frame / sample / frame_kind` | 代表帧与样片路径；`frame_kind` 为 `render`（真渲染）或 `concept`（生图示意） | P5 第二步 |
-| `content` | 内容与结构，学参考片时必填：`material_mix` 各类素材占比区间（`real_screenshot` 真实截图、`real_footage` 实拍或新闻画面、`screen_recording` 录屏、`drawn` 代码画的示意、`generated` AI 生成）；`segments` 段落表（作用、时长占比、用什么素材、对应手法卡）；`warmup` 开头怎么热身；`attribution` 出处怎么标；`measured_from` 数字从哪量的、精度；`extends` 共性沿用的另一种风格；可选 `short_form` 30–60 秒样片的分段与配比（和长片不同时写）、`translation` 外文原句怎么配译条。编剧排第 4 格、导演定第 7 格、样片取段、验收"素材与结构"都按它 | 人 |
+| `content` | 内容与结构，学参考片时必填：`material_mix` 各类素材占比区间（`real_screenshot` 真实截图、`real_footage` 实拍或新闻画面、`screen_recording` 录屏、`drawn` 代码画的示意、`generated` AI 生成）；`segments` 段落表（作用、时长占比、用什么素材、对应手法卡）；`warmup` 开头怎么热身（第 0 帧是什么、前 3 秒怎么钩人）；`ending` 结尾号召与片尾卡；`attribution` 出处怎么标；`measured_from` 参考片**实测**的素材配比（真实素材是 0 也写 0）和样片实测、从哪量的、精度；`extends` 共性沿用的另一种风格；可选 `short_form` 30–60 秒样片的分段与配比（和长片不同时写）、`translation` 外文原句怎么配译条。编剧排第 4 格、导演定第 7 格、样片取段、验收"素材与结构"都按它。**序幕的规定**：`material_mix` 是序幕推荐的配比，不是照抄参考片——样片一律把真实素材（截图、录屏、开放许可或公有领域视频）以画中画或 B-roll 织进去，`real_screenshot + real_footage + screen_recording` 合计下限不低于 0.25，参考片没有真实素材也一样（见 [学风格七步](style-learn.md#序幕的硬规定样片一定织进真实素材)） | 人 |
+| `spec.revisions` | 修改记录：用户每提一条意见记 `{"date", "note", "boundary"}`，`boundary` 写它的反面边界（"太乱" → "但也不能停死"），免得下次改过头（见 [学风格七步](style-learn.md#5-入库草稿)） | 人 |
+| `learned.breakdown` | 这条风格的完整拆解（`拆解.md`，帧级数字都在里面）在媒体目录里的相对路径，由 `style_tools.py archive` 收进测量包时写入。**只在本机、可选**：做片时文件在就查它，不在就只用 style.json；随包发布的风格通常没有这份文件。`learned` 里的 `refs`、`cuts_per_min`、`strength_hint` 是粗扫 `learn` 写的 | 脚本 |
 | `verified_in` | 在哪些项目里实际跑通过；只验过动效没验素材层的，写明"素材层未验" | 人 |
 
 ```text
