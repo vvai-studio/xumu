@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>dark-stage-screencast</title>
+<style>
+  @font-face { font-family: "Baloo 2"; src: local("Baloo 2"), local("Baloo2-ExtraBold"), url("fonts/Baloo2-wght.ttf") format("truetype"); font-weight: 400 800; }
+  html, body { margin: 0; background: #050505; overflow: hidden; }
+  #viewport { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #050505; }
+  #spot { position: absolute; inset: 0; background: radial-gradient(ellipse 52% 58% at 50% 42%, #2B190C 0%, #1a0f07 38%, #0a0705 66%, #050505 100%); }
+  #world { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 45%; }
+  .layer { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 960px 486px; }
+  .card { position: absolute; left: 0; top: 0; border-radius: 16px; overflow: hidden; background: #fff; }
+  .card > img, .card > canvas { position: absolute; left: 0; top: 0; display: block; }
+  .card .marks { position: absolute; left: 0; top: 0; overflow: visible; }
+  .card .bars { position: absolute; left: 0; top: 0; mix-blend-mode: multiply; }
+  .card .bars div { position: absolute; background: #F88000; border-radius: 4px; }
+  #srcbg { position: absolute; left: 0; top: 0; width: 1500px; height: 190px; background: radial-gradient(ellipse 62% 62% at 18% 22%, rgba(5,5,5,.86) 0%, rgba(5,5,5,.6) 45%, rgba(5,5,5,0) 100%); pointer-events: none; }
+  #source { position: absolute; left: 84px; top: 46px; font: 500 25px/1.2 "Noto Sans SC", sans-serif; color: #8A8A8A; letter-spacing: .02em; white-space: nowrap; }
+  #source b { color: #F88000; font-weight: 700; margin-right: 10px; }
+  #caption { position: absolute; left: 0; right: 0; top: 1007px; text-align: center; font: 900 50px/62px "Noto Serif SC", serif; color: #fff;
+             text-shadow: 0 2px 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.55); white-space: nowrap; }
+  .num { position: absolute; left: 0; right: 0; text-align: center; font-family: "Baloo 2", sans-serif; font-weight: 800; color: #F88000; white-space: nowrap; }
+  .numwrap { position: absolute; inset: 0; }
+  .num .col { display: inline-block; overflow: hidden; vertical-align: top; position: relative; }
+  .num .col span { display: block; }
+  .num .unit { display: inline-block; font-family: "Noto Sans SC", sans-serif; font-weight: 900; margin-left: 18px; vertical-align: top; }
+  .chap { position: absolute; left: 0; top: 0; display: flex; align-items: center; white-space: nowrap; }
+  .chap .barsn { display: flex; flex-direction: column; gap: 9px; margin-right: 26px; }
+  .chap .barsn i { display: block; width: 58px; height: 12px; border-radius: 2px; background: #F88000; box-shadow: 0 0 14px rgba(248,128,0,.55); }
+  .chap .div { width: 3px; height: 76px; background: #9a9a9a; margin-right: 26px; transform-origin: 50% 50%; }
+  .chap .title { font: 900 66px/1 "Noto Sans SC", sans-serif; letter-spacing: .04em; }
+  .chap .title span { background: linear-gradient(#ffffff 30%, #bdbdbd); -webkit-background-clip: text; background-clip: text; color: transparent;
+                      filter: drop-shadow(0 3px 6px rgba(0,0,0,.55)); }
+  .chap .title span.gray { background: none; color: #6f6f6f; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(255,150,40,.55), rgba(248,128,0,.0) 62%); opacity: 0; pointer-events: none; }
+  #tv { position: absolute; inset: 0; pointer-events: none; }
+  #white { position: absolute; inset: 0; background: #fff; opacity: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="hblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur id="hblurG" stdDeviation="0 0"/></filter>
+  <filter id="ripple" x="0" y="0" width="100%" height="100%">
+    <feTurbulence id="ripT" type="fractalNoise" baseFrequency="0.004 0.03" numOctaves="2" seed="7"/>
+    <feDisplacementMap id="ripD" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div id="viewport"><div id="stage">
+  <div id="spot"></div>
+  <div id="world"></div>
+  <div id="flash"></div>
+  <div id="srcbg"></div>
+  <div id="source"></div>
+  <div id="caption"></div>
+  <div id="white"></div>
+  <canvas id="tv" width="1920" height="1080"></canvas>
+</div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

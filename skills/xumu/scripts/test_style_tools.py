@@ -121,7 +121,7 @@ class CatalogTests(unittest.TestCase):
     def test_real_catalog_entries(self):
         rows = style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8'))
         full = any(s.get('inspired_by') for s in style_tools.all_specs().values())   # 免费版不带这 171 种
-        expected = 309 if full else 127
+        expected = 310 if full else 128
         self.assertEqual(len(rows), expected)
         self.assertEqual(len({r['key'] for r in rows}), expected)
 
