@@ -3,6 +3,8 @@
   "edition": "free",
   "exclude": [
     "tools/**",
+    "docs/GALLERY.md",
+    "docs/gallery-preview.jpg",
     "free-edition.json",
     "skills/xumu/library/cards/**",
     "skills/xumu/library/styles/opuscar-*/**",

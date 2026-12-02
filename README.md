@@ -14,7 +14,7 @@
 ![豆包](https://img.shields.io/badge/豆包-可用-1E6FFF?style=flat-square)
 ![More](https://img.shields.io/badge/更多%20AI%20Agent-可用-6B5B95?style=flat-square)
 
-> 📘 **使用规范：[docs/USAGE.md](./docs/USAGE.md)** · 📝 **更新日志：[CHANGELOG.md](./CHANGELOG.md)**
+> 📘 **使用规范：[docs/USAGE.md](./docs/USAGE.md)** · <!-- full-only -->🎨 **风格画廊：[docs/GALLERY.md](./docs/GALLERY.md)** · <!-- /full-only -->📝 **更新日志：[CHANGELOG.md](./CHANGELOG.md)**
 
 一个适配 Claude、GPT、豆包等 AI Agent 的**剪辑成片技能包**，替代编剧、导演和剪辑师。把**口播视频、录音、文案、零散素材，或只是一个想法**交给 Agent，它会先建频道档案、出一页创作决策书（讲什么、靠什么串起来、什么风格、多长），再完成剪辑、选镜头、定制动态图形（MG）、字幕与合成，最后交付**成片 + 可继续修改的工程**。没有出镜素材时，也可以用一张本人照片生成按文案说话的**数字人**（按需，你确认才做）。
 
@@ -29,6 +29,14 @@
 - **每一步可验证**：唯一主时间线、逐镜头小样验证、结构检查工具、真实渲染验收。
 
 > 由 **VVAI** 在实际口播视频制作中沉淀而成，整合并适配了 [Video Use](https://github.com/browser-use/video-use)（MIT）与 [Video Shotcraft](https://github.com/Vincentwei1021/video-shotcraft)（Apache-2.0）。
+
+<!-- full-only -->
+## 风格画廊
+
+[![序幕风格画廊预览](./docs/gallery-preview.jpg)](./docs/GALLERY.md)
+
+每种风格一张代表帧，按大类排好，开源风格包和原创样片可以直接点开看样片。做片时序幕从不同大类各推荐一个，你点中哪个就用哪个。**[打开完整风格画廊 →](./docs/GALLERY.md)**
+<!-- /full-only -->
 
 ## 工作流一览
 
@@ -243,6 +251,9 @@ xumu/
 │   ├── video-use/             # ✂️ 剪辑 helper（MIT，保留原许可证）
 │   └── video-shotcraft/       # 🎞 镜头卡库 + Remotion 源码（Apache-2.0，保留原许可证）
 ├── docs/USAGE.md              # 使用规范
+<!-- full-only -->
+├── docs/GALLERY.md            # 风格画廊（tools/build_gallery.py 生成）
+<!-- /full-only -->
 ├── CHANGELOG.md               # 更新日志
 ├── CONTRIBUTING.md            # 贡献规范
 ├── THIRD_PARTY_NOTICES.md     # 第三方来源与授权
