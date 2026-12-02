@@ -36,8 +36,8 @@
 [![序幕风格画廊预览](./docs/gallery-preview.jpg)](./docs/GALLERY.md)
 
 每种风格一张代表帧，按大类排好，开源风格包和原创样片可以直接点开看样片。做片时序幕从不同大类各推荐一个，你点中哪个就用哪个。**[打开完整风格画廊 →](./docs/GALLERY.md)**
-<!-- /full-only -->
 
+<!-- /full-only -->
 ## 工作流一览
 
 ```mermaid

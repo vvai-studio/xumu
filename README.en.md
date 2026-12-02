@@ -36,8 +36,8 @@ It is not a one-click black box but a creative workflow with confirmation points
 [![Xumu style gallery preview](./docs/gallery-preview.jpg)](./docs/GALLERY.md)
 
 One representative frame per style, grouped by family; open-source pack styles and our own samples link to a sample clip. When making a film, Xumu recommends one style from each of several families and you pick. **[Open the full style gallery (Chinese) →](./docs/GALLERY.md)**
-<!-- /full-only -->
 
+<!-- /full-only -->
 ## Workflow
 
 ```mermaid
