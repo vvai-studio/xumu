@@ -45,6 +45,9 @@ if mode == 'sleep':
 if mode == 'invalid':
     print('no JSON')
     sys.exit(0)
+if mode == 'own-timeout':
+    print(json.dumps(dict(status='failed', exit_code=124, error='Timeout expired after 1s', contract_version=1)))
+    sys.exit(124)
 if mode in ('NEEDS_ONBOARDING', 'NEEDS_RUNNER_CHOICE', 'NEEDS_ROLE_CHOICE', 'USE_HOST', 'ERROR'):
     print(json.dumps(dict(status=mode, candidates=['x', 'y'], message='请总控处理', contract_version=1)))
     sys.exit(12)
@@ -246,12 +249,19 @@ class DispatchTests(unittest.TestCase):
     def test_timeout_keeps_receipt_and_does_not_retry(self):
         os.environ['FAKE_MODE'] = 'sleep'
         self.new('--timeout', '1')
-        self.assertIn('TIMEOUT', self.cli('run', code=1))
+        with mock.patch.object(dispatch, 'GRACE', 0):
+            self.assertIn('TIMEOUT', self.cli('run', code=1))
         self.assertEqual(read(self.folder() / 'receipt.json')['status'], 'timeout')
         self.assertIn('超时没消息：s01/a1', self.cli('resume'))
         self.assertEqual(self.usage()[0]['status'], 'timeout')
         self.cli('accept', code=2)
         self.cli('run', code=2)
+
+    def test_delegate_reporting_its_own_timeout_counts_as_timeout(self):
+        os.environ['FAKE_MODE'] = 'own-timeout'
+        self.new('--timeout', '1')
+        self.cli('run', code=1)
+        self.assertEqual(read(self.folder() / 'receipt.json')['status'], 'timeout')
 
     def test_hash_small_files_but_not_large_media(self):
         small = self.edit / 'a.txt'

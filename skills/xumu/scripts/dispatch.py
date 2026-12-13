@@ -19,6 +19,7 @@ OWNER_ONLY = (PLAN, 'director.json', 'project.md', 'assets.json', 'timeline*.jso
               'index.html', 'data.json', 'compose/**', 'hyperframes/**', 'remotion/**', 'coord/**')
 CHOICES = ('NEEDS_ONBOARDING', 'NEEDS_RUNNER_CHOICE', 'NEEDS_ROLE_CHOICE', 'USE_HOST')
 CLOSED = ('accepted', 'rejected', 'reclaimed')
+GRACE = 60  # 秒。对方脚本到点后自己收尾，这里比它多等这么久再判超时
 
 
 def now():
@@ -333,7 +334,7 @@ def delegate(args, job):
             f"（相对工作区，默认 {prefix}/out/），其余只读。不再派活，不付费，不发布。"
             "交回改动文件、检查结果、证据路径和未完成项。"]
     # 对方脚本自己按 --timeout 收尾并结束它启动的 CLI；这里多等一分钟，免得先杀掉脚本、留下还在写的 CLI。
-    result = subprocess.run(cmd, timeout=job['timeout'] + 60, **options)
+    result = subprocess.run(cmd, timeout=job['timeout'] + GRACE, **options)
     try:
         reply = json.loads(result.stdout)
     except ValueError as exc:
@@ -343,7 +344,7 @@ def delegate(args, job):
     status = reply['status'].upper()
     if status in (*CHOICES, 'ERROR'):
         outcome = status
-    elif status in ('TIMEOUT', 'TIMED_OUT'):
+    elif status in ('TIMEOUT', 'TIMED_OUT') or reply.get('exit_code') == 124:  # 124：对方脚本自己判的超时
         outcome = 'timeout'
     elif (result.returncode == 0 and reply.get('contract_version', 1) == 1
           and status in ('OK', 'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'DONE')):
