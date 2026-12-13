@@ -151,22 +151,29 @@ python <skill>/scripts/plan_tools.py stale <edit>/visual-plan.json
 
 ## 渲染前截帧
 
-合成渲染前要看的静帧时刻从计划生成，不靠手选：`snapshots` 列出第一帧、最后一帧、每镜起止与衔接前后 0.1 秒、每镜中点、每个 `inner_frames`，写进 `verify/snapshot_times.json`（`at` 字段可直接给 `hyperframes snapshot --at`；`--until <秒>` 只列参考片范围内的）。截完逐张看过后，再跑一次带 `--frames-dir <截图目录>`（HyperFrames 的 `snapshot` 写在工程的 `.hyperframes/artifacts/snapshots/<本次>/`，其他引擎用 `verify/snapshots/`）：比计划新的图片数不少于时刻数才算覆盖。`preflight` 要求这份记录存在、属于当前计划且已覆盖；计划一改记录就作废。
+先跑 `snapshots` 列时刻，逐张截帧、看过，再加 `--frames-dir <截图目录>` 跑一次。做开头 10 秒样片，两次都带 `--until 10`，再用 `check <计划> --until 10` 核对。做全片，两次都去掉 `--until`。HyperFrames 的截图在工程的 `.hyperframes/artifacts/snapshots/<本次>/`，其他引擎用 `verify/snapshots/`。
+
+`verify/snapshot_times.json` 记下截帧范围和时刻。`until_frame` 是从第 0 帧起覆盖的帧数。时刻包括首尾帧、每镜起止与衔接前后 0.1 秒、每镜中点和各个 `inner_frames`。`at` 可直接给 `hyperframes snapshot --at`。图片数至少要和时刻数一样多。早于计划修改时间的图不计，图片内容仍要逐张看。
+
+有镜头时，`preflight` 和 `check --ready` 都要当前计划的全片截帧记录。全片记录可查样片，样片记录只查到写明的终点。旧记录按截止秒数和截帧时刻能确认的较短范围算。看不出范围就重跑 `snapshots`。改计划要重截，只做 `stamp` 不影响记录。
 
 ## 运行工具
 
 ```text
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
+python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --until 10
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
 python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>] [--frames-dir <截图目录>]
 ```
 
-工具离线运行，不调用生成服务、不渲染媒体；除 `stamp --force` 外不修改输入计划。`check` 检查类型、时间范围、版本、画面覆盖、声音归属、engine 取值与 anchor 结构；`--ready` 额外要求锁定、verified 状态与本地文件存在。`export` 先执行 ready 检查，再输出绝对文件路径、秒数与输入计划的 SHA256；目标已存在时拒绝覆盖，改用带版本的文件名。
+工具离线运行，不调用生成服务、不渲染媒体；除 `stamp --force` 外不修改输入计划。`check` 检查类型、时间范围、版本、画面覆盖、声音归属、engine 取值与 anchor 结构。`--ready` 还查锁定、verified 状态、本地文件和全片截帧记录。`export` 查计划结构、锁定、状态和文件，不查截帧记录，再输出绝对文件路径、秒数与输入计划的 SHA256。目标已存在时拒绝覆盖，改用带版本的文件名。
 
 `render-manifest.json` 保留帧时序、route、engine、style，增加 `start_seconds`、`duration_seconds`，SFX 另加全片 `from_frame`。项目级 Remotion/FFmpeg 实现从这里读取数值。
 
-`preflight <edit> [--data <合成数据>…]` 是合成渲染之前的门：要求 `director.json` 存在并写明模式（第 7 格还写着已取消的 `plain` / `light` 时不放行，改成 `full`），`visual-plan.json` 存在且 `check` 通过，每个 `--data` 文件（合成引擎读的 data.json、变量文件）是 JSON 对象且 `source_plan_sha256` 等于当前计划文件的 SHA256。通过后写 `verify/preflight.json`；`media_tools.py deliver-check --edit` 对用合成引擎做的片子（edit 下有 `remotion/`、`hyperframes/` 或 `visual-plan.json`）检查这份记录与当前计划一致。生成合成数据的脚本要读 `visual-plan.json`，并把它的哈希写进输出。
+合成前跑 `preflight <edit> [--data <合成数据>…]`。`director.json` 要写明模式（第 7 格还写着已取消的 `plain` / `light` 时不放行，改成 `full`），`visual-plan.json` 要通过 `check`。有镜头就查全片截帧记录，定了主风格还要核对[风格检查结果](style-spec.md#3-合规检查)。每个 `--data` 文件（合成引擎读的 data.json、变量文件）都要是 JSON 对象，`source_plan_sha256` 要和当前计划文件或去掉盖章信息后的计划内容一致。生成合成数据的脚本要读 `visual-plan.json`，并把它的哈希写进输出。
+
+通过后写 `verify/preflight.json`。重跑失败会让旧的成功记录失效。`media_tools.py deliver-check --edit` 对合成工程只接受最近一次通过且与当前计划一致的记录。
 
 ## 与原片时间的关系
 

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import voice_edit as ve
 
@@ -22,6 +23,43 @@ def transcript(words, start=0.2, step=0.5):
 
 
 class CompareTests(unittest.TestCase):
+    def test_missing_negation_overrides_a_high_ratio(self):
+        v = ve.compare_window('今天我们不删除原始文件', '今天我们删除原始文件')
+        self.assertEqual(v['ratio'], 0.952)
+        self.assertFalse(v['ok'])
+        self.assertEqual(v['critical'], [{'expected': '不', 'heard': ''}])
+
+    def test_extra_or_replaced_negation(self):
+        for word in '不没别未非无勿莫':
+            with self.subTest(word=word):
+                v = ve.compare_window('今天我们删除原始文件', f'今天我们{word}删除原始文件')
+                self.assertFalse(v['ok'])
+                self.assertEqual(v['critical'], [{'expected': '', 'heard': word}])
+        self.assertFalse(ve.compare_window('今天我们没删除原始文件', '今天我们不删除原始文件')['ok'])
+        self.assertFalse(ve.compare_window('', '不')['ok'])
+        self.assertFalse(ve.compare_window('明天不删除原件保留备份', '明天删除原件不保留备份')['ok'])
+
+    def test_changed_numbers_scales_and_units(self):
+        for before, after in [('三千元', '三万元'), ('三万', '三亿'), ('28', '29'), ('5秒', '5分钟'),
+                              ('3倍', '3元'), ('50%', '50'), ('2.5', '25'), ('2', '2次'), ('1、2', '12'),
+                              ('1.5万元', '1.5万美元'), ('3.5千元', '3.5千秒'), ('壹万元', '贰万元')]:
+            with self.subTest(before=before, after=after):
+                v = ve.compare_window('今天说好的数是' + before, '今天说好的数是' + after)
+                self.assertFalse(v['ok'], v)
+                self.assertTrue(v['critical'])
+                self.assertNotEqual(v['critical'][0]['expected'], v['critical'][0]['heard'])
+
+    def test_equivalent_asr_numbers_are_normalized_before_comparing(self):
+        for written, heard in [('二', '两'), ('2', '二'), ('百分之五十', '50%'), ('百分之二点五', '２.５％'),
+                               ('三千元', '3000元'), ('两万零三十秒', '20030秒'), ('二〇二六年', '2026年'),
+                               ('三点五万元', '35000元'), ('负五度', '-5度')]:
+            with self.subTest(written=written):
+                self.assertEqual(ve.normalize_numbers(written), ve.normalize_numbers(heard))
+                v = ve.compare_window(written, heard)
+                self.assertTrue(v['ok'], v)
+                self.assertEqual(v['critical'], [])
+                self.assertEqual(v['ratio'], 1)
+
     def test_matching_text_passes(self):
         v = ve.compare_window('今天讲剪辑先看口播', '今天讲剪辑，先看口播。')
         self.assertTrue(v['ok'], v)
@@ -46,6 +84,31 @@ class CompareTests(unittest.TestCase):
 
 
 class CheckWindowsTests(unittest.TestCase):
+    def test_critical_windows_come_first_in_both_checklists_with_original_clip_numbers(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            words = transcript(['今天先讲口播', '今天我们不删除原始文件', '成功率50%'], step=1)
+            (root / 'a.json').write_text(json.dumps(words), encoding='utf-8')
+            edl = {'fps': 30, 'sources': {'a': 'a.wav'},
+                   'segments': [{'source': 'a', 'start': 0, 'end': 3, 'section': 'B01'}]}
+            path = root / 'edl.json'
+            path.write_text(json.dumps(edl), encoding='utf-8')
+            windows = [{'start': i, 'end': i + 0.9, 'reasons': ['剪点']} for i in range(3)]
+            heard = ['今天先讲', '今天我们删除原始文件', '成功率50']
+            with mock.patch.object(ve, 'listen_windows', return_value=windows), \
+                    mock.patch.object(ve, 'render_listen', return_value=('# 试听清单\n\n| 1 | 合集起点 |\n', 3)), \
+                    mock.patch.object(ve, 'whisper_transcriber'), mock.patch.object(ve, 'heard_text', side_effect=heard), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(ve.main(['listen', str(path), '--audio', 'cut.wav', '--out-dir', d,
+                                          '--transcripts', d, '--check']), 0)
+            for name in ('剪点核对.md', '试听清单.md'):
+                text = (root / name).read_text(encoding='utf-8')
+                self.assertIn('必须回听原声', text)
+                self.assertIn('不能只看相似度', text)
+                self.assertIn('50%', text)
+                self.assertLess(text.index('| 2 |'), text.index('| 1 |'))
+                self.assertLess(text.index('| 3 |'), text.index('| 1 |'))
+
     def test_report_lists_each_window_with_verdict(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
