@@ -415,7 +415,8 @@ def scaffold_hyperframes(edit, out_dir=None, force=False, preview_end=None):
         marks = sorted({round(min(r['start_s'] + 0.1, duration_s - 0.05), 3) for r in shots if r['start_s'] < duration_s})
         at = ','.join(fmt(m) for m in marks) or fmt(max(0.0, duration_s / 2))
     tools = Path(__file__).resolve().parent
-    stills = f'python "{tools / "plan_tools.py"}" snapshots "{plan_file}"' + (f' --until {fmt(until)}' if until else '')
+    scope = f' --until {fmt(until)}' if until is not None else ''
+    stills = f'python "{tools / "plan_tools.py"}" snapshots "{plan_file}"{scope}'
     return {
         'ok': True,
         'out': str(out_dir),
@@ -435,7 +436,7 @@ def scaffold_hyperframes(edit, out_dir=None, force=False, preview_end=None):
             stills,
             f'{cli} snapshot --at {at}',
             f'{stills} --frames-dir "{out_dir / ".hyperframes" / "artifacts" / "snapshots"}"',
-            f'python "{tools / "plan_tools.py"}" preflight "{edit}" --data "{out_dir / "data.json"}"',
+            f'python "{tools / "plan_tools.py"}" preflight "{edit}" --data "{out_dir / "data.json"}"{scope}',
             f'{cli} render --quality delivery --output {"预览.mp4" if preview_end else "out.mp4"}',
         ],
     }

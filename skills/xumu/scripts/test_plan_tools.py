@@ -175,6 +175,60 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(code, 1, report)
             self.assertIn(reason, ' '.join(report['errors']))
 
+    def test_preview_preflight_records_the_requested_limit_even_with_full_stills(self):
+        sha = self.minute_plan()
+        data = self.root / 'data.json'
+        data.write_text(json.dumps({'source_plan_sha256': sha}), encoding='utf-8')
+        for until, frames in [(10, 300), (None, 1800)]:
+            with self.subTest(stills=frames):
+                self.assertEqual(self.take_stills(until=until), 0)
+                code, report = self.preflight_run('--until', '10', '--data', str(data))
+                self.assertEqual(code, 0, report)
+                saved = json.loads((self.root / 'verify' / 'preflight.json').read_text(encoding='utf-8'))
+                self.assertEqual(saved, report)
+                self.assertEqual(saved['scope'], 'preview')
+                self.assertEqual(saved['until_frame'], 300)
+                self.assertEqual(saved['snapshots']['until_frame'], frames)
+                self.assertEqual(saved['snapshots']['required_frames'], 300)
+                self.assertEqual(saved['data'][0]['source_plan_sha256'], sha)
+                if until is not None:
+                    code, report = self.preflight_run('--until', '10.01')
+                    self.assertEqual(code, 1)
+                    self.assertIn('只覆盖到第 10 秒', ' '.join(report['errors']))
+        code, report = self.preflight_run('--data', str(data))
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['scope'], 'full')
+        self.assertEqual(report['until_frame'], 1800)
+
+    def test_preview_preflight_still_requires_mode_data_provenance_and_style(self):
+        self.minute_plan()
+        self.take_stills(until=10)
+        doc = {'mode': 'wrong', 'grids': {'6': {'style_choice': 'board'}}}
+        (self.root / 'director.json').write_text(json.dumps(doc), encoding='utf-8')
+        data = self.root / 'data.json'
+        data.write_text('{"source_plan_sha256": "old"}', encoding='utf-8')
+        code, report = self.preflight_run('--data', str(data), '--until', '10')
+        self.assertEqual(code, 1)
+        errors = ' '.join(report['errors'])
+        for reason in ('director.json mode', 'source_plan_sha256 is stale', 'style-check.json is missing'):
+            self.assertIn(reason, errors)
+        self.assertNotIn('snapshot_times.json', errors)
+
+    def test_preflight_validates_preview_end_even_without_shots(self):
+        self.write_director()
+        self.plan.update(input_mode='video', shots=[],
+                         base_video={'file': '画面.bin', 'timeline_revision': 'v1', 'verified': True})
+        (self.root / 'visual-plan.json').write_text(json.dumps(self.plan), encoding='utf-8')
+        code, report = self.preflight_run('--until', '1.5')
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['scope'], 'preview')
+        self.assertEqual(report['until_frame'], 45)
+        for bad in ('0', '-1', 'nan', 'inf'):
+            with self.subTest(until=bad):
+                code, report = self.preflight_run('--until', bad)
+                self.assertEqual(code, 1)
+                self.assertIn('--until', ' '.join(report['errors']))
+
     def test_full_stills_clear_preview_and_full_checks(self):
         self.minute_plan()
         self.assertEqual(self.check_run()[0], 0)
