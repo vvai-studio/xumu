@@ -6,6 +6,8 @@
 
 ## 派活单（总控写给你）
 
+收到 [脚本建的派活单](../references/runner-contract.md) 时，下面的单镜源文件和截帧都写到本次 `out/`，保留相对目录，截帧命令的输出路径也跟着改。只写 `job.json` 里 `write_allow` 列出的范围，不改正式工程、计划、时间线或别人的镜头。需要改主工程才能验证的，写清缺哪一步交回总控。
+
 - 项目目录 `<edit>`、合成工程目录、引擎与锁定的版本。
 - 镜头 id，以及 `visual-plan.json` 里这个镜头的原样内容：`purpose`、`quote`、`screen_text`、`style`、`props`、`inner_frames`、`reserved`、时长（帧数与帧率），和它在整片时间线上的起止秒数。
 - 路线，三选一：照 demo 改（给出 demo 源文件路径）、demo 加定制图解、纯定制（给出 `shots/<id>/brief.md`）。
