@@ -166,6 +166,23 @@ class HearTests(unittest.TestCase):
     def status(self):
         return json.loads(self.run_cli('status', self.edit, '--json'))
 
+    def test_status_compresses_consecutive_ids_only_for_people(self):
+        self.project()
+        path = self.edit / 'edl_voice.json'
+        edl = {'fps': 30, 'segments': [{'start': 0, 'end': 0.3}] * 10}
+        path.write_text(json.dumps(edl), encoding='utf-8')
+        self.record('ok', '--batch', self.save_batch('1,2,4,5,6'))
+        self.assertIn('缺 3, 7–9，', self.run_cli('status', self.edit))
+        self.assertEqual(self.status()['missing'], [3, 7, 8, 9])
+        self.assertEqual(hear.format_missing([1, 2, 5, 6, 8]), '1–2, 5–6, 8')
+        self.assertEqual(hear.format_missing([]), '无')
+
+    def test_status_long_range_when_track_missing(self):
+        edl = {'fps': 30, 'segments': [{'start': 0, 'end': 1}] * 133}
+        (self.edit / 'edl_voice.json').write_text(json.dumps(edl), encoding='utf-8')
+        self.assertTrue(self.run_cli('status', self.edit).strip().endswith('缺 1–132'))
+        self.assertEqual(self.status()['missing'], list(range(1, 133)))
+
     def test_record_append_only_and_no_silent_union_of_partial_reviews(self):
         self.project()
         first, rest = self.save_batch('1'), self.save_batch('2,3')
