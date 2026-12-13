@@ -175,6 +175,63 @@ class CheckTests(unittest.TestCase):
     def plan(self, *shots):
         return {'timeline': {'fps': 30}, 'shots': list(shots)}
 
+    def test_text_and_duration_each_invalidate_the_style_check(self):
+        plan = self.plan(shot('s1', 'mg', 'whiteboard-world', screen_text='原文'))
+        rules = {'freedom': 'L1', 'main_style': 'whiteboard-world', 'forbidden': ['竞品']}
+        before = style_tools.style_fingerprint(plan, **rules)
+        for field, value in [('screen_text', '竞品'), ('duration_frames', 10)]:
+            with self.subTest(field=field):
+                changed = self.plan({**plan['shots'][0], field: value})
+                errors, warnings, _ = style_tools.check_plan(changed, self.specs, **rules)
+                self.assertTrue(errors if field == 'screen_text' else warnings)
+                self.assertNotEqual(before, style_tools.style_fingerprint(changed, **rules))
+
+    def test_fingerprint_covers_the_other_rule_inputs_but_not_stamp(self):
+        from plan_tools import stamp_shots
+        s = shot('s1', 'mg', 'whiteboard-world', asset={'file': 'shot.mp4'})
+        plan = self.plan(s)
+        plan['timeline']['revision'] = 'v1'
+        before = style_tools.style_fingerprint(plan, 'L1', 'whiteboard-world')
+        for field, value in [('route', 'real'), ('engine', 'html'), ('role', 'overlay'), ('style', 'neon'),
+                             ('purpose', '新用途'), ('quote', '新引文'), ('motion', '强'), ('props', {'title': '新标题'})]:
+            with self.subTest(field=field):
+                changed = self.plan({**s, field: value})
+                self.assertNotEqual(before, style_tools.style_fingerprint(changed, 'L1', 'whiteboard-world'))
+        for options in ({'forbidden': ['竞品']}, {'assist_style': 'neon'}):
+            with self.subTest(options=options):
+                self.assertNotEqual(before, style_tools.style_fingerprint(plan, 'L1', 'whiteboard-world', **options))
+        plan['timeline']['fps'] = 60
+        self.assertNotEqual(before, style_tools.style_fingerprint(plan, 'L1', 'whiteboard-world'))
+        plan['timeline']['fps'] = 30
+        with tempfile.TemporaryDirectory() as tmp:
+            stamp_shots(plan, Path(tmp), ['s1'])
+        self.assertIn('render_key', s['asset'])
+        self.assertEqual(before, style_tools.style_fingerprint(plan, 'L1', 'whiteboard-world'))
+
+    def test_fingerprint_tracks_only_the_style_files_used_and_the_cli_forbidden_words(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            edit = Path(tmp)
+            styles = edit / 'styles'
+            for key in ('main', 'assist', 'overlay', 'unused'):
+                style_tools.dump(styles / key / 'style.json', {'key': key})
+            style_tools.dump(edit / 'visual-plan.json', self.plan(shot('s1', 'real', 'overlay', role='overlay')))
+
+            def checked(*args):
+                run('check', '--edit', tmp, '--root', str(styles), '--style', 'main', '--assist', 'assist', *args)
+                return style_tools.load(edit / 'verify' / 'style-check.json')['fingerprint']
+
+            before = checked()
+            self.assertNotEqual(before, checked('--forbid', '竞品'))
+            for key in ('main', 'assist', 'overlay', 'unused'):
+                with self.subTest(key=key):
+                    path = styles / key / 'style.json'
+                    style_tools.dump(path, {'key': key, 'spec': {'max_chars_per_s': 3}})
+                    if key == 'unused':
+                        self.assertEqual(checked(), before)
+                    else:
+                        self.assertNotEqual(checked(), before)
+                    style_tools.dump(path, {'key': key})
+
     def test_freedom_levels(self):
         plan = self.plan(shot('a', 'real'), shot('b', 'mg', 'whiteboard-world'), shot('c', 'mg', 'isometric'),
                          shot('d', 'mg', 'neon'), shot('e', 'three', 'neon'))

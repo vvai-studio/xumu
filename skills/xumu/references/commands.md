@@ -27,7 +27,7 @@ python <skill>/scripts/director.py migrate --edit <edit> --channel <工作区>/c
 python <skill>/scripts/board.py serve --workspace <工作区> [--edit <edit>] [--port 8765]   # 本地看板：决策书 / 频道 / 素材 / 画廊 / 进度，只做点风格、确认格、过确认点
 python <skill>/scripts/mg_inspiration.py --use <用途> --max-energy <强度>   # 定制 MG 时筛灵感
 python <skill>/scripts/style_tools.py list | show <风格key>                 # 风格规范：色板、字体、动作档位、标志动作
-python <skill>/scripts/style_tools.py check --edit <edit> [--frames <静帧目录>] [--strict] [--waive "<理由>"]   # 自由度与风格合规，报告进 verify/；preflight 会读
+python <skill>/scripts/style_tools.py check --edit <edit> [--assist <辅助风格>] [--forbid <禁用词>] [--frames <静帧目录>] [--strict] [--waive "<理由>"]   # 报告进 verify/。改文案、时长、风格、禁用项或所用规范后重跑，preflight 会核对
 python <skill>/scripts/style_tools.py set <风格key> --set 'spec.palette=[…]' --set spec.palette_status=verified   # 首次成片后回写规范
 python <skill>/scripts/style_tools.py recommend --edit <edit> [--content 教程] [--tone 克制] [--apply]   # 3 个不同大类的方向配代表帧 → 第 6 格
 python <skill>/scripts/style_tools.py learn --ref <参考视频> --key <风格key> [--title <新风格>] [--source <链接>]   # 参考片进库（仅本机）
@@ -35,15 +35,16 @@ python <skill>/scripts/style_tools.py gallery estimate | concept --confirmed | s
 python <skill>/scripts/style_tools.py gallery sample <opuscar-key…> [--yes]   # 开源风格包的样片：先报大小，--yes 下载到媒体目录
 python <skill>/scripts/craft.py recipes [词] | suggest --edit <edit> | apply <配方id> --edit <edit> | search <词> [--layer 转场] | show <id>   # 组合配方与表达指导
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
-python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
+python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --until 10   # 样片门，查开头 10 秒的截帧记录。按样片实际终点填秒数
+python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready   # 有镜头时要覆盖全片，不能与 --until 合用
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
 python <skill>/scripts/plan_tools.py stamp <edit>/visual-plan.json --shot <id> --force   # 镜头渲染验收后记录指纹。只加指纹、不算改计划：已有的截帧记录、preflight、deliver-check 仍然有效，不用重截重跑
 python <skill>/scripts/plan_tools.py diff <旧计划> <新计划>      # 修改影响：重渲 / 复用 / 只重新合成
 python <skill>/scripts/plan_tools.py stale <edit>/visual-plan.json   # 哪些镜头文件已过期
 python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>]   # 合成渲染前的截帧时刻表（每镜起止、衔接前后 0.1 秒、中点；超过 4 秒的定制镜头再加每秒一张）→ verify/snapshot_times.json，`at` 字段可直接给 hyperframes snapshot --at
-python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json --frames-dir <截图目录（相对 visual-plan.json 所在目录或当前目录都行）>   # 截过、看过之后记录（HyperFrames 的 snapshot 写在工程 .hyperframes/artifacts/snapshots/<本次>/）；不够数退出码 1
+python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>] --frames-dir <截图目录（相对 visual-plan.json 所在目录或当前目录都行）>   # 截过、看过后记录范围。样片两次带相同的 --until，全片两次都不带。新图不够数退出码 1
 node <skill>/scripts/layout_check.mjs <模板或工程目录> [--content film/content.json] [--pack] [--out <edit>/verify/layout.json]   # 渲染前的版面检查：不截图，逐帧算位置，报画布文字超出贴图、页面文字出屏；模板有 window.layout() 时再报主体出画、表演时不在画面里、压字幕。几秒跑完，有问题退出码 1
-python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json>   # 合成渲染前：决策书模式与档位、计划检查、截帧记录、数据来自当前计划、有主风格时风格检查已通过（或 --waive 记了理由）→ verify/preflight.json
+python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json>   # 合成前查决策书、计划、全片截帧、数据来源和已定主风格的检查结果（可用 --waive 记理由）。重跑失败会让 verify/preflight.json 里的旧通过记录失效
 python <skill>/scripts/compose_scaffold.py hyperframes --edit <edit> [--out <edit>/compose/hyperframes] [--force] [--preview-end <秒>]   # 从 visual-plan.json 生成 HyperFrames 工程骨架：index.html（每镜一个计时片段）+ compositions/shot-<id>.html（待填的子合成）+ assets/ + data.json（带 source_plan_sha256）+ package.json（锁 0.8.230）；--preview-end 出参考片
 ```
 
@@ -53,7 +54,7 @@ python <skill>/scripts/compose_scaffold.py hyperframes --edit <edit> [--out <edi
 python <skill>/scripts/voice_edit.py edl <edit>/keeps.json --out <edit>/edl_voice.json --report <edit>/剪后口播_核对.txt
 python <skill>/scripts/voice_edit.py render <edit>/edl_voice.json --out <edit>/build/voice_cut.wav --audio-only   # 核对轮：只出声音，几秒钟
 python <skill>/scripts/voice_edit.py render <edit>/edl_voice.json --out <edit>/build/voice_cut.mp4 [--size 1080x1920]   # 剪辑定下后导一次画面
-python <skill>/scripts/voice_edit.py listen <edit>/edl_voice.json --video <edit>/build/voice_cut.wav --out-dir <edit>/verify/listen [--at 0:52] [--with-source] [--check]   # --check 只转录剪点窗口并与应有的字比对 → 剪点核对.md
+python <skill>/scripts/voice_edit.py listen <edit>/edl_voice.json --video <edit>/build/voice_cut.wav --out-dir <edit>/verify/listen [--at 0:52] [--with-source] [--check]   # --check 只转录剪点窗口。否定词、数字、单位或量级不符时，试听清单.md 和剪点核对.md 都列在最前，必须回听原声
 python <skill>/scripts/voice_edit.py cues <edit>/edl_voice.json --transcripts <edit>/transcripts --out-dir <edit>
 python <skill>/scripts/cue.py --edit <edit> resolve '{"cue": "跟地图", "section": "B09", "offset": 2.4}' '{"clip": "c0103", "edge": "end"}' '{"beat_near": 12.3}'
 python <skill>/scripts/cue.py --edit <edit> rhythm --audio <edit>/build/voice_cut.wav [--sample 10] [--force]   # 每句语速、响度、重音字、句后停顿 + 10 秒样片取哪段 → rhythm.json、节奏总览.md

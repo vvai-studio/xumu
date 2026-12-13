@@ -320,11 +320,48 @@ def word_list(value):
     return [str(w) for w in value if w]
 
 
-def style_fingerprint(plan, freedom, main_style):
-    """风格检查覆盖的内容：自由度、主风格、每个镜头的 id / 路线 / 风格 / 引擎 / 角色。plan_tools preflight 用它判断
-    检查是不是对着当前计划做的；渲染后 stamp 写回的哈希、时间戳不在里面，所以 stamp 不会让检查过期。"""
-    shots = [[s.get('id'), s.get('route'), s.get('style'), s.get('engine'), s.get('role')] for s in plan.get('shots', [])]
-    blob = json.dumps({'freedom': freedom or 'L1', 'main': main_style or '', 'shots': shots}, ensure_ascii=False, sort_keys=True)
+def style_rules(doc, assist=None, forbidden=()):
+    """检查和合成前复核共用。命令行补充的词保留，栏目与品牌每次从当前档案取。"""
+    words = list(forbidden)
+    if doc.get('channel_path') or doc.get('overrides'):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import director
+        brand, series = director.channel_for(doc) if doc.get('channel_path') else ({}, {})
+        layers = director.resolve_inherited(brand, series, doc.get('overrides'))
+        style = layers['series'].get('style') or {}
+        assist = assist or style.get('assist')
+        words += word_list(style.get('avoid')) + word_list(layers['brand'].get('forbidden'))
+    return assist, [w for w in dict.fromkeys(words) if w]
+
+
+def check_specs(plan, main_style, assist_style, root=None):
+    """只读本次用到的规范，用同一份内容做检查和计算哈希。"""
+    keys = {main_style, assist_style}
+    keys.update(s.get('style') for s in plan.get('shots', []))
+    specs, hashes = {}, {}
+    for path in (Path(root) if root else STYLES).glob('*/style.json'):
+        key = path.parent.name
+        if key in keys:
+            raw = path.read_bytes()
+            try:
+                specs[key] = json.loads(raw)
+            except ValueError as exc:
+                raise ValueError(f'{path}: {exc}') from exc
+            hashes[key] = hashlib.sha256(raw).hexdigest()
+    return specs, hashes
+
+
+def style_fingerprint(plan, freedom, main_style, assist_style=None, forbidden=(), *, root=None, hashes=None, fps=None):
+    """只取风格检查的输入。stamp 写入的 asset.render_key 和 asset.timeline_revision 不影响合规结果。"""
+    fields = ('id', 'route', 'style', 'engine', 'role', 'purpose', 'quote', 'screen_text', 'duration_frames',
+              'props', 'motion')
+    shots = [{k: s[k] for k in fields if k in s} for s in plan.get('shots', [])]
+    if hashes is None:
+        _, hashes = check_specs(plan, main_style, assist_style, root)
+    inputs = {'freedom': freedom or 'L1', 'main': main_style or '', 'assist': assist_style or '',
+              'forbidden': list(forbidden), 'fps': fps or plan.get('timeline', {}).get('fps', 30),
+              'shots': shots, 'style_sha256': hashes}
+    blob = json.dumps(inputs, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(blob.encode('utf-8')).hexdigest()
 
 
@@ -379,29 +416,20 @@ def check_plan(plan, specs, freedom, main_style, assist_style=None, forbidden=()
 
 def cmd_check(args):
     edit = Path(args.edit) if args.edit else None
-    specs = all_specs(args.root)
-    freedom, main_style, assist, forbidden = args.freedom, args.style, args.assist, list(args.forbid or [])
+    doc = {}
     if edit and (edit / 'director.json').exists():
         doc = load(edit / 'director.json')
-        freedom = freedom or doc['grids']['9'].get('freedom')
-        main_style = main_style or doc['grids']['6'].get('style_choice')
-        try:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            import director
-            brand, series_item = director.channel_for(doc)
-            layers = director.resolve_inherited(brand, series_item, doc.get('overrides'))
-            assist = assist or layers['series'].get('style', {}).get('assist')
-            forbidden += word_list(layers['series'].get('style', {}).get('avoid')) + word_list(layers['brand'].get('forbidden'))
-        except (SystemExit, OSError, KeyError):
-            pass
-    freedom = freedom or 'L1'
+    grids = doc.get('grids') or {}
+    freedom = args.freedom or (grids.get('9') or {}).get('freedom') or 'L1'
+    main_style = args.style or (grids.get('6') or {}).get('style_choice')
     if freedom not in FREEDOM:
         raise SystemExit(f'自由度必须是 {FREEDOM}')
     plan_path = Path(args.plan) if args.plan else (edit / 'visual-plan.json' if edit else None)
     if not plan_path or not plan_path.exists():
         raise SystemExit('给 --plan，或 --edit 下要有 visual-plan.json')
     plan = load(plan_path)
-    forbidden = [w for w in dict.fromkeys(forbidden) if w]
+    assist, forbidden = style_rules(doc, args.assist, args.forbid or [])
+    specs, hashes = check_specs(plan, main_style, assist, args.root)
     errors, warnings, custom = check_plan(plan, specs, freedom, main_style, assist, forbidden)
     frames = []
     palette = specs.get(main_style or '', {}).get('spec', {}).get('palette') or []
@@ -421,9 +449,11 @@ def cmd_check(args):
                 if share is not None and share < args.palette_min:
                     warnings.append(f'{img.name}: 只有 {share:.0%} 的有色像素在色板附近（下限 {args.palette_min:.0%}）')
     report = {'freedom': freedom, 'main_style': main_style, 'assist_style': assist, 'forbidden': forbidden,
+              'cli_assist': args.assist, 'cli_forbidden': args.forbid or [],
+              'styles_root': str(Path(args.root).resolve()) if args.root else None,
               'shots': len(plan.get('shots', [])), 'custom_shots': custom,
               'errors': errors, 'warnings': warnings, 'frames': frames, 'ok': not errors and not (args.strict and warnings),
-              'fingerprint': style_fingerprint(plan, freedom, main_style)}
+              'fingerprint': style_fingerprint(plan, freedom, main_style, assist, forbidden, hashes=hashes)}
     waiver = (args.waive or '').strip()
     if waiver:
         report['waiver'] = waiver

@@ -28,6 +28,7 @@ The edl report lists suspected stumbles (repeated starts, long syllables, filler
 did not transcribe). They are listening targets, not verdicts.
 """
 import argparse
+from decimal import Decimal
 import difflib
 from itertools import groupby
 import json
@@ -37,6 +38,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 
 for _stream in (sys.stdout, sys.stderr):   # Windows pipes default to the ANSI code page; the agent reads UTF-8
     if hasattr(_stream, 'reconfigure'):
@@ -628,31 +630,81 @@ def render_listen(edl, video, windows, out_dir, with_source=False, gap=0.6):
 
 # ---------------------------------------------------------------- checking the windows by ear-substitute
 
+CN_DIGITS = str.maketrans('零〇一二两三四五六七八九壹贰叁肆伍陆柒捌玖拾佰仟兩萬億', '001223456789123456789十百千2万亿')
+NUMBER = re.compile(r'(百分之)?([0-9十][0-9十百千万亿]*)(?:[点.]([0-9]+)([十百千万亿]+)?)?')
+CRITICAL = re.compile(
+    r'[不没别未非无勿莫甭否禁]|[+-]?\d+(?:\.\d+)?兆?(?:'
+    r'个百分点|%|倍|成|人民币|美元|欧元|日元|元|块钱|块|角|毛|'
+    r'年|个月|月|周|个?星期|天|日|号|岁|个?小时|时|分钟|分|毫秒|秒钟|秒|帧|'
+    r'平方米|平方公里|公里|千米|厘米|毫米|米|公斤|千克|毫克|克|斤|吨|毫升|升|'
+    r'度|次|个|人|件|份|张|条|台|本|字|页|[a-zA-Z]+)?')
+
+
+def cn_integer(digits):
+    """Split at the largest place value first: 2万03十 = 2 * 10000 + 30."""
+    for unit, scale in (('亿', 100000000), ('万', 10000), ('千', 1000), ('百', 100), ('十', 10)):
+        if unit in digits:
+            left, right = digits.split(unit, 1)
+            return cn_integer(left or '1') * scale + cn_integer(right)
+    return int(digits or '0')
+
+
+def normalize_numbers(text):
+    """Use the same spelling for spoken and written numbers, including percentages, before punctuation is removed."""
+    def replace(match):
+        percent, digits, fraction, scale = match.groups()
+        number = digits if digits.isdigit() else str(cn_integer(digits))
+        if fraction:
+            value = Decimal(f'{number}.{fraction}') * (cn_integer(scale) if scale else 1)
+            number = format(value, 'f').rstrip('0').rstrip('.')
+        return number + ('%' if percent else '')
+
+    text = re.sub(r'\s+', '', unicodedata.normalize('NFKC', text)).translate(CN_DIGITS)
+    text = re.sub(r'负(?=[0-9十])', '-', text)
+    text = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', text)
+    return NUMBER.sub(replace, text)
+
+
+def critical_changes(expected, heard):
+    """Compare ordered occurrences, including repetitions and units attached to the number."""
+    left, right = CRITICAL.findall(expected), CRITICAL.findall(heard)
+    return [{'expected': '、'.join(left[i:j]), 'heard': '、'.join(right[k:l])}
+            for tag, i, j, k, l in difflib.SequenceMatcher(None, left, right, autojunk=False).get_opcodes()
+            if tag != 'equal']
+
+
 def spoken(text):
-    """Only the characters a transcript can be compared on: no spaces, no punctuation."""
-    return ''.join(c for c in text if WORD_CHAR.match(c))
+    """Ignore ordinary punctuation when scoring normalized text."""
+    return ''.join(re.findall(r'[0-9A-Za-z㐀-鿿%]|(?<=\d)\.(?=\d)', text))
 
 
-def expected_text(chars, start, end):
+def expected_text(chars, start, end, raw=False):
     """Kept characters whose cut-timeline start falls inside [start, end]."""
-    return spoken(''.join(c['c'] for c in chars if start - 1e-6 <= c['t'] <= end + 1e-6))
+    text = ''.join(c['c'] for c in chars if start - 1e-6 <= c['t'] <= end + 1e-6)
+    return text if raw else spoken(text)
 
 
 def compare_window(expected, heard, min_ratio=0.8, max_gap=2):
-    """Verdict for one window: ok when the heard text matches the kept text closely and no run of max_gap or more
-    kept characters is missing (a missing run is what a cut through a syllable or a dropped word sounds like)."""
+    """Negations and quantities must match even when the rest of the text is almost identical."""
+    expected, heard = normalize_numbers(expected), normalize_numbers(heard)
+    critical = critical_changes(expected, heard)
     expected, heard = spoken(expected), spoken(heard)
     if not expected:
-        return {'ok': True, 'ratio': 1.0, 'missing': [], 'extra': []}
+        return {'ok': not critical, 'ratio': 1.0, 'missing': [], 'extra': [], 'critical': critical}
     matcher = difflib.SequenceMatcher(None, expected, heard, autojunk=False)
-    missing, extra = [], []
+    missing, extra, moved = [], [], []
     for tag, a0, a1, b0, b1 in matcher.get_opcodes():
+        # The same 不 can disappear from one clause and reappear in a different one.
+        if not critical and tag != 'equal':
+            moved.extend(critical_changes(expected[a0:a1], heard[b0:b1]))
         if tag in ('delete', 'replace') and a1 - a0 >= max_gap:
             missing.append(expected[a0:a1])
         if tag in ('insert', 'replace') and b1 - b0 >= max_gap:
             extra.append(heard[b0:b1])
     ratio = round(matcher.ratio(), 3)
-    return {'ok': ratio >= min_ratio and not missing, 'ratio': ratio, 'missing': missing, 'extra': extra}
+    critical = critical or moved
+    return {'ok': not critical and ratio >= min_ratio and not missing, 'ratio': ratio,
+            'missing': missing, 'extra': extra, 'critical': critical}
 
 
 def whisper_transcriber(model_name=None):
@@ -683,6 +735,20 @@ def heard_text(media, window, transcribe, tmp):
     return transcribe(wav)
 
 
+def critical_notice(rows):
+    """Put the same urgent list above both reports. Clip numbers still refer to the chronological compilation."""
+    urgent = [r for r in rows if r['critical']]
+    if not urgent:
+        return ''
+    lines = ['**关键字不一致，以下窗口必须回听原声，不能只看相似度。**', '',
+             '| # | 剪后时间 | 期望的关键字 | 听到的关键字 |', '|---|---|---|---|']
+    for r in urgent:
+        for change in r['critical']:
+            lines.append(f'| {r["n"]} | {clock(r["start"])}–{clock(r["end"])} | '
+                         f'{change["expected"] or "（无）"} | {change["heard"] or "（无）"} |')
+    return '\n'.join(lines) + '\n\n'
+
+
 def check_windows(edl, transcripts, windows, heard_for):
     """Compare what each window should contain (kept characters) with what a transcriber hears in the cut.
     heard_for(window) -> text. Returns the markdown report and the rows."""
@@ -690,20 +756,21 @@ def check_windows(edl, transcripts, windows, heard_for):
     chars = kept_chars(edl, words)
     rows, flagged = [], 0
     for n, w in enumerate(windows, start=1):
-        expected = expected_text(chars, w['start'], w['end'])
+        expected = expected_text(chars, w['start'], w['end'], raw=True)
         heard = heard_for(w)
         verdict = compare_window(expected, heard)
         flagged += not verdict['ok']
         rows.append({'n': n, 'start': w['start'], 'end': w['end'], 'reasons': w['reasons'], 'expected': expected,
-                     'heard': spoken(heard), **verdict})
+                     'heard': heard, **verdict})
     lines = ['# 剪点核对（转录只做了这些窗口，不是整段）', '',
-             f'{len(rows)} 个窗口，{flagged} 个有疑点。判定只看文字：听感（剪断字音、生硬）仍要试听。', '',
+             critical_notice(rows) + f'{len(rows)} 个窗口，{flagged} 个有疑点。判定只看文字：听感（剪断字音、生硬）仍要试听。', '',
              '| # | 剪后时间 | 看什么 | 应有的字 | 听到的字 | 判定 |', '|---|---|---|---|---|---|']
     for r in rows:
         if r['ok']:
             verdict = f'对上（{r["ratio"]:.2f}）'
         else:
-            parts = [f'相似 {r["ratio"]:.2f}']
+            parts = ['关键字不一致'] if r['critical'] else []
+            parts.append(f'相似 {r["ratio"]:.2f}')
             if r['missing']:
                 parts.append('缺：' + '、'.join(r['missing']))
             if r['extra']:
@@ -787,23 +854,29 @@ def main(argv=None):
         elif args.command == 'listen':
             edl = json.loads(args.edl.read_text(encoding='utf-8'))
             checklist = args.out_dir / '试听清单.md'
-            if checklist.exists() and not args.force:
-                raise FileExistsError(f'{checklist} exists; pass --force or choose a new folder')
+            check_file = args.out_dir / '剪点核对.md'
+            for path in ([checklist, check_file] if args.check else [checklist]):
+                if path.exists() and not args.force:
+                    raise FileExistsError(f'{path} exists; pass --force or choose a new folder')
             at = [parse_clock(t) for t in args.at.split(',') if t.strip()]
             kinds = tuple(k.strip() for k in args.kinds.split(',') if k.strip())
             windows = listen_windows(edl, args.pad, args.all_cuts, at, kinds)
             text, count = render_listen(edl, args.video, windows, args.out_dir, args.with_source)
-            write_out(checklist, text, True)
             result = {'clips': count, 'checklist': str(checklist)}
-            if args.check:
-                transcripts = args.transcripts or args.edl.parent / 'transcripts'
-                transcribe = whisper_transcriber(args.model)
-                with tempfile.TemporaryDirectory() as tmp:
-                    report, rows, flagged = check_windows(
-                        edl, transcripts, windows, lambda w: heard_text(args.video, w, transcribe, tmp))
-                check_file = args.out_dir / '剪点核对.md'
-                write_out(check_file, report, True)
-                result.update(checked=len(rows), flagged=flagged, check_report=str(check_file))
+            try:
+                if args.check:
+                    transcripts = args.transcripts or args.edl.parent / 'transcripts'
+                    transcribe = whisper_transcriber(args.model)
+                    with tempfile.TemporaryDirectory() as tmp:
+                        report, rows, flagged = check_windows(
+                            edl, transcripts, windows, lambda w: heard_text(args.video, w, transcribe, tmp))
+                    write_out(check_file, report, args.force)
+                    notice = critical_notice(rows)
+                    if notice:
+                        text = text.replace('\n', '\n\n' + notice, 1)
+                    result.update(checked=len(rows), flagged=flagged, check_report=str(check_file))
+            finally:
+                write_out(checklist, text, args.force)  # still useful if local transcription is unavailable
         else:
             edl = json.loads(args.edl.read_text(encoding='utf-8'))
             chars, sections = build_cues(edl, args.transcripts)

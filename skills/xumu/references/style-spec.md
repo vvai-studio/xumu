@@ -20,7 +20,7 @@
 | `spec.max_chars_per_s` | 屏幕文字阅读速度上限，默认 4 字/秒；大字排版用 3 | 默认 + 人 |
 | `spec.min_dwell_s` | 带文字的镜头最短停留，默认 1.2 秒 | 默认 + 人 |
 | `spec.signature_moves` | 标志动作，从目录拆出；整片自检"风格一致"按它逐条核对 | 自动 + 人 |
-| `spec.forbidden` | 这种风格里不该出现的东西（词），和栏目 `avoid`、品牌 `forbidden` 合并后检查 | 人 |
+| `spec.forbidden` | 这种风格里不该出现的东西。看帧时逐条核对，要自动查的词用 `--forbid` 加入 | 人 |
 | `spec.brief` | 文字参考，六段：`scene` 画面构成、`material` 色彩与材质（注意：不是素材，素材写在 `content`）、`type` 文字与版式、`motion` 运动语法、`camera` 镜头与节奏、`narration` 口播适配。有这一项的风格，写镜头 brief 时以它为准 | 人 |
 | `spec.captions` | 字幕与大字强调，分两块 `running`（滚动字幕）和 `emphasis`（大字）：`font`（或最接近的免费字体）、`weight`、`size_px`（@1080）、`color`、`stroke`、`shadow`、`box`、`position`、`max_chars_per_line`、`line_break`、`highlight`、`entrance`（逐字 / 逐词 / 整行、几帧、曲线）、`exit` | 人（学风格时量） |
 | `spec.broll` | 画中画与 B-roll 的框：`size`、`position`、`radius`、`border`、`shadow`、`enter` / `exit`（几帧、曲线、方向）、`per_min`、`dwell_s`、`triggers`（名词 / 数字 / 例子…）、`relation`（盖住人 / 并排 / 人在前） | 人 |
@@ -63,20 +63,22 @@ python <skill>/scripts/style_tools.py check --edit <edit> [--frames <edit>/verif
 python <skill>/scripts/style_tools.py check --plan <visual-plan.json> --freedom L1 --style whiteboard-world [--assist …] [--forbid 竞品]
 ```
 
-`--edit` 时自由度与主风格从 `director.json` 第 9、6 格读，辅助风格、避开清单、品牌禁区从频道档案读；报告写 `verify/style-check.json` 与 `.md`。
+带 `--edit` 时，默认从 `director.json` 第 9、6 格读自由度和主风格，从频道档案读辅助风格、栏目避开清单和品牌禁区。`--assist` 可指定本次辅助风格。每加一个禁用词就写一次 `--forbid`。报告写入 `verify/style-check.json` 和 `.md`。
 
 | 项 | 不通过 | 提醒 |
 |---|---|---|
 | 自由度 | 见第 2 节 | |
 | 风格一致 | 非 overlay 镜头的 `style` 不是主风格或辅助风格 | |
-| 禁用项 | 镜头的 purpose / screen_text / quote / props 里出现规范、栏目、品牌任一禁用词 | |
+| 禁用项 | 镜头的 `purpose`、`screen_text`、`quote` 或 `props` 里出现命令行 `--forbid`、栏目 `style.avoid`、品牌 `forbidden` 合并后的任一禁用词 | |
 | 可读性 | | 屏幕文字字数 ÷ 秒数 > `max_chars_per_s`；带文字镜头短于 `min_dwell_s` |
 | 动作档位 | | 镜头 `props.strength`（或 `motion`）高于 `strength_max` |
 | 静帧色板 | | `--frames` 目录里的静帧，离色板任一色 60 以内的有色像素少于 60%（近白近黑不计）；色板为空或 `draft` 时只提醒 |
 
 不通过就不进合成：在流程 5 的 `plan_tools.py check --ready` 之前跑；`--strict` 把提醒也当不通过（专业模式、或交付前最后一遍）。提醒要逐条看过，确认是有意为之的写进 `project.md`。
 
-**门禁会读它**：决策书第 6 格定了主风格时，`plan_tools.py preflight` 要求 `verify/style-check.json` 存在、对着当前计划（镜头的路线 / 风格 / 引擎、主风格、第 9 格自由度；渲染后 `stamp` 不会让它过期）并且通过；preflight 不过，`deliver-check --edit` 也不放行。不通过但确有理由（比如这个风格还没有模板）时，用 `--waive "<理由>"` 重跑一次把理由记进报告，门禁放行并在 preflight 里写出理由；不要靠悄悄调高自由度绕过去。
+**改过这些内容就重跑检查。** 风格指纹包括帧率、每镜的编号、角色、路线、引擎、风格、屏幕文字、时长、用途、引文、`props` 和 `motion`。还包括主风格、辅助风格、自由度、合并后的禁用词，以及主风格、辅助风格和各镜头所用 `style.json` 的文件内容。只做 `stamp` 不影响指纹。
+
+决策书第 6 格定了主风格时，`plan_tools.py preflight` 会读 `verify/style-check.json`。它用当前频道档案和上次的 `--assist`、`--forbid`、`--root` 重新核对指纹。指纹失效后要重跑 `style_tools.py check`。检查不通过但确有理由（比如这个风格还没有模板）时，加 `--waive "<理由>"` 重跑。`preflight` 会记下理由，指纹仍须一致。不要靠调高自由度绕过检查。`preflight` 不过，`deliver-check --edit` 也不放行。
 
 ## 4. 镜头里怎么写
 
