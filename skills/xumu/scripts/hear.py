@@ -328,11 +328,22 @@ def status(edit, offsets, total, audio):
             'missing': sorted(missing), 'verdict': verdict, 'findings': findings}
 
 
+def format_missing(ids):
+    ranges = []
+    for i in ids:
+        if ranges and i == ranges[-1][1] + 1:
+            ranges[-1][1] = i
+        else:
+            ranges.append([i, i])
+    return ', '.join(str(a) if a == b else f'{a}–{b}' for a, b in ranges) or '无'
+
+
 def report_status(result, as_json):
-    missing = ','.join(map(str, result['missing'])) or '无'
     if as_json:
         print(json.dumps(result, ensure_ascii=False))
-    elif 'error' in result:
+        return
+    missing = format_missing(result['missing'])
+    if 'error' in result:
         print(f'{result["error"]}，缺 {missing}')
     elif not result['total']:
         print('无内部剪点')

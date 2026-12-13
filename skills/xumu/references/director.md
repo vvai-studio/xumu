@@ -172,6 +172,8 @@ python <skill>/scripts/director.py gate skip reference-clip --edit <edit> --note
 
 **"照着这个做"**：用户贴链接或发文件时不走推荐，`reference --ref` 把该参考写成第 6 格唯一方向并记进 `assets.json` 的来源；进学习模式拆出风格与节奏特征，与风格目录比对，最接近的 key 用 `--style-key` 给出，差异写 `--notes`（存为 `style_notes`）；参考片的结构同时给编剧页做故事线参考。确认后问是否存为本栏目默认（`change --scope series --set style.main=…`）。学画面语言、结构、节奏与素材用法：不用参考片本身的画面、字体与音乐；它用的素材类型和配比写进第 7 格，本片按 [素材来源](asset-sources.md#9-本片真实素材与出处账) 另找同类公开素材。工作区里有这条参考片的蓝图（`refcheck/<编号>/蓝图.json`，配套的 `vvai-xumu-refcheck` 写的）时，不走这里，改按 [按蓝图剪](blueprint.md)：学员标了"不要"的项不照参考片，标了"改"的项按他写的改。
 
+用户发来参考样片要学风格，默认走完整的[学风格七步](style-learn.md)。能看抽帧也能听短音频，就在[第 2 步首看](style-learn.md#首看)里先看、先听，再用全片测量核对。
+
 ## 6. 与下游的对接
 
 | 下游 | 从决策书拿什么 |
