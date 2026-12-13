@@ -1,8 +1,10 @@
 """Behavioral tests of media_tools deliver-check with mocked ffprobe output (no media files needed)."""
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -155,6 +157,175 @@ class DeliverCheckCliTests(unittest.TestCase):
         self.assertEqual(json.loads(report_path.read_text(encoding='utf-8'))['errors'], report['errors'])
         code, _ = self.cli(GOOD, '--report', str(self.root / 'verify' / 'ok.json'))
         self.assertEqual(code, 0)
+
+    def test_preview_preflight_cannot_release_a_final_even_with_full_stills(self):
+        plan = self.root / 'visual-plan.json'
+        plan.write_text('{"timeline": {"fps": 30, "total_frames": 1800}}', encoding='utf-8')
+        record = self.root / 'verify' / 'preflight.json'
+        record.parent.mkdir()
+        report = {'ok': True, 'plan_sha256': hashlib.sha256(plan.read_bytes()).hexdigest(),
+                  'snapshots': {'until_frame': 1800}, 'scope': 'preview', 'until': 10, 'until_frame': 300}
+        record.write_text(json.dumps(report), encoding='utf-8')
+        code, result = self.cli(GOOD, '--edit', str(self.root))
+        self.assertEqual(code, 1, result)
+        self.assertIn('这份合成前检查只覆盖到第 10 秒的样片，正式交付要先过全片的', ' '.join(result['errors']))
+        report.update(scope='full', until=None, until_frame=1800)
+        record.write_text(json.dumps(report), encoding='utf-8')
+        code, result = self.cli(GOOD, '--edit', str(self.root))
+        self.assertEqual(code, 0, result)
+        plan.write_text('{"timeline": {"fps": 30, "total_frames": 2100}}', encoding='utf-8')
+        code, result = self.cli(GOOD, '--edit', str(self.root))
+        self.assertEqual(code, 1, result)
+        self.assertIn('changed after preflight', ' '.join(result['errors']))
+
+    def test_legacy_preflight_with_a_short_snapshot_range_is_not_a_full_check(self):
+        plan = self.root / 'visual-plan.json'
+        plan.write_text('{"timeline": {"fps": 30, "total_frames": 1800}}', encoding='utf-8')
+        record = self.root / 'verify' / 'preflight.json'
+        record.parent.mkdir()
+        sha = hashlib.sha256(plan.read_bytes()).hexdigest()
+        for until, expected in [(10, 1), (60, 0), (None, 0)]:
+            with self.subTest(until=until):
+                old = {'ok': True, 'plan_sha256': sha, 'snapshots': {'until': until}}
+                record.write_text(json.dumps(old), encoding='utf-8')
+                code, report = self.cli(GOOD, '--edit', str(self.root))
+                self.assertEqual(code, expected, report)
+                if expected:
+                    self.assertIn('第 10 秒的样片', ' '.join(report['errors']))
+
+    def test_preflight_end_frame_alone_can_identify_a_preview(self):
+        plan = self.root / 'visual-plan.json'
+        plan.write_text('{"timeline": {"fps": 25, "total_frames": 1500}}', encoding='utf-8')
+        record = self.root / 'verify' / 'preflight.json'
+        record.parent.mkdir()
+        sha = hashlib.sha256(plan.read_bytes()).hexdigest()
+        for fields in ({'scope': 'preview', 'until_frame': 250}, {'snapshots': {'until_frame': 250}}):
+            with self.subTest(fields=fields):
+                record.write_text(json.dumps({'ok': True, 'plan_sha256': sha, **fields}), encoding='utf-8')
+                code, report = self.cli(GOOD, '--edit', str(self.root))
+                self.assertEqual(code, 1, report)
+                self.assertIn('第 10 秒的样片', ' '.join(report['errors']))
+
+    def voice_project(self, with_edl=True):
+        from test_plan_tools import example
+        plan = example()
+        plan.update(input_mode='video', shots=[], base_video={'file': 'base.mp4', 'timeline_revision': 'v1'})
+        (self.root / 'director.json').write_text('{"mode":"semi"}', encoding='utf-8')
+        (self.root / 'visual-plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        if with_edl:
+            edl = {'fps': 30, 'segments': [{'start': i, 'end': i + 1} for i in range(3)]}
+            (self.root / 'edl_voice.json').write_text(json.dumps(edl), encoding='utf-8')
+            self.audio = self.root / 'build' / 'voice_cut.wav'
+            self.audio.parent.mkdir()
+            self.audio.write_bytes(b'cut audio for hash comparison')
+
+    def record_review(self, verdict, ids=(), findings=()):
+        import hear
+        args = ['record', str(self.root), '--channel', 'test', '--verdict', verdict]
+        if ids:
+            sha = hashlib.sha256(self.audio.read_bytes()).hexdigest()
+            windows = [{'kind': 'cut', 'source': 'build/voice_cut.wav', 'sha256': sha,
+                        'id': i, 'at': i, 'start': i - 0.2, 'end': i + 0.2} for i in ids]
+            batch = self.root / 'batch.json'
+            batch.write_text(json.dumps(windows), encoding='utf-8')
+            args += ['--batch', str(batch)]
+        for finding in findings:
+            args += ['--finding', finding]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(hear.main(args), 0)
+
+    def reports(self):
+        from plan_tools import preflight
+        before = preflight(self.root)
+        self.assertTrue(before['ok'], before)
+        self.assertEqual(before, json.loads((self.root / 'verify' / 'preflight.json').read_text(encoding='utf-8')))
+        code, delivery = self.cli(GOOD, '--edit', str(self.root))
+        self.assertEqual(code, 0, delivery)
+        self.assertTrue(any('duration' in w for w in delivery['warnings']))
+        self.assertEqual(before.get('listen_review'), delivery.get('listen_review'))
+        return before, delivery
+
+    def test_no_listen_row_without_edl_or_hear_module(self):
+        self.voice_project(with_edl=False)
+        for report in self.reports():
+            self.assertNotIn('listen_review', report)
+        self.voice_project()
+        with mock.patch.dict(sys.modules, {'hear': None}):
+            for report in self.reports():
+                self.assertNotIn('listen_review', report)
+                self.assertNotIn('听审', str(report.get('warnings', [])))
+
+    def test_missing_or_unheard_review_is_a_notice_only(self):
+        self.voice_project()
+        for verdict in (None, 'unheard'):
+            with self.subTest(verdict=verdict):
+                if verdict:
+                    self.record_review(verdict)
+                for report in self.reports():
+                    row = report['listen_review']
+                    self.assertEqual(row['verdict'], verdict)
+                    self.assertEqual(row['matched'], verdict is not None)
+                    self.assertEqual((row['covered_count'], row['missing_count']), (0, 2))
+                    self.assertIn('没听到' if verdict else '无匹配记录', row['summary'])
+                    self.assertIn('剪点还没有模型听审记录，按试听门交人听', report['warnings'])
+
+    def test_partial_review_uses_current_status_without_combining_batches(self):
+        self.voice_project()
+        self.record_review('ok', [1])
+        self.record_review('ok', [2])
+        for report in self.reports():
+            row = report['listen_review']
+            self.assertTrue(row['matched'])
+            self.assertEqual(row['verdict'], 'ok')
+            self.assertEqual((row['covered_count'], row['missing_count']), (1, 1))
+            self.assertEqual(row['missing'], [1])
+            self.assertIn('没问题', row['summary'])
+
+    def test_current_findings_warn_and_delivery_rechecks_a_replaced_track(self):
+        self.voice_project()
+        self.record_review('ok', [1, 2])
+        self.record_review('issues', [2], ['2:尾音断了', '2:音量突变'])
+        for report in self.reports():
+            row = report['listen_review']
+            self.assertEqual(row['verdict'], 'issues')
+            self.assertEqual((row['covered_count'], row['missing_count']), (2, 0))
+            self.assertIn('有问题 2 条', row['summary'])
+            for issue in ('尾音断了', '音量突变'):
+                self.assertTrue(any('剪点 2' in w and issue in w for w in report['warnings']))
+        self.audio.write_bytes(b'new cut')
+        code, report = self.cli(GOOD, '--edit', str(self.root))
+        self.assertEqual(code, 0, report)
+        self.assertFalse(report['listen_review']['matched'])
+        self.assertNotIn('尾音断了', str(report))
+        self.assertIn('剪点还没有模型听审记录，按试听门交人听', report['warnings'])
+
+    def test_preview_reports_listening_but_cannot_replace_full_approval(self):
+        from plan_tools import preflight
+        self.voice_project()
+        self.record_review('ok', [1, 2])
+        self.assertTrue(preflight(self.root)['ok'])
+        # Explicit --until stays a preview even if its length happens to equal the whole plan.
+        preview = preflight(self.root, until=3)
+        self.assertTrue(preview['ok'], preview)
+        self.assertTrue(preview['listen_review']['covered'])
+        self.assertIn('有匹配记录', preview['listen_review']['summary'])
+        code, report = self.cli(GOOD, '--edit', str(self.root))
+        self.assertEqual(code, 1, report)
+        self.assertIn('第 3 秒的样片', ' '.join(report['errors']))
+        self.assertEqual(report['listen_review'], preview['listen_review'])
+        self.assertTrue(preflight(self.root)['ok'])
+        self.assertEqual(self.cli(GOOD, '--edit', str(self.root))[0], 0)
+
+    def test_missing_audio_or_unreadable_review_never_blocks(self):
+        self.voice_project()
+        (self.root / 'verify').mkdir()
+        (self.root / 'verify' / 'listen_review.json').write_text('[bad', encoding='utf-8')
+        for report in self.reports():
+            self.assertIn('listen_review.json', report['listen_review']['error'])
+        self.audio.unlink()
+        for report in self.reports():
+            self.assertIn('voice_cut.wav', report['listen_review']['error'])
+            self.assertEqual(report['listen_review']['missing_count'], 2)
 
     def test_existing_report_needs_force(self):
         report_path = self.root / 'deliver_check.json'

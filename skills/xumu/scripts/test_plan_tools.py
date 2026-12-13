@@ -8,7 +8,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from plan_tools import export_manifest, main, plan_diff, snapshot_times, stale_report, stamp_shots, validate
+from plan_tools import (export_manifest, main, plan_diff, snapshot_problem, snapshot_times, stale_report,
+                        stamp_shots, validate)
 
 
 def example():
@@ -129,19 +130,182 @@ class PlanTests(unittest.TestCase):
         doc = {'mode': mode, 'grids': {'7': {'visual_tier': tier}}}
         (self.root / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
 
-    def take_stills(self, count=None):
+    def take_stills(self, count=None, until=None):
         """Stills 'taken' after the plan was written, then the record preflight reads."""
         plan_file = self.root / 'visual-plan.json'
+        limit = [] if until is None else ['--until', str(until)]
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            main(['snapshots', str(plan_file)])
+            main(['snapshots', str(plan_file), *limit])
         need = json.loads(out.getvalue())['count'] if count is None else count
         folder = self.root / 'verify' / 'snapshots'
         folder.mkdir(parents=True, exist_ok=True)
         for k in range(need):
             (folder / f'still_{k}.png').write_bytes(b'png fixture')
         with contextlib.redirect_stdout(io.StringIO()):
-            return main(['snapshots', str(plan_file), '--frames-dir', 'verify/snapshots'])
+            return main(['snapshots', str(plan_file), *limit, '--frames-dir', 'verify/snapshots'])
+
+    def check_run(self, *extra):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(['check', str(self.root / 'visual-plan.json'), *extra])
+        return code, json.loads(out.getvalue())
+
+    def minute_plan(self):
+        self.write_director()
+        self.plan['timeline']['total_frames'] = self.plan['shots'][0]['duration_frames'] = 1800
+        path = self.root / 'visual-plan.json'
+        path.write_text(json.dumps(self.plan), encoding='utf-8')
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def test_preview_stills_cannot_clear_the_whole_minute(self):
+        sha = self.minute_plan()
+        self.assertEqual(len(snapshot_times(self.plan)), 63)
+        self.assertEqual(self.take_stills(until=10), 0)
+        record = json.loads((self.root / 'verify' / 'snapshot_times.json').read_text(encoding='utf-8'))
+        self.assertEqual(record['count'], 12)
+        self.assertEqual(record['images'], 12)
+        self.assertEqual(record['plan_sha256'], sha)
+        reason = '这份记录只覆盖到第 10 秒'
+        self.assertIn(reason, snapshot_problem(self.root, sha) or '')
+        self.assertEqual(record['until_frame'], 300)
+        self.assertIsNone(snapshot_problem(self.root, sha, until=10))
+        self.assertEqual(self.check_run('--until', '10')[0], 0)
+        for code, report in (self.check_run('--until', '10.01'), self.check_run('--ready'), self.preflight_run()):
+            self.assertEqual(code, 1, report)
+            self.assertIn(reason, ' '.join(report['errors']))
+
+    def test_preview_preflight_records_the_requested_limit_even_with_full_stills(self):
+        sha = self.minute_plan()
+        data = self.root / 'data.json'
+        data.write_text(json.dumps({'source_plan_sha256': sha}), encoding='utf-8')
+        for until, frames in [(10, 300), (None, 1800)]:
+            with self.subTest(stills=frames):
+                self.assertEqual(self.take_stills(until=until), 0)
+                code, report = self.preflight_run('--until', '10', '--data', str(data))
+                self.assertEqual(code, 0, report)
+                saved = json.loads((self.root / 'verify' / 'preflight.json').read_text(encoding='utf-8'))
+                self.assertEqual(saved, report)
+                self.assertEqual(saved['scope'], 'preview')
+                self.assertEqual(saved['until_frame'], 300)
+                self.assertEqual(saved['snapshots']['until_frame'], frames)
+                self.assertEqual(saved['snapshots']['required_frames'], 300)
+                self.assertEqual(saved['data'][0]['source_plan_sha256'], sha)
+                if until is not None:
+                    code, report = self.preflight_run('--until', '10.01')
+                    self.assertEqual(code, 1)
+                    self.assertIn('只覆盖到第 10 秒', ' '.join(report['errors']))
+        code, report = self.preflight_run('--data', str(data))
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['scope'], 'full')
+        self.assertEqual(report['until_frame'], 1800)
+
+    def test_preview_preflight_still_requires_mode_data_provenance_and_style(self):
+        self.minute_plan()
+        self.take_stills(until=10)
+        doc = {'mode': 'wrong', 'grids': {'6': {'style_choice': 'board'}}}
+        (self.root / 'director.json').write_text(json.dumps(doc), encoding='utf-8')
+        data = self.root / 'data.json'
+        data.write_text('{"source_plan_sha256": "old"}', encoding='utf-8')
+        code, report = self.preflight_run('--data', str(data), '--until', '10')
+        self.assertEqual(code, 1)
+        errors = ' '.join(report['errors'])
+        for reason in ('director.json mode', 'source_plan_sha256 is stale', 'style-check.json is missing'):
+            self.assertIn(reason, errors)
+        self.assertNotIn('snapshot_times.json', errors)
+
+    def test_preflight_validates_preview_end_even_without_shots(self):
+        self.write_director()
+        self.plan.update(input_mode='video', shots=[],
+                         base_video={'file': '画面.bin', 'timeline_revision': 'v1', 'verified': True})
+        (self.root / 'visual-plan.json').write_text(json.dumps(self.plan), encoding='utf-8')
+        code, report = self.preflight_run('--until', '1.5')
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['scope'], 'preview')
+        self.assertEqual(report['until_frame'], 45)
+        for bad in ('0', '-1', 'nan', 'inf'):
+            with self.subTest(until=bad):
+                code, report = self.preflight_run('--until', bad)
+                self.assertEqual(code, 1)
+                self.assertIn('--until', ' '.join(report['errors']))
+
+    def test_full_stills_clear_preview_and_full_checks(self):
+        self.minute_plan()
+        self.assertEqual(self.check_run()[0], 0)
+        self.assertEqual(self.check_run('--ready')[0], 1)
+        self.assertEqual(self.take_stills(), 0)
+        for args, frames in [(('--until', '10'), 300), (('--ready',), 1800)]:
+            code, report = self.check_run(*args)
+            self.assertEqual(code, 0)
+            self.assertEqual(report['snapshots']['required_frames'], frames)
+            self.assertEqual(report['snapshots']['until_frame'], 1800)
+        code, report = self.preflight_run()
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['snapshots']['until_frame'], 1800)
+
+    def test_preview_does_not_gain_a_frame_at_a_decimal_boundary(self):
+        self.plan['timeline'].update(fps=25, total_frames=8)
+        self.plan['shots'][0]['duration_frames'] = 8
+        (self.root / 'visual-plan.json').write_text(json.dumps(self.plan), encoding='utf-8')
+        self.assertEqual(self.take_stills(until=0.28), 0)
+        self.assertEqual(self.check_run('--until', '0.28')[0], 0)
+        code, report = self.check_run('--ready')
+        self.assertEqual(code, 1, report)
+        self.assertIn('第 0.28 秒', ' '.join(report['errors']))
+
+    def test_legacy_stills_use_only_the_range_that_can_be_inferred(self):
+        sha = self.minute_plan()
+        self.take_stills(until=10)
+        path = self.root / 'verify' / 'snapshot_times.json'
+        record = json.loads(path.read_text(encoding='utf-8'))
+        record.pop('until_frame', None)
+        for variant in (record, {**record, 'until': None}, {**record, 'until': 60}, {**record, 'until_frame': 1800}):
+            path.write_text(json.dumps(variant), encoding='utf-8')
+            self.assertIn('第 10 秒', snapshot_problem(self.root, sha) or '')
+            self.assertIsNone(snapshot_problem(self.root, sha, until=10))
+        self.take_stills()
+        record = json.loads(path.read_text(encoding='utf-8'))
+        for key in ('until_frame', 'until'):
+            record.pop(key, None)
+        path.write_text(json.dumps(record), encoding='utf-8')
+        self.assertIsNone(snapshot_problem(self.root, sha))
+        # A shorter list of seconds must not be ignored just because a longer frame list survived.
+        record['at'] = '0,9.967'
+        path.write_text(json.dumps(record), encoding='utf-8')
+        self.assertIn('第 10 秒', snapshot_problem(self.root, sha) or '')
+        del record['times']
+        path.write_text(json.dumps(record), encoding='utf-8')
+        self.assertIsNone(snapshot_problem(self.root, sha, until=10))
+        self.assertIn('第 10 秒', snapshot_problem(self.root, sha) or '')
+        del record['at']
+        path.write_text(json.dumps(record), encoding='utf-8')
+        for until in (10, None):
+            self.assertIn('snapshots', snapshot_problem(self.root, sha, until=until) or '')
+        record['times'] = [{'frame': 1799}]
+        path.write_text(json.dumps(record), encoding='utf-8')
+        self.assertIn('snapshots', snapshot_problem(self.root, sha) or '')
+
+    def test_failed_preflight_revokes_success_even_when_the_plan_is_unchanged(self):
+        from media_tools import composition_gate
+        sha = self.minute_plan()
+        self.take_stills()
+        data = self.root / 'data.json'
+        record = self.root / 'verify' / 'preflight.json'
+        for failure in ('stale data', 'broken director'):
+            with self.subTest(failure=failure):
+                self.write_director()
+                data.write_text(json.dumps({'source_plan_sha256': sha}), encoding='utf-8')
+                self.assertEqual(self.preflight_run('--data', str(data))[0], 0)
+                self.assertEqual(composition_gate(self.root), [])
+                if failure == 'stale data':
+                    data.write_text('{"source_plan_sha256": "old"}', encoding='utf-8')
+                else:
+                    (self.root / 'director.json').write_text('{', encoding='utf-8')
+                code, report = self.preflight_run('--data', str(data))
+                self.assertEqual(code, 1)
+                self.assertTrue(composition_gate(self.root))
+                self.assertFalse(json.loads(record.read_text(encoding='utf-8'))['ok'])
+                self.assertIn('data.json' if failure == 'stale data' else 'director.json', ' '.join(report['errors']))
 
     def test_snapshot_times_cover_every_join_end_and_middle(self):
         self.plan['shots'][0]['duration_frames'] = 45
@@ -315,6 +479,50 @@ class PlanTests(unittest.TestCase):
         (self.root / 'director.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
         code, report = self.preflight_run()
         self.assertTrue(any('changed after the style check' in e for e in report['errors']))
+
+    def test_preflight_rechecks_current_style_files_channel_rules_and_copy(self):
+        import style_tools
+        channel = self.root / 'channel'
+        brand = channel / 'brand.json'
+        series = channel / 'series' / 'demo.json'
+        spec = self.root / 'styles' / 'board' / 'style.json'
+        plan_file = self.root / 'visual-plan.json'
+        style_tools.dump(brand, {'forbidden': ['品牌禁词']})
+        style_tools.dump(series, {'style': {'assist': 'notes', 'avoid': ['栏目禁词']}})
+        style_tools.dump(spec, {'template': 'test', 'spec': {'max_chars_per_s': 5}})
+        style_tools.dump(self.root / 'director.json', {
+            'mode': 'semi', 'channel_path': str(channel), 'series': 'demo',
+            'grids': {'6': {'style_choice': 'board'}, '9': {'freedom': 'L1'}}})
+        self.plan['shots'][0].update(style='board', screen_text='原文')
+        style_tools.dump(plan_file, self.plan)
+        self.take_stills()
+        with contextlib.redirect_stdout(io.StringIO()):
+            style_tools.main(['check', '--edit', str(self.root), '--root', str(self.root / 'styles'),
+                              '--forbid', '竞品'])
+        checked = style_tools.load(self.root / 'verify' / 'style-check.json')
+        self.assertEqual(checked['forbidden'], ['竞品', '栏目禁词', '品牌禁词'])
+        self.assertEqual(checked['assist_style'], 'notes')
+        self.assertEqual(self.preflight_run()[0], 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['stamp', str(plan_file), '--shot', 's1', '--force']), 0)
+        self.assertEqual(self.preflight_run()[0], 0)
+        for path, changed in [(brand, {'forbidden': ['原文']}),
+                              (series, {'style': {'assist': 'notes', 'avoid': []}}),
+                              (series, {'style': {'assist': 'other', 'avoid': ['栏目禁词']}}),
+                              (spec, {'template': 'test', 'spec': {'max_chars_per_s': 3}})]:
+            with self.subTest(change=changed):
+                original = path.read_bytes()
+                style_tools.dump(path, changed)
+                code, report = self.preflight_run()
+                path.write_bytes(original)
+                self.assertEqual(code, 1, report)
+                self.assertIn('changed after the style check', ' '.join(report['errors']))
+        self.plan['shots'][0]['screen_text'] = '竞品'
+        style_tools.dump(plan_file, self.plan)
+        self.take_stills()
+        code, report = self.preflight_run()
+        self.assertEqual(code, 1, report)
+        self.assertIn('changed after the style check', ' '.join(report['errors']))
 
     def test_preflight_reports_plan_errors(self):
         self.write_director('full')

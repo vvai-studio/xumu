@@ -1,4 +1,4 @@
 interface:
   display_name: "序幕"
-  short_description: "先定平台、内容、风格与时长，再剪辑、选 Shotcraft 镜头、按风格选绘制技术制作 B-roll 与 MG"
-  default_prompt: "使用序幕（$xumu）根据我的视频、音频或文案，先确定平台、内容、风格与时长，再按确认的方案剪辑、选择 Shotcraft 镜头，并按风格选用合适的绘制技术制作 B-roll 与 MG。"
+  short_description: "把素材或想法剪成成片，先定要讲清什么，再定画面与风格，最后选工具实现"
+  default_prompt: "使用序幕（$xumu）把我的素材或想法剪成成片。先以编剧身份定要讲清什么，再以导演身份定画面与风格，最后以剪辑师身份选工具实现，合成并验收。"

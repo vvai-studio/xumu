@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline timeline checks, render-cache keys, change impact and non-destructive handoff export. No media rendering."""
 import argparse
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -608,7 +609,32 @@ def reject_constant(value):
     raise ValueError(f'non-finite JSON constant: {value}')
 
 
+def read_object(path):
+    """Keep the exact bytes for plan hashes and name the input on JSON errors."""
+    raw = path.read_bytes()
+    try:
+        value = json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
+    except ValueError as exc:
+        raise ValueError(f'{path.name}: {exc}') from exc
+    if not isinstance(value, dict):
+        raise ValueError(f'{path.name} must be a JSON object')
+    return raw, value
+
+
 # ---------------------------------------------------------------- stills before a composition render
+
+def snapshot_limit(timeline, until):
+    """Exclusive end frame of the requested prefix, capped at the end of the film."""
+    fps, total = timeline.get('fps'), timeline.get('total_frames')
+    if not integer(fps, 1) or not integer(total, 1):
+        raise ValueError('timeline.fps and timeline.total_frames are required for snapshot times')
+    if until is None:
+        return total
+    if type(until) not in (int, float) or not math.isfinite(until) or until <= 0:
+        raise ValueError('--until must be a positive, finite number of seconds')
+    # 0.28 * 25 is just over 7 in binary floats. A preview must not gain the next frame.
+    return min(total, math.ceil(Decimal(str(until)) * fps))
+
 
 def snapshot_times(plan, until=None):
     """Where to take stills before rendering a composition: first and last frame, every shot's start and end with
@@ -616,10 +642,8 @@ def snapshot_times(plan, until=None):
     shots longer than LONG_SHOT_S. Built from the plan so that no join is left to memory; `until` (seconds) limits
     the list to a preview's length."""
     timeline = plan.get('timeline') or {}
-    fps, total = timeline.get('fps'), timeline.get('total_frames')
-    if not integer(fps, 1) or not integer(total, 1):
-        raise ValueError('timeline.fps and timeline.total_frames are required for snapshot times')
-    limit = total if until is None else max(1, min(total, int(math.ceil(until * fps))))
+    limit = snapshot_limit(timeline, until)
+    fps = timeline['fps']
     pad = max(1, round(EDGE_PAD_S * fps))
     reasons = {}
 
@@ -661,7 +685,7 @@ def snapshot_record(plan_path, raw, plan, frames_dir=None, until=None):
     plan_path = Path(plan_path).resolve()
     times = snapshot_times(plan, until)
     record = {'plan_sha256': hashlib.sha256(raw).hexdigest(), 'plan_content_sha256': plan_content_sha(plan),
-              'fps': plan['timeline']['fps'], 'until': until,
+              'fps': plan['timeline']['fps'], 'until': until, 'until_frame': times[-1]['frame'] + 1,
               'count': len(times), 'at': ','.join(str(t['t']) for t in times), 'times': times,
               'covered': False, 'frames_dir': None, 'images': 0, 'stale_images': 0}
     if frames_dir is not None:
@@ -683,24 +707,75 @@ def snapshot_record(plan_path, raw, plan, frames_dir=None, until=None):
     return record
 
 
-def snapshot_problem(edit, plan_sha, content_sha=None):
-    """Why the stills record does not clear the current plan, or None. A record taken before `stamp` only added
-    render keys still clears the plan (same content hash)."""
+def recorded_limit(record, timeline):
+    """Use the shortest evidenced range. Older schedules include the last frame even for a preview."""
+    fps = timeline['fps']
+    if record.get('fps', fps) != fps:
+        return 0
+    limits = []
+    if 'until_frame' in record:
+        if not integer(record['until_frame'], 1):
+            return 0
+        limits.append(record['until_frame'])
+    if record.get('until') is not None:
+        limits.append(snapshot_limit(timeline, record['until']))
+    if 'times' in record:
+        times = record['times']
+        if not isinstance(times, list) or not times or not all(
+                isinstance(t, dict) and integer(t.get('frame')) for t in times):
+            return 0
+        frames = [t['frame'] for t in times]
+        if min(frames) != 0:
+            return 0
+        limits.append(max(frames) + 1)
+    if record.get('at'):
+        # The old comma-separated seconds were rounded to milliseconds.
+        frames = [round(float(t) * fps) for t in record['at'].split(',')]
+        if min(frames) != 0:
+            return 0
+        limits.append(max(frames) + 1)
+    limit = min(limits, default=0)
+    return limit if limit <= timeline['total_frames'] else 0
+
+
+def snapshot_problem(edit, plan_sha, content_sha=None, *, timeline=None, until=None, report=None):
+    """Check the requested prefix, or the entire current timeline by default. Stamping keeps the content hash."""
     record_file = Path(edit) / SNAPSHOT_RECORD
-    how = ('run plan_tools.py snapshots <edit>/visual-plan.json, take a still at every listed time '
+    option = '' if until is None else f' --until {until:g}'
+    how = (f'run plan_tools.py snapshots <edit>/visual-plan.json{option}, take a still at every listed time '
            '(hyperframes snapshot --at <record.at>, or your engine\'s still render) into verify/snapshots, look at '
-           'them, then plan_tools.py snapshots <plan> --frames-dir verify/snapshots')
+           f'them, then plan_tools.py snapshots <plan>{option} --frames-dir verify/snapshots')
     if not record_file.is_file():
         return f'{SNAPSHOT_RECORD.as_posix()} missing: joins and ends must be looked at as stills before a render; {how}'
     try:
-        record = json.loads(record_file.read_text(encoding='utf-8-sig'))
+        _, record = read_object(record_file)
     except (OSError, ValueError):
         return f'{SNAPSHOT_RECORD.as_posix()} is unreadable; {how}'
     if record.get('plan_sha256') != plan_sha and not (content_sha and record.get('plan_content_sha256') == content_sha):
         return f'{SNAPSHOT_RECORD.as_posix()} belongs to an older plan: retake the stills, then {how}'
-    if not record.get('covered'):
+    if record.get('covered') is not True:
         return (f'{SNAPSHOT_RECORD.as_posix()}: {record.get("images", 0)} stills newer than the plan cover '
                 f'{record.get("count", "?")} times; {how}')
+    if timeline is None:
+        try:
+            _, plan = read_object(Path(edit) / 'visual-plan.json')
+            timeline = plan['timeline']
+        except (OSError, ValueError, KeyError):
+            return 'visual-plan.json: 无法确定全片范围，请核对计划后重跑 snapshots'
+    required = snapshot_limit(timeline, until)
+    try:
+        covered = recorded_limit(record, timeline)
+    except (ValueError, TypeError, OverflowError, AttributeError):
+        covered = 0
+    if not covered:
+        return f'{SNAPSHOT_RECORD.as_posix()} 无法确定截帧范围，请重跑 snapshots'
+    if covered < required:
+        retry = '去掉 --until，按全片重跑 snapshots' if until is None else f'重跑 snapshots{option}'
+        return (f'{SNAPSHOT_RECORD.as_posix()} 这份记录只覆盖到第 {covered / timeline["fps"]:g} 秒，'
+                f'请{retry}')
+    if report is not None:
+        report['snapshots'] = {k: record.get(k) for k in ('count', 'images', 'until', 'frames_dir')}
+        report['snapshots'].update(until_frame=covered, required_frames=required)
     return None
 
 
@@ -717,32 +792,86 @@ def style_check_problems(edit, doc, plan, report):
         return [f'main style {main_style} is set but verify/style-check.json is missing: run '
                 'style_tools.py check --edit <edit> --frames <stills> first']
     try:
-        check = json.loads(record.read_text(encoding='utf-8-sig'))
+        _, check = read_object(record)
     except ValueError as exc:
         return [f'verify/style-check.json cannot be read ({exc}): run style_tools.py check --edit <edit> again']
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from style_tools import style_fingerprint
+    from style_tools import style_fingerprint, style_rules
     report['style_check'] = {'ok': check.get('ok'), 'freedom': check.get('freedom'), 'waiver': check.get('waiver')}
-    if check.get('fingerprint') != style_fingerprint(plan, freedom, main_style):
-        return ['the shots, main style or freedom changed after the style check: run style_tools.py check --edit <edit> again']
+    try:
+        assist, forbidden = style_rules(doc, check.get('cli_assist'), check.get('cli_forbidden', []))
+        current = style_fingerprint(plan, freedom, main_style, assist, forbidden, root=check.get('styles_root'))
+    except (OSError, ValueError, SystemExit) as exc:
+        return [f'verify/style-check.json: cannot verify the current style rules ({exc})']
+    if check.get('fingerprint') != current:
+        return ['verify/style-check.json: shots, fps, styles, freedom or forbidden words changed after the style check; '
+                'run style_tools.py check --edit <edit> again']
     if not check.get('ok') and not (check.get('waiver') or '').strip():
         return ['style check did not pass (see verify/style-check.md): fix the plan, or if the failure is justified run '
                 'style_tools.py check --edit <edit> --waive "<reason>" so the reason is on record']
     return []
 
 
-def preflight(edit, data_files=()):
+def add_listen_review(edit, report):
+    """Report hear.py status on the current cut. A human listen can satisfy the gate independently."""
+    edit = Path(edit).resolve()
+    if not (edit / 'edl_voice.json').is_file() or not Path(__file__).with_name('hear.py').is_file():
+        return
+    try:
+        import hear  # optional, and hear itself imports plan_tools
+    except ImportError:
+        return
+    warnings = report.setdefault('warnings', [])
+    reminder = '剪点还没有模型听审记录，按试听门交人听'
+    try:
+        _, offsets, duration = hear.timeline(edit)
+        status = hear.status(edit, offsets, duration, edit / 'build' / 'voice_cut.wav')
+        missing = len(status['missing'])
+        covered = status['total'] - missing
+        verdict = status['verdict']
+        if verdict == 'issues':
+            conclusion = f'有问题 {len(status["findings"])} 条'
+            warnings.extend(f'剪点 {item["id"]}，{item["description"]}' for item in status['findings'])
+        elif verdict == 'ok':
+            conclusion = '已听部分没问题' if missing else '没问题'
+        else:
+            conclusion = '没听到' if verdict == 'unheard' else '暂无结论'
+            warnings.append(reminder)
+        match = '有匹配记录' if verdict is not None else '无匹配记录'
+        summary = f'当前剪后音轨{match}，覆盖 {covered}/{status["total"]} 个剪点，缺 {missing} 个，{conclusion}'
+        report['listen_review'] = {**status, 'matched': verdict is not None, 'covered_count': covered,
+                                   'missing_count': missing, 'summary': summary}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+        report['listen_review'] = {'summary': '无法核对剪点听审记录', 'error': str(exc)}
+        warnings.append(f'无法核对剪点听审记录，请按试听门交人听（{exc}）')
+
+
+def preflight(edit, data_files=(), until=None):
+    """An unsuccessful retry must revoke the previous permission to deliver, even on a parse error."""
+    edit = Path(edit).resolve()
+    record = edit / 'verify' / 'preflight.json'
+    try:
+        report = preflight_report(edit, data_files, until)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        report = {'edit': str(edit), 'ok': False, 'errors': [str(exc)]}
+    add_listen_review(edit, report)
+    if report['ok'] or record.is_file():
+        record.parent.mkdir(exist_ok=True)
+        record.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return report
+
+
+def preflight_report(edit, data_files, until=None):
     """Gate before rendering a composition (Remotion / HyperFrames / HTML): the decision record exists,
     visual-plan.json exists and checks, and every composition data file says which plan it was generated from.
     A cut rendered with voice_edit / ffmpeg alone does not need this."""
-    edit = Path(edit).resolve()
     errors, report = [], {'edit': str(edit)}
     director_file = edit / 'director.json'
     if not director_file.is_file():
         errors.append('no director.json: run director.py propose (for an existing cut, fill grids 1, 2 and 5 from '
                       'what was cut) and record the mode before rendering a composition')
     else:
-        doc = json.loads(director_file.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
+        _, doc = read_object(director_file)
         report['mode'] = doc.get('mode')
         tier = ((doc.get('grids') or {}).get('7') or {}).get('visual_tier')
         report['visual_tier'] = tier
@@ -758,19 +887,19 @@ def preflight(edit, data_files=()):
         errors.append('no visual-plan.json: the composition must be generated from the picture plan, '
                       'not from a separate shot table')
     else:
-        raw = plan_file.read_bytes()
-        plan = json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
+        raw, plan = read_object(plan_file)
         report['plan_sha256'] = sha = hashlib.sha256(raw).hexdigest()
         report['plan_content_sha256'] = content_sha = plan_content_sha(plan)
         errors += [f'visual-plan.json: {e}' for e in validate(plan, plan_file.parent)]
-        if plan.get('shots'):
-            problem = snapshot_problem(edit, sha, content_sha)
-            if problem:
-                errors.append(problem)
-            else:
-                record = json.loads((edit / SNAPSHOT_RECORD).read_text(encoding='utf-8-sig'))
-                report['snapshots'] = {'count': record.get('count'), 'images': record.get('images'),
-                                       'until': record.get('until'), 'frames_dir': record.get('frames_dir')}
+        timeline = plan.get('timeline')
+        if isinstance(timeline, dict) and integer(timeline.get('fps'), 1) and integer(timeline.get('total_frames'), 1):
+            # A preview can use full-film stills. Only the requested range was checked for this render.
+            report.update(scope='preview' if until is not None else 'full', until=until,
+                          until_frame=snapshot_limit(timeline, until))
+            if plan.get('shots'):
+                problem = snapshot_problem(edit, sha, content_sha, timeline=timeline, until=until, report=report)
+                if problem:
+                    errors.append(problem)
         report['data'] = []
         for value in data_files:
             path = Path(value).resolve()
@@ -786,10 +915,6 @@ def preflight(edit, data_files=()):
         if plan.get('shots') and director_file.is_file():
             errors += style_check_problems(edit, doc, plan, report)
     report.update(ok=not errors, errors=errors)
-    if not errors:
-        verify = edit / 'verify'
-        verify.mkdir(exist_ok=True)
-        (verify / 'preflight.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return report
 
 
@@ -798,7 +923,9 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='command', required=True)
     check = sub.add_parser('check')
     check.add_argument('plan', type=Path)
-    check.add_argument('--ready', action='store_true')
+    scope = check.add_mutually_exclusive_group()
+    scope.add_argument('--ready', action='store_true', help='require verified assets and stills for the full film')
+    scope.add_argument('--until', type=float, help='check stills for a preview ending at this second')
     export = sub.add_parser('export')
     export.add_argument('plan', type=Path)
     export.add_argument('--out', type=Path, required=True)
@@ -815,6 +942,7 @@ def main(argv=None):
     target.add_argument('--force', action='store_true', help='update the plan in place')
     gate = sub.add_parser('preflight', help='before rendering a composition: decision record, plan, data provenance')
     gate.add_argument('edit', type=Path)
+    gate.add_argument('--until', type=float, help='check stills through this second for a preview only, not delivery')
     gate.add_argument('--data', action='append', default=[], type=Path,
                       help='composition data file generated from the plan; must carry source_plan_sha256')
     snaps = sub.add_parser('snapshots', help='still times to look at before a composition render (every join, '
@@ -827,15 +955,15 @@ def main(argv=None):
     if args.command == 'snapshots':
         try:
             plan_path = args.plan.resolve()
-            raw = plan_path.read_bytes()
-            plan = json.loads(raw.decode('utf-8-sig'), parse_constant=reject_constant)
+            raw, plan = read_object(plan_path)
             record = snapshot_record(plan_path, raw, plan, args.frames_dir, args.until)
             out = args.out or plan_path.parent / SNAPSHOT_RECORD
             out.parent.mkdir(parents=True, exist_ok=True)
             # A derived record: rewritten each run so preflight always sees the latest plan hash.
             out.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
             ok = record['covered'] or args.frames_dir is None
-            summary = {k: record[k] for k in ('count', 'at', 'covered', 'images', 'stale_images', 'frames_dir', 'until')}
+            summary = {k: record[k] for k in ('count', 'at', 'covered', 'images', 'stale_images', 'frames_dir',
+                                               'until', 'until_frame')}
             print(json.dumps({'ok': ok, 'record': str(out), **summary,
                               'times': [f'{t["t"]} {"; ".join(t["why"])}' for t in record['times']]},
                              ensure_ascii=False, indent=2))
@@ -845,7 +973,7 @@ def main(argv=None):
             return 1
     if args.command == 'preflight':
         try:
-            report = preflight(args.edit, args.data)
+            report = preflight(args.edit, args.data, args.until)
         except (OSError, ValueError, TypeError) as exc:
             report = {'ok': False, 'errors': [str(exc)]}
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -879,6 +1007,14 @@ def main(argv=None):
             return 0
         ready = args.command == 'export' or args.ready
         errors = validate(plan, plan_path.parent, ready)
+        report = {'ok': True, 'stage': 'ready-structure' if ready else 'draft-structure',
+                  'media_verified_by_tool': False}
+        if (args.command == 'check' and (ready or args.until is not None) and isinstance(plan, dict)
+                and plan.get('shots') and isinstance(plan.get('timeline'), dict)):
+            problem = snapshot_problem(plan_path.parent, hashlib.sha256(raw).hexdigest(), plan_content_sha(plan),
+                                       timeline=plan['timeline'], until=args.until, report=report)
+            if problem:
+                errors.append(problem)
         if errors:
             print(json.dumps({'ok': False, 'errors': errors}, ensure_ascii=False, indent=2))
             return 1
@@ -888,8 +1024,7 @@ def main(argv=None):
             with args.out.open('x', encoding='utf-8') as stream:
                 json.dump(manifest, stream, ensure_ascii=False, indent=2, allow_nan=False)
                 stream.write('\n')
-        print(json.dumps({'ok': True, 'stage': 'ready-structure' if ready else 'draft-structure',
-                          'media_verified_by_tool': False}, ensure_ascii=False))
+        print(json.dumps(report, ensure_ascii=False))
         return 0
     except (OSError, ValueError, TypeError) as exc:
         print(json.dumps({'ok': False, 'errors': [str(exc)]}, ensure_ascii=False))

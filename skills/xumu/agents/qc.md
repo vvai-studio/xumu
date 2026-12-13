@@ -4,6 +4,8 @@
 
 **谁来做**：宿主支持子 agent 时，总控按 [分工与派活](../references/delegation.md#1-什么时候派) 判断要不要派。不支持时截帧由总控自己逐张看，独立终检记"未做独立审查"。
 
+收到 [脚本建的派活单](../references/runner-contract.md) 时，把下文的 `verify/qc/` 换成本次 `out/`，抽帧和报告只写在 `job.json` 列出的范围内。计划、时间线、主工程和其他单一律只读。独立终检用新会话，不续用制作会话。
+
 ## 活一：截帧核对（渲染前）
 
 **派活单**：截帧目录、`verify/snapshot_times.json`、`visual-plan.json`、设计规范与避开清单的文件路径、字幕区、`verify/layout.json`（版面检查结果，有就带：已经报出的问题不用再找，只核对是否属实）。
