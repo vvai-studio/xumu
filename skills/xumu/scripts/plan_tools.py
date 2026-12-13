@@ -812,21 +812,56 @@ def style_check_problems(edit, doc, plan, report):
     return []
 
 
-def preflight(edit, data_files=()):
+def add_listen_review(edit, report):
+    """Report hear.py status on the current cut. A human listen can satisfy the gate independently."""
+    edit = Path(edit).resolve()
+    if not (edit / 'edl_voice.json').is_file() or not Path(__file__).with_name('hear.py').is_file():
+        return
+    try:
+        import hear  # optional, and hear itself imports plan_tools
+    except ImportError:
+        return
+    warnings = report.setdefault('warnings', [])
+    reminder = '剪点还没有模型听审记录，按试听门交人听'
+    try:
+        _, offsets, duration = hear.timeline(edit)
+        status = hear.status(edit, offsets, duration, edit / 'build' / 'voice_cut.wav')
+        missing = len(status['missing'])
+        covered = status['total'] - missing
+        verdict = status['verdict']
+        if verdict == 'issues':
+            conclusion = f'有问题 {len(status["findings"])} 条'
+            warnings.extend(f'剪点 {item["id"]}，{item["description"]}' for item in status['findings'])
+        elif verdict == 'ok':
+            conclusion = '已听部分没问题' if missing else '没问题'
+        else:
+            conclusion = '没听到' if verdict == 'unheard' else '暂无结论'
+            warnings.append(reminder)
+        match = '有匹配记录' if verdict is not None else '无匹配记录'
+        summary = f'当前剪后音轨{match}，覆盖 {covered}/{status["total"]} 个剪点，缺 {missing} 个，{conclusion}'
+        report['listen_review'] = {**status, 'matched': verdict is not None, 'covered_count': covered,
+                                   'missing_count': missing, 'summary': summary}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+        report['listen_review'] = {'summary': '无法核对剪点听审记录', 'error': str(exc)}
+        warnings.append(f'无法核对剪点听审记录，请按试听门交人听（{exc}）')
+
+
+def preflight(edit, data_files=(), until=None):
     """An unsuccessful retry must revoke the previous permission to deliver, even on a parse error."""
     edit = Path(edit).resolve()
     record = edit / 'verify' / 'preflight.json'
     try:
-        report = preflight_report(edit, data_files)
+        report = preflight_report(edit, data_files, until)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         report = {'edit': str(edit), 'ok': False, 'errors': [str(exc)]}
+    add_listen_review(edit, report)
     if report['ok'] or record.is_file():
         record.parent.mkdir(exist_ok=True)
         record.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return report
 
 
-def preflight_report(edit, data_files):
+def preflight_report(edit, data_files, until=None):
     """Gate before rendering a composition (Remotion / HyperFrames / HTML): the decision record exists,
     visual-plan.json exists and checks, and every composition data file says which plan it was generated from.
     A cut rendered with voice_edit / ffmpeg alone does not need this."""
@@ -856,10 +891,15 @@ def preflight_report(edit, data_files):
         report['plan_sha256'] = sha = hashlib.sha256(raw).hexdigest()
         report['plan_content_sha256'] = content_sha = plan_content_sha(plan)
         errors += [f'visual-plan.json: {e}' for e in validate(plan, plan_file.parent)]
-        if plan.get('shots') and isinstance(plan.get('timeline'), dict):
-            problem = snapshot_problem(edit, sha, content_sha, timeline=plan['timeline'], until=None, report=report)
-            if problem:
-                errors.append(problem)
+        timeline = plan.get('timeline')
+        if isinstance(timeline, dict) and integer(timeline.get('fps'), 1) and integer(timeline.get('total_frames'), 1):
+            # A preview can use full-film stills. Only the requested range was checked for this render.
+            report.update(scope='preview' if until is not None else 'full', until=until,
+                          until_frame=snapshot_limit(timeline, until))
+            if plan.get('shots'):
+                problem = snapshot_problem(edit, sha, content_sha, timeline=timeline, until=until, report=report)
+                if problem:
+                    errors.append(problem)
         report['data'] = []
         for value in data_files:
             path = Path(value).resolve()
@@ -902,6 +942,7 @@ def main(argv=None):
     target.add_argument('--force', action='store_true', help='update the plan in place')
     gate = sub.add_parser('preflight', help='before rendering a composition: decision record, plan, data provenance')
     gate.add_argument('edit', type=Path)
+    gate.add_argument('--until', type=float, help='check stills through this second for a preview only, not delivery')
     gate.add_argument('--data', action='append', default=[], type=Path,
                       help='composition data file generated from the plan; must carry source_plan_sha256')
     snaps = sub.add_parser('snapshots', help='still times to look at before a composition render (every join, '
@@ -932,7 +973,7 @@ def main(argv=None):
             return 1
     if args.command == 'preflight':
         try:
-            report = preflight(args.edit, args.data)
+            report = preflight(args.edit, args.data, args.until)
         except (OSError, ValueError, TypeError) as exc:
             report = {'ok': False, 'errors': [str(exc)]}
         print(json.dumps(report, ensure_ascii=False, indent=2))

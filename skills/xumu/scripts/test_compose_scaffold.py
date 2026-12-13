@@ -6,6 +6,9 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -118,6 +121,43 @@ class ScaffoldTests(unittest.TestCase):
         # Other preflight gates (decision record, stills) are not this script's job; the data provenance is.
         self.assertFalse([e for e in report['errors'] if 'source_plan_sha256' in e], report['errors'])
         self.assertEqual(report['data'][0]['source_plan_sha256'], report['plan_sha256'])
+
+    def test_generated_preview_and_full_commands_pass_their_own_preflight(self):
+        from media_tools import composition_gate
+        self.write_plan()
+        (self.edit / 'director.json').write_text('{"mode": "semi"}', encoding='utf-8')
+
+        def execute(command):
+            argv = shlex.split(command)
+            self.assertEqual(argv[0], 'python')
+            result = subprocess.run([sys.executable, '-X', 'utf8', *argv[1:]], cwd=out, text=True,
+                                    encoding='utf-8', capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return json.loads(result.stdout)
+
+        for scope, args, frames in [('preview', ['--preview-end', '1.5'], 38), ('full', [], 100)]:
+            with self.subTest(scope=scope):
+                out = self.edit / f'{scope} project'
+                code, report = run('hyperframes', '--edit', str(self.edit), '--out', str(out), *args)
+                self.assertEqual(code, 0, report)
+                schedule, register, gate = [line for line in report['next'] if line.startswith('python ')]
+                times = execute(schedule)
+                folder = out / '.hyperframes' / 'artifacts' / 'snapshots'
+                folder.mkdir(parents=True)
+                for i in range(times['count']):
+                    (folder / f'{i}.png').write_bytes(b'fixture')
+                self.assertTrue(execute(register)['covered'])
+                self.assertIn(' preflight ', gate)
+                checked = execute(gate)
+                for command in (schedule, register, gate):
+                    self.assertEqual('--until' in shlex.split(command), scope == 'preview')
+                self.assertEqual(checked['scope'], scope)
+                self.assertEqual(checked['until_frame'], frames)
+                self.assertEqual(checked['data'][0]['source_plan_sha256'], report['source_plan_sha256'])
+                if scope == 'preview':
+                    self.assertIn('第 1.5 秒的样片', ' '.join(composition_gate(self.edit)))
+                else:
+                    self.assertEqual(composition_gate(self.edit), [])
 
     def test_narration_base_video_and_sfx(self):
         self.plan['input_mode'] = 'video'

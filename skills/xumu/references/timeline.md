@@ -151,11 +151,11 @@ python <skill>/scripts/plan_tools.py stale <edit>/visual-plan.json
 
 ## 渲染前截帧
 
-先跑 `snapshots` 列时刻，逐张截帧、看过，再加 `--frames-dir <截图目录>` 跑一次。做开头 10 秒样片，两次都带 `--until 10`，再用 `check <计划> --until 10` 核对。做全片，两次都去掉 `--until`。HyperFrames 的截图在工程的 `.hyperframes/artifacts/snapshots/<本次>/`，其他引擎用 `verify/snapshots/`。
+先跑 `snapshots` 列时刻，逐张截帧、看过，再加 `--frames-dir <截图目录>` 跑一次。做开头 10 秒样片，两次都带 `--until 10`，再跑 `preflight <edit> --data <合成数据> --until 10`。做全片，三次都去掉 `--until`。HyperFrames 的截图在工程的 `.hyperframes/artifacts/snapshots/<本次>/`，其他引擎用 `verify/snapshots/`。
 
 `verify/snapshot_times.json` 记下截帧范围和时刻。`until_frame` 是从第 0 帧起覆盖的帧数。时刻包括首尾帧、每镜起止与衔接前后 0.1 秒、每镜中点和各个 `inner_frames`。`at` 可直接给 `hyperframes snapshot --at`。图片数至少要和时刻数一样多。早于计划修改时间的图不计，图片内容仍要逐张看。
 
-有镜头时，`preflight` 和 `check --ready` 都要当前计划的全片截帧记录。全片记录可查样片，样片记录只查到写明的终点。旧记录按截止秒数和截帧时刻能确认的较短范围算。看不出范围就重跑 `snapshots`。改计划要重截，只做 `stamp` 不影响记录。
+有镜头时，`preflight --until <秒>` 要求从开头覆盖到样片终点。全片截帧记录也能满足这个要求。不带 `--until` 的 `preflight` 和 `check --ready` 都要覆盖全片。旧记录按截止秒数和截帧时刻能确认的较短范围算。看不出范围就重跑 `snapshots`。改计划要重截，只做 `stamp` 不影响记录。
 
 ## 运行工具
 
@@ -165,15 +165,18 @@ python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --until 10
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
 python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>] [--frames-dir <截图目录>]
+python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json> [--until <秒>]
 ```
 
 工具离线运行，不调用生成服务、不渲染媒体；除 `stamp --force` 外不修改输入计划。`check` 检查类型、时间范围、版本、画面覆盖、声音归属、engine 取值与 anchor 结构。`--ready` 还查锁定、verified 状态、本地文件和全片截帧记录。`export` 查计划结构、锁定、状态和文件，不查截帧记录，再输出绝对文件路径、秒数与输入计划的 SHA256。目标已存在时拒绝覆盖，改用带版本的文件名。
 
 `render-manifest.json` 保留帧时序、route、engine、style，增加 `start_seconds`、`duration_seconds`，SFX 另加全片 `from_frame`。项目级 Remotion/FFmpeg 实现从这里读取数值。
 
-合成前跑 `preflight <edit> [--data <合成数据>…]`。`director.json` 要写明模式（第 7 格还写着已取消的 `plain` / `light` 时不放行，改成 `full`），`visual-plan.json` 要通过 `check`。有镜头就查全片截帧记录，定了主风格还要核对[风格检查结果](style-spec.md#3-合规检查)。每个 `--data` 文件（合成引擎读的 data.json、变量文件）都要是 JSON 对象，`source_plan_sha256` 要和当前计划文件或去掉盖章信息后的计划内容一致。生成合成数据的脚本要读 `visual-plan.json`，并把它的哈希写进输出。
+样片和全片合成前都跑 `preflight`。`--until` 只缩短截帧检查范围。`check <计划> --until <秒>` 可先查计划和截帧，不能代替合成前检查。`director.json` 要写明模式（第 7 格还写着已取消的 `plain` / `light` 时不放行，改成 `full`），`visual-plan.json` 要通过 `check`。有镜头且定了主风格，还要核对[风格检查结果](style-spec.md#3-合规检查)。每个 `--data` 文件（合成引擎读的 data.json、变量文件）都要是 JSON 对象，`source_plan_sha256` 要和当前计划文件或去掉盖章信息后的计划内容一致。生成合成数据的脚本要读 `visual-plan.json`，并把它的哈希写进输出。
 
-通过后写 `verify/preflight.json`。重跑失败会让旧的成功记录失效。`media_tools.py deliver-check --edit` 对合成工程只接受最近一次通过且与当前计划一致的记录。
+通过后，`verify/preflight.json` 用 `scope` 标明样片（`preview`）或全片（`full`），`until_frame` 记本次检查从第 0 帧起覆盖的帧数。即使用了全片截图，带 `--until` 的检查也只算样片。重跑失败会让旧的成功记录失效。正式交付时，`media_tools.py deliver-check --edit` 对合成工程只接受当前计划的全片通过记录。
+
+有 `edl_voice.json` 和 `hear.py` 时，两份报告都用 `listen_review` 显示当前剪后音轨 `build/voice_cut.wav` 的[听审记录](capabilities.md#听接缝和记结果)。缺记录或有问题只作提醒，试听门仍按实际听审结果确认。
 
 ## 与原片时间的关系
 

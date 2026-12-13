@@ -326,7 +326,7 @@ def parse_size(text):
 
 def composition_gate(edit):
     """A film rendered from a composition (remotion/, hyperframes/ or a visual-plan.json in the edit folder) ships
-    only after plan_tools.py preflight passed on the current plan. A plain voice_edit / ffmpeg cut is not affected."""
+    only after full-film preflight passed on the current plan. A plain voice_edit / ffmpeg cut is not affected."""
     edit = Path(edit)
     plan = edit / 'visual-plan.json'
     if not ((edit / 'remotion').is_dir() or (edit / 'hyperframes').is_dir() or plan.is_file()):
@@ -335,24 +335,40 @@ def composition_gate(edit):
     if not record.is_file():
         return ['this film is rendered from a composition but verify/preflight.json is missing: '
                 'run plan_tools.py preflight <edit> --data <composition data> before rendering']
-    report = json.loads(record.read_text(encoding='utf-8-sig'))
+    from plan_tools import plan_content_sha, read_object, recorded_limit
+    _, report = read_object(record)
     if not report.get('ok'):
         return ['verify/preflight.json did not pass: fix the plan and run plan_tools.py preflight again']
     if not plan.is_file():
         return ['visual-plan.json is missing: the composition must come from the picture plan']
-    raw = plan.read_bytes()
-    if hashlib.sha256(raw).hexdigest() == report.get('plan_sha256'):
-        return []
-    # plan_tools.py stamp only adds render keys after a render; that is not a plan change.
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from plan_tools import plan_content_sha
-    try:
-        content = plan_content_sha(json.loads(raw.decode('utf-8-sig')))
-    except ValueError:
-        content = None
-    if content and content == report.get('plan_content_sha256'):
-        return []
-    return ['visual-plan.json changed after preflight: run plan_tools.py preflight again and re-render']
+    raw, current = read_object(plan)
+    # Check the plan before interpreting a frame count against its timeline. A stamp only adds render keys.
+    if (hashlib.sha256(raw).hexdigest() != report.get('plan_sha256')
+            and plan_content_sha(current) != report.get('plan_content_sha256')):
+        return ['visual-plan.json changed after preflight: run plan_tools.py preflight again and re-render']
+    scope, until = report.get('scope', 'full'), report.get('until')
+    # Older preflight records only stored the range of the stills. New ones say what was checked
+    # even when a preview used full-film stills.
+    span = report if 'scope' in report or 'until_frame' in report else report.get('snapshots', {})
+    unknown = 'verify/preflight.json 无法确认全片范围，请去掉 --until 重跑 plan_tools.py preflight。'
+    if not isinstance(span, dict):
+        return [unknown]
+    if until is None and ('until_frame' in span or span.get('until') is not None):
+        try:
+            timeline = current['timeline']
+            frames = recorded_limit(span, timeline)
+            if not frames:
+                return [unknown]
+            if scope == 'preview' or frames < timeline['total_frames']:
+                until = frames / timeline['fps']
+        except (KeyError, ValueError, TypeError, AttributeError, ArithmeticError):
+            return [unknown]
+    if type(until) in (int, float):
+        return [f'verify/preflight.json 这份合成前检查只覆盖到第 {until:g} 秒的样片，'
+                '正式交付要先过全片的合成前检查。请去掉 --until 重跑 plan_tools.py preflight。']
+    if scope != 'full' or until is not None:
+        return [unknown]
+    return []
 
 
 # ---------------------------------------------------------------- intermediate files after delivery
@@ -497,7 +513,7 @@ def main(argv=None):
     p.add_argument('--source', type=Path, help='original footage; its size is the default delivery spec')
     p.add_argument('--spec', help='delivery size WxH, e.g. 1080x1920 (overrides the source size)')
     p.add_argument('--report', type=Path, help='also write the JSON report here, e.g. verify/deliver_check.json')
-    p.add_argument('--edit', type=Path, help='edit folder: a composition-rendered film also needs a current '
+    p.add_argument('--edit', type=Path, help='edit folder: a composition-rendered film also needs a current full-film '
                                              'verify/preflight.json (plan_tools.py preflight)')
     args = parser.parse_args(argv)
     try:
@@ -527,9 +543,11 @@ def main(argv=None):
                 guard(args.report, args.force)
             report = deliver_check(args.deliverable, args.source, args.spec)
             if args.edit:
+                from plan_tools import add_listen_review
                 gate = composition_gate(args.edit)
                 report['errors'] += gate
                 report['ok'] = report['ok'] and not gate
+                add_listen_review(args.edit, report)
             text = json.dumps(report, ensure_ascii=False, indent=2)
             if args.report:
                 args.report.parent.mkdir(parents=True, exist_ok=True)

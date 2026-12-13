@@ -35,7 +35,7 @@ python <skill>/scripts/style_tools.py gallery estimate | concept --confirmed | s
 python <skill>/scripts/style_tools.py gallery sample <opuscar-key…> [--yes]   # 开源风格包的样片：先报大小，--yes 下载到媒体目录
 python <skill>/scripts/craft.py recipes [词] | suggest --edit <edit> | apply <配方id> --edit <edit> | search <词> [--layer 转场] | show <id>   # 组合配方与表达指导
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json
-python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --until 10   # 样片门，查开头 10 秒的截帧记录。按样片实际终点填秒数
+python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --until 10   # 核对计划和开头 10 秒的截帧记录。渲样片前还要跑 preflight --until 10
 python <skill>/scripts/plan_tools.py check <edit>/visual-plan.json --ready   # 有镜头时要覆盖全片，不能与 --until 合用
 python <skill>/scripts/plan_tools.py export <edit>/visual-plan.json --out <edit>/render-manifest.json
 python <skill>/scripts/plan_tools.py stamp <edit>/visual-plan.json --shot <id> --force   # 镜头渲染验收后记录指纹。只加指纹、不算改计划：已有的截帧记录、preflight、deliver-check 仍然有效，不用重截重跑
@@ -44,8 +44,31 @@ python <skill>/scripts/plan_tools.py stale <edit>/visual-plan.json   # 哪些镜
 python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>]   # 合成渲染前的截帧时刻表（每镜起止、衔接前后 0.1 秒、中点；超过 4 秒的定制镜头再加每秒一张）→ verify/snapshot_times.json，`at` 字段可直接给 hyperframes snapshot --at
 python <skill>/scripts/plan_tools.py snapshots <edit>/visual-plan.json [--until <秒>] --frames-dir <截图目录（相对 visual-plan.json 所在目录或当前目录都行）>   # 截过、看过后记录范围。样片两次带相同的 --until，全片两次都不带。新图不够数退出码 1
 node <skill>/scripts/layout_check.mjs <模板或工程目录> [--content film/content.json] [--pack] [--out <edit>/verify/layout.json]   # 渲染前的版面检查：不截图，逐帧算位置，报画布文字超出贴图、页面文字出屏；模板有 window.layout() 时再报主体出画、表演时不在画面里、压字幕。几秒跑完，有问题退出码 1
-python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json>   # 合成前查决策书、计划、全片截帧、数据来源和已定主风格的检查结果（可用 --waive 记理由）。重跑失败会让 verify/preflight.json 里的旧通过记录失效
+python <skill>/scripts/plan_tools.py preflight <edit> --data <合成数据.json> [--until <秒>]   # 做样片时和两次 snapshots 用相同的 --until，做全片时都去掉。两者都查决策书、计划、数据来源和已定主风格的检查结果，重跑失败会让旧记录失效
 python <skill>/scripts/compose_scaffold.py hyperframes --edit <edit> [--out <edit>/compose/hyperframes] [--force] [--preview-end <秒>]   # 从 visual-plan.json 生成 HyperFrames 工程骨架：index.html（每镜一个计时片段）+ compositions/shot-<id>.html（待填的子合成）+ assets/ + data.json（带 source_plan_sha256）+ package.json（锁 0.8.230）；--preview-end 出参考片
+```
+
+剪点听审（见[新会话先盲听](capabilities.md#新会话先盲听)和[听接缝和记结果](capabilities.md#听接缝和记结果)）。默认核对 `<edit>/build/voice_cut.wav`。换轨时给 `cuts`、`record`、`status` 传同一个 `--audio`。
+
+```text
+python <skill>/scripts/hear.py probe --answer <新答案.json>   # 先听测试音，说出敲击次数和三个音的高低顺序，再打开答案核对
+python <skill>/scripts/hear.py window <本地音视频> --start 8 --end 16   # 听第 8 秒到第 16 秒的原声
+python <skill>/scripts/hear.py cuts <edit> [--audio <剪后音轨>] [--ids 2,5] [--pad 2] [--with-source] [--max-seconds 12] --save-dir <本轮目录>   # 分批听剪点，按 NEXT 继续，保留每批 BATCH 清单
+python <skill>/scripts/hear.py record <edit> [--audio <剪后音轨>] --channel <通道> --verdict ok|issues|unheard [--batch <清单…>] [--finding "2:尾音断了"] [--host <宿主>] [--runner <执行方>] [--model <型号>]   # 听到时一次交齐本轮清单，issues 每个问题写一条 --finding，没听到记 unheard
+python <skill>/scripts/hear.py status <edit> [--audio <剪后音轨>] [--json]   # 查当前音轨的覆盖、缺听的剪点和结论，--json 也列出问题条目
+```
+
+派活与回执（见[派活单与回执](runner-contract.md)）。`--input` 的路径和 `--allow` 从 `<edit>` 起算，`--brief` 从当前目录找。用外部执行方前先确认素材、权限和费用，再把 `host` 换成执行方名称。只有同一单在同一工作区交原执行方返工，才可用 `--session` 续上次会话。独立终检另开会话。
+
+```text
+python <skill>/scripts/dispatch.py new --edit <edit> --job s01 --role shot --runner host --brief s01.md [--input visual-plan.json 镜头帧位] [--requires 看帧] [--allow "shots/s01/frames/*.png"] [--timeout 900] [--model <型号>] [--effort <思考强度>]   # 建单并核对可写范围，返工沿用原编号和角色
+python <skill>/scripts/dispatch.py run --edit <edit> --job s01 [--delegate <脚本路径>] [--session <上次会话编号>]   # host 只拍快照，由总控另行派出，外部委托返回后会自动核对改动、写回执
+python <skill>/scripts/dispatch.py collect --edit <edit> --job s01   # 宿主工人完成后核对文件改动并写回执
+python <skill>/scripts/dispatch.py accept --edit <edit> --job s01   # 总控复查实物后记验收通过，正式文件另行合并
+python <skill>/scripts/dispatch.py reject --edit <edit> --job s01 --reason "少了末帧"   # 写明原因退回，第三次拒收由总控接手
+python <skill>/scripts/dispatch.py status --edit <edit>   # 看各单最新状态、退回次数、计划是否过期和耗时
+python <skill>/scripts/dispatch.py resume --edit <edit>   # 换会话先查待派、在途、超时和交回未验的任务
+python <skill>/scripts/dispatch.py usage --edit <edit>   # 查每次派出和收回的记录
 ```
 
 剪辑与时间工具（用法见 [制作路线与合成](production.md#口播剪辑链)、[时间线契约](timeline.md#时间引用)）：
@@ -87,6 +110,7 @@ python <skill>/scripts/image_cloud.py generate --edit <edit> --name <镜头名> 
 python <shotcraft>/assets/scripts/sfx-source.py search "paper slide" --max-duration 1 --limit 5 | get fs:<id> --out-dir <edit>/audio/sfx | analyze <文件>   # Freesound 真实音效（<shotcraft> = 相邻 video-shotcraft 目录，默认 CC0）
 python <skill>/scripts/sfx_synth.py make pop --out pop.wav | track events.json --len <秒> --out sfx.wav   # 本地合成 UI 提示音；events 里的 file 事件把下载的音效按能量峰铺进同一条轨
 python <skill>/scripts/media_tools.py clips | cutpoint | level | measure | normalize | fontcheck ...
+python <skill>/scripts/media_tools.py deliver-check <成片> --source <原素材> --edit <edit> --report <edit>/verify/deliver_check.json   # 正式交付前查成片规格，合成工程要过全片 preflight。剪点听审结果只作提醒
 python <skill>/scripts/media_tools.py clean --edit <edit> [--yes]   # 交付后：列出 build/、voice_segs/ 里没被任何记录引用的中间文件与大小；用户同意后 --yes 删
 python <skill>/scripts/hf_upgrade_check.py --work <空目录>     # 每月一次：HyperFrames 受控升级检查
 python <skill>/scripts/motion_index.py search 对比 | show gn:split-compare | show mg15:19-paperclip | show opus:caption-news | build --force
