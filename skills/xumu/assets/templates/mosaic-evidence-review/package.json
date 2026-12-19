@@ -1,0 +1,14 @@
+{
+  "name": "xumu-template-mosaic-evidence-review",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "placeholders": "python example/make_placeholders.py",
+    "check": "node render.mjs check",
+    "video": "node render.mjs video"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

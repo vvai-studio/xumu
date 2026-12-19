@@ -62,11 +62,11 @@ metadata:
 | 听审与派活 | `hear.py` 让能听的模型听剪点并留记录；`dispatch.py` 管派活单、交回比对与续接（[契约](references/runner-contract.md)） |
 | 频道档案与创作决策书 | 品牌层 / 栏目层 / 本片层三层继承；`director.py` 管结构、渲染与合并 |
 | 剪素材链 | 没有旁白做脊梁时：`footage.py` 切镜头、打分、找节拍、按故事线选段、粗剪预览 |
-| 风格规范与合规检查 | `library/styles/<key>/style.json`（310 条，由风格目录生成）；`style_tools.py check` 按自由度 L0～L3 与主风格检查计划和静帧，不通过不进合成 |
+| 风格规范与合规检查 | `library/styles/<key>/style.json`（311 条，由风格目录生成）；`style_tools.py check` 按自由度 L0～L3 与主风格检查计划和静帧，不通过不进合成 |
 | 本地看板 | `board.py serve`：决策书、档案、素材墙、风格画廊、确认点 |
 | Video Use | 视频输入的转录 |
 | Video Shotcraft | 动态段落的镜头候选、动作配方、整片编排方法 |
-| 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；310 种风格目录（含 59 套 Opuscar 开源风格包） |
+| 风格技术栈 | SVG / Canvas / WebGL / Three.js / p5 / Manim / 抠像等绘制手法；311 种风格目录（含 59 套 Opuscar 开源风格包） |
 | 组合配方与表达指导 | 18 类配方定故事线结构（第 4 格），64 项表达给镜头手法的参数与检查（`craft.py`，来自 chaojifeng-video-design） |
 | 解说语法与动效参考库 | 句子作用 → 画面组织；gongnyang 动效卡、HyperFrames 组件库、mg-styles-15 参考片、Lemo-Opuscar 风格规则与源码（本机只读，`motion_index.py` 检索） |
 | 手法库 | 从用户发来的案例中学到的剪辑、动效、风格手法 |

@@ -9,6 +9,9 @@
     "skills/xumu/assets/gallery/opuscar-*.jpg",
     "skills/xumu/assets/gallery/*.mp4",
     "skills/xumu/assets/learning/**",
+    "skills/xumu/library/styles/mosaic-evidence-review/**",
+    "skills/xumu/assets/templates/mosaic-evidence-review/**",
+    "skills/xumu/assets/gallery/mosaic-evidence-review.jpg",
     "skills/xumu/library/styles/glow-oneshot-explainer/**",
     "skills/xumu/assets/gallery/glow-oneshot-explainer.jpg",
     "skills/xumu/assets/templates/glow-oneshot-explainer/**",
@@ -44,23 +47,23 @@
     ],
     "pairs": [
       [
-        "310 种",
+        "311 种",
         "128 种"
       ],
       [
-        "310 条",
+        "311 条",
         "128 条"
       ],
       [
-        "310-style",
+        "311-style",
         "128-style"
       ],
       [
-        "310 styles",
+        "311 styles",
         "128 styles"
       ],
       [
-        "310 visual styles",
+        "311 visual styles",
         "128 visual styles"
       ],
       [

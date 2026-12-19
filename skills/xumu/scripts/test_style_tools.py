@@ -121,9 +121,27 @@ class CatalogTests(unittest.TestCase):
     def test_real_catalog_entries(self):
         rows = style_tools.parse_catalog(style_tools.CATALOG.read_text(encoding='utf-8'))
         full = any(s.get('inspired_by') for s in style_tools.all_specs().values())   # 免费版不带这 171 种
-        expected = 310 if full else 128
+        expected = 311 if full else 128
         self.assertEqual(len(rows), expected)
         self.assertEqual(len({r['key'] for r in rows}), expected)
+
+    def test_mosaic_evidence_review_bundle(self):
+        specs = style_tools.all_specs()
+        if not any(s.get('inspired_by') for s in specs.values()):
+            self.skipTest('用户新增风格只在完整版提供')
+        s = specs['mosaic-evidence-review']
+        self.assertTrue(all(state == '已填' for _, _, state in style_tools.learn_dims(s)))
+        self.assertTrue(Path(style_tools.sample_path(s)).is_file())
+        example = style_tools.SKILL / s['template'] / 'example' / 'content.json'
+        content = json.loads(example.read_text(encoding='utf-8'))
+        self.assertTrue(all(not value for value in content['slots'].values()))
+        self.assertTrue(all(start >= content['cuts'][2] and start < end <= content['duration']
+                            for start, end in content['presenterWindows']))
+        self.assertEqual(len(content['report']), len(content['truth']))
+        self.assertEqual(len(content['hitTimes']), len(content['report']))
+        for guess, actual, cue in zip(content['report'], content['truth'], content['hitTimes']):
+            self.assertEqual(guess != '?' and guess == actual, cue is not None)
+        self.assertLessEqual(max(len(line) for _, _, line in content['captions']), 18)
 
     def test_styles_with_brief_are_complete(self):
         specs = [s for s in style_tools.all_specs().values() if s.get('spec', {}).get('brief')]
